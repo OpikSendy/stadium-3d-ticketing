@@ -1,14 +1,18 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
   Grid,
+  Link2,
   Moon,
+  QrCode,
   ShieldCheck,
   Sun,
   X,
@@ -16,6 +20,7 @@ import {
 import {
   API_BASE,
   BlockSummary,
+  MAX_SEATS_PER_ORDER,
   MatchItem,
   SeatItem,
   StandSummary,
@@ -24,10 +29,11 @@ import {
   fetchAllSeats,
   fetchAvailability,
   fetchMatches,
+  formatCountdown,
   formatRupiah,
-  holdSeatApi,
-  releaseHoldApi,
+  syncMyHoldsApi,
 } from "@/lib/api";
+import { HoveredSeatInfo } from "@/components/FoldingChairsMesh";
 import { StadiumScene3D, StageMode } from "@/components/StadiumScene3D";
 import { TicketModal } from "@/components/TicketModal";
 
@@ -40,6 +46,10 @@ const STAND_SUBTITLE: Record<string, string> = {
 
 const STAGE_ORDER: StageMode[] = ["OVERVIEW", "STAND", "BLOCK", "POV"];
 
+function makeIdempotencyKey(): string {
+  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function GarudaFutsalSportPage() {
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [activeMatch, setActiveMatch] = useState<MatchItem | null>(null);
@@ -50,41 +60,140 @@ export default function GarudaFutsalSportPage() {
   const [stageMode, setStageMode] = useState<StageMode>("OVERVIEW");
   const [selectedStand, setSelectedStand] = useState<string | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<BlockSummary | null>(null);
-  const [selectedSeat, setSelectedSeat] = useState<SeatItem | null>(null);
-  const [activeHoldId, setActiveHoldId] = useState<string | null>(null);
+  const [selectedSeats, setSelectedSeats] = useState<SeatItem[]>([]);
+  const [povSeatId, setPovSeatId] = useState<string | null>(null);
+  const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
+  const [remainingSec, setRemainingSec] = useState<number>(0);
 
   const [isDaylight, setIsDaylight] = useState<boolean>(true);
   const [seatGridOpen, setSeatGridOpen] = useState<boolean>(false);
+  const [hoveredInfo, setHoveredInfo] = useState<HoveredSeatInfo | null>(null);
+  const [shareToast, setShareToast] = useState<string>("");
+  const [infoMsg, setInfoMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
 
   const [checkoutOpen, setCheckoutOpen] = useState<boolean>(false);
   const [buyerName, setBuyerName] = useState<string>("Rangga Pratama");
   const [buyerEmail, setBuyerEmail] = useState<string>("rangga.pratama@example.id");
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [issuedTicket, setIssuedTicket] = useState<TicketData | null>(null);
+  const [issuedOrder, setIssuedOrder] = useState<{ tickets: TicketData[]; totalIdr: number } | null>(null);
 
-  const loadMatchData = useCallback(async (match: MatchItem) => {
-    setErrorMsg("");
-    try {
-      const [avail, allSeats] = await Promise.all([
-        fetchAvailability(match.id),
-        fetchAllSeats(match.id),
-      ]);
-      setStands(avail.stands);
-      setBlocks(avail.blocks);
-      setSeats(allSeats);
-    } catch (e: any) {
-      setErrorMsg(e.message || "Gagal memuat data arena futsal.");
-    }
-  }, []);
+  const mySessionHashRef = useRef<string>("");
+  const syncSeqRef = useRef<number>(0);
+  const hydratedRef = useRef<boolean>(false);
+  const checkoutIdemKeyRef = useRef<string>(makeIdempotencyKey());
+  const selectedSeatsRef = useRef<SeatItem[]>([]);
+
+  useEffect(() => {
+    selectedSeatsRef.current = selectedSeats;
+  }, [selectedSeats]);
+
+  const blockById = useMemo(() => {
+    const m = new Map<string, BlockSummary>();
+    for (const b of blocks) m.set(b.id, b);
+    return m;
+  }, [blocks]);
+
+  const seatById = useMemo(() => {
+    const m = new Map<string, SeatItem>();
+    for (const s of seats) m.set(s.id, s);
+    return m;
+  }, [seats]);
+
+  const loadMatchData = useCallback(
+    async (match: MatchItem, opts: { restoreUrl?: boolean } = {}) => {
+      setErrorMsg("");
+      try {
+        const [avail, seatRes] = await Promise.all([
+          fetchAvailability(match.id),
+          fetchAllSeats(match.id),
+        ]);
+        mySessionHashRef.current = seatRes.mySessionHash;
+        setStands(avail.stands);
+        setBlocks(avail.blocks);
+        setSeats(seatRes.seats);
+
+        // Pulihkan otomatis seluruh kursi yang masih di-hold oleh sesi ini (tahan F5 refresh!)
+        const recoveredHolds = seatRes.seats.filter((s) => s.status === "HELD" && s.heldByMe);
+        if (recoveredHolds.length > 0) {
+          setSelectedSeats(recoveredHolds);
+          const soonestExp = recoveredHolds
+            .map((s) => s.expiresAt)
+            .filter(Boolean)
+            .sort()[0];
+          setHoldExpiresAt(soonestExp || null);
+        } else {
+          setSelectedSeats([]);
+          setHoldExpiresAt(null);
+        }
+
+        // Pulihkan posisi navigasi dari URL Deep-Link (?stand=...&block=...&seat=...&view=...)
+        if (opts.restoreUrl && typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          const qStand = params.get("stand")?.toUpperCase() || "";
+          const qBlock = params.get("block")?.toLowerCase() || "";
+          const qSeat = params.get("seat")?.toLowerCase() || "";
+          const qView = params.get("view")?.toLowerCase() || "";
+
+          const matchedBlock = qBlock
+            ? avail.blocks.find(
+                (b) => b.blockCode.toLowerCase() === qBlock || b.id.toLowerCase() === qBlock,
+              ) || null
+            : null;
+
+          const matchedSeat = qSeat
+            ? seatRes.seats.find(
+                (s) =>
+                  s.id.toLowerCase() === qSeat ||
+                  (matchedBlock && s.blockId === matchedBlock.id && `r${s.rowNo}-s${s.seatNo}` === qSeat),
+              ) || null
+            : null;
+
+          if (matchedSeat) {
+            const seatBlock =
+              matchedBlock || avail.blocks.find((b) => b.id === matchedSeat.blockId) || null;
+            if (seatBlock) {
+              setSelectedStand(seatBlock.standCode);
+              setSelectedBlock(seatBlock);
+            }
+            setPovSeatId(matchedSeat.id);
+            setStageMode(qView === "pov" ? "POV" : "BLOCK");
+          } else if (matchedBlock) {
+            setSelectedStand(matchedBlock.standCode);
+            setSelectedBlock(matchedBlock);
+            setStageMode("BLOCK");
+          } else if (qStand && avail.stands.some((st) => st.standCode === qStand)) {
+            setSelectedStand(qStand);
+            setStageMode("STAND");
+          } else if (recoveredHolds.length > 0) {
+            const firstBlk = avail.blocks.find((b) => b.id === recoveredHolds[0].blockId) || null;
+            if (firstBlk) {
+              setSelectedStand(firstBlk.standCode);
+              setSelectedBlock(firstBlk);
+              setPovSeatId(recoveredHolds[0].id);
+            }
+          }
+        }
+        hydratedRef.current = true;
+      } catch (e: any) {
+        setErrorMsg(e.message || "Gagal memuat data arena futsal.");
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     fetchMatches()
       .then((list) => {
         setMatches(list);
         if (list.length > 0) {
-          setActiveMatch(list[0]);
-          loadMatchData(list[0]);
+          const qMatch =
+            typeof window !== "undefined"
+              ? new URLSearchParams(window.location.search).get("match")
+              : null;
+          const initialMatch = list.find((m) => m.id === qMatch) || list[0];
+          setActiveMatch(initialMatch);
+          loadMatchData(initialMatch, { restoreUrl: true });
         }
       })
       .catch((e) => {
@@ -92,22 +201,64 @@ export default function GarudaFutsalSportPage() {
       });
   }, [loadMatchData]);
 
-  // Real-time pembaruan status kursi via SSE
+  // Real-time pembaruan status kursi via SSE (aman menjaga flag heldByMe lewat holderHash!)
   useEffect(() => {
     if (!activeMatch) return;
     const es = new EventSource(`${API_BASE}/api/matches/${activeMatch.id}/seats/stream`);
     es.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.seatId && msg.status) {
-          setSeats((prev) =>
-            prev.map((s) => (s.id === msg.seatId ? { ...s, status: msg.status } : s)),
-          );
+        if (!msg.seatId || !msg.status) return;
+        const isMine = Boolean(
+          msg.holderHash && mySessionHashRef.current && msg.holderHash === mySessionHashRef.current,
+        );
+
+        setSeats((prev) =>
+          prev.map((s) =>
+            s.id === msg.seatId
+              ? {
+                  ...s,
+                  status: msg.status,
+                  heldByMe: msg.status === "HELD" ? isMine : false,
+                  expiresAt: msg.status === "HELD" ? msg.expiresAt : undefined,
+                }
+              : s,
+          ),
+        );
+
+        // Jika kursi yang sedang kita pegang kedaluwarsa (FREE) atau terjual dari luar, bersihkan otomatis
+        if (msg.status === "FREE" || msg.status === "SOLD") {
+          const wasSelected = selectedSeatsRef.current.some((s) => s.id === msg.seatId);
+          if (wasSelected) {
+            setSelectedSeats((curr) => {
+              const next = curr.filter((s) => s.id !== msg.seatId);
+              if (next.length === 0) setHoldExpiresAt(null);
+              return next;
+            });
+            if (msg.status === "FREE") {
+              setInfoMsg("Masa tahan salah satu kursi telah habis dan dikembalikan ke tersedia.");
+            }
+          }
         }
       } catch {}
     };
     return () => es.close();
   }, [activeMatch]);
+
+  // Live Hold Countdown Timer berbasis waktu kedaluwarsa resmi server
+  useEffect(() => {
+    if (!holdExpiresAt || selectedSeats.length === 0) {
+      setRemainingSec(0);
+      return;
+    }
+    const tick = () => {
+      const diff = Math.max(0, Math.floor((new Date(holdExpiresAt).getTime() - Date.now()) / 1000));
+      setRemainingSec(diff);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [holdExpiresAt, selectedSeats.length]);
 
   const activeStandObj = useMemo(
     () => stands.find((s) => s.standCode === selectedStand) || null,
@@ -121,9 +272,25 @@ export default function GarudaFutsalSportPage() {
 
   const activeBlockObj = useMemo(() => {
     if (selectedBlock) return selectedBlock;
-    if (selectedSeat) return blocks.find((b) => b.id === selectedSeat.blockId) || null;
+    if (povSeatId) {
+      const s = seatById.get(povSeatId);
+      if (s) return blockById.get(s.blockId) || null;
+    }
+    if (selectedSeats.length > 0) {
+      return blockById.get(selectedSeats[0].blockId) || null;
+    }
     return null;
-  }, [selectedBlock, selectedSeat, blocks]);
+  }, [selectedBlock, povSeatId, selectedSeats, seatById, blockById]);
+
+  const activePovSeat = useMemo(() => {
+    if (povSeatId) {
+      const fromSelected = selectedSeats.find((s) => s.id === povSeatId);
+      if (fromSelected) return fromSelected;
+      const fromAll = seatById.get(povSeatId);
+      if (fromAll) return fromAll;
+    }
+    return selectedSeats[selectedSeats.length - 1] || null;
+  }, [povSeatId, selectedSeats, seatById]);
 
   const seatsInActiveBlock = useMemo(
     () => (activeBlockObj ? seats.filter((s) => s.blockId === activeBlockObj.id) : []),
@@ -135,8 +302,94 @@ export default function GarudaFutsalSportPage() {
     [seatsInActiveBlock],
   );
 
+  const totalPriceIdr = useMemo(
+    () =>
+      selectedSeats.reduce((sum, s) => {
+        const blk = blockById.get(s.blockId);
+        return sum + (blk?.basePriceIdr || 85_000);
+      }, 0),
+    [selectedSeats, blockById],
+  );
+
+  // Sinkronisasi otomatis URL Deep-Link (?match=...&stand=...&block=...&seat=...&view=...)
+  useEffect(() => {
+    if (!hydratedRef.current || !activeMatch || typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    params.set("match", activeMatch.id);
+    if (stageMode === "STAND" && selectedStand) {
+      params.set("stand", selectedStand.toLowerCase());
+    } else if (stageMode === "BLOCK" && activeBlockObj) {
+      params.set("block", activeBlockObj.blockCode.toLowerCase());
+      if (activePovSeat && activePovSeat.blockId === activeBlockObj.id) {
+        params.set("seat", `r${activePovSeat.rowNo}-s${activePovSeat.seatNo}`);
+      }
+    } else if (stageMode === "POV" && activePovSeat) {
+      const blk = blockById.get(activePovSeat.blockId);
+      if (blk) params.set("block", blk.blockCode.toLowerCase());
+      params.set("seat", `r${activePovSeat.rowNo}-s${activePovSeat.seatNo}`);
+      params.set("view", "pov");
+    }
+    const nextSearch = `?${params.toString()}`;
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}`);
+    }
+  }, [activeMatch, stageMode, selectedStand, activeBlockObj, activePovSeat, blockById]);
+
+  // Sinkronisasi atomik 0..4 kursi ke backend (PUT /my-holds) dengan proteksi race-sequence
+  const commitSeatSelection = useCallback(
+    async (nextSeats: SeatItem[], prevSeats: SeatItem[]) => {
+      if (!activeMatch) return;
+      const seq = ++syncSeqRef.current;
+      setSelectedSeats(nextSeats);
+      checkoutIdemKeyRef.current = makeIdempotencyKey();
+
+      try {
+        const res = await syncMyHoldsApi(
+          activeMatch.id,
+          nextSeats.map((s) => s.id),
+        );
+        if (seq !== syncSeqRef.current) return;
+        mySessionHashRef.current = res.holderHash || mySessionHashRef.current;
+
+        const holdBySeat = new Map(res.holds.map((h) => [h.seatId, h]));
+        const releasedSet = new Set(res.releasedSeatIds);
+
+        setSeats((curr) =>
+          curr.map((s) => {
+            const h = holdBySeat.get(s.id);
+            if (h) {
+              return { ...s, status: "HELD", heldByMe: true, holdId: h.id, expiresAt: h.expiresAt };
+            }
+            if (releasedSet.has(s.id)) {
+              return { ...s, status: "FREE", heldByMe: false, holdId: undefined, expiresAt: undefined };
+            }
+            return s;
+          }),
+        );
+
+        const hydratedNext = nextSeats.map((s) => {
+          const h = holdBySeat.get(s.id);
+          return h
+            ? { ...s, status: "HELD" as const, heldByMe: true, holdId: h.id, expiresAt: h.expiresAt }
+            : s;
+        });
+        setSelectedSeats(hydratedNext);
+        setHoldExpiresAt(res.holds[0]?.expiresAt || null);
+      } catch (e: any) {
+        if (seq !== syncSeqRef.current) return;
+        // Rollback mulus (kursi gagal akan otomatis animasi menutup kembali!)
+        setSelectedSeats(prevSeats);
+        setErrorMsg(e.message || "Gagal mengunci kursi.");
+        await loadMatchData(activeMatch, { restoreUrl: false });
+      }
+    },
+    [activeMatch, loadMatchData],
+  );
+
   function handleSelectStand(standCode: string) {
     setErrorMsg("");
+    setInfoMsg("");
+    setHoveredInfo(null);
     setSelectedStand(standCode);
     setSelectedBlock(null);
     setSeatGridOpen(false);
@@ -145,52 +398,85 @@ export default function GarudaFutsalSportPage() {
 
   function handleSelectBlock(block: BlockSummary) {
     setErrorMsg("");
+    setInfoMsg("");
+    setHoveredInfo(null);
     setSelectedStand(block.standCode);
     setSelectedBlock(block);
     setSeatGridOpen(false);
     setStageMode("BLOCK");
   }
 
-  async function handleSelectSeat(seat: SeatItem) {
+  /**
+   * Default langsung 1–4 kursi tanpa mode toggle:
+   * - Klik kursi biru  -> buka dudukan & tambahkan ke pilihan (jika sudah 4, geser FIFO kursi paling awal -> menutup mulus!)
+   * - Klik kursi oranye -> tutup dudukan (animasi 0° -> -73.5°) & lepas hold atomik!
+   */
+  async function handleSelectSeat(rawSeat: SeatItem) {
     if (!activeMatch) return;
-    if (seat.status === "SOLD") {
+    const seat = seatById.get(rawSeat.id) || rawSeat;
+    const isAlreadySelected = selectedSeats.some((s) => s.id === seat.id);
+
+    if (!isAlreadySelected && seat.status === "SOLD") {
       setErrorMsg("Kursi tersebut sudah terjual. Pilih kursi berwarna biru.");
       return;
     }
-    if (seat.status === "HELD" && !seat.heldByMe) {
+    if (!isAlreadySelected && seat.status === "HELD" && !seat.heldByMe) {
       setErrorMsg("Kursi sedang ditahan penonton lain. Pilih kursi biru lainnya.");
       return;
     }
 
     setErrorMsg("");
-    const blk = blocks.find((b) => b.id === seat.blockId) || null;
+    setInfoMsg("");
+    const blk = blockById.get(seat.blockId) || null;
     if (blk) {
       setSelectedStand(blk.standCode);
       setSelectedBlock(blk);
     }
-    setSelectedSeat(seat);
-    setSeatGridOpen(false);
 
-    // Jika klik kursi dari Overview atau Stand, langsung zoom dekat ke Blok kursi tersebut
     if (stageMode === "OVERVIEW" || stageMode === "STAND") {
       setStageMode("BLOCK");
     }
 
-    try {
-      if (activeHoldId) {
-        await releaseHoldApi(activeHoldId);
+    const prevSeats = selectedSeats;
+    let nextSeats: SeatItem[];
+
+    if (isAlreadySelected) {
+      nextSeats = prevSeats.filter((s) => s.id !== seat.id);
+      if (povSeatId === seat.id) {
+        setPovSeatId(nextSeats[nextSeats.length - 1]?.id || null);
       }
-      const hold = await holdSeatApi(activeMatch.id, seat.id);
-      setActiveHoldId(hold.id);
-      setSelectedSeat({ ...seat, status: "HELD", heldByMe: true, holdId: hold.id });
-    } catch (e: any) {
-      setErrorMsg(e.message || "Gagal mengunci kursi.");
+    } else if (prevSeats.length >= MAX_SEATS_PER_ORDER) {
+      // Sudah 4 kursi -> geser kursi paling awal (memicu animasi tutup mulus) & buka kursi baru
+      nextSeats = [...prevSeats.slice(1), seat];
+      setPovSeatId(seat.id);
+      setInfoMsg(`Maksimal ${MAX_SEATS_PER_ORDER} kursi per pesanan — kursi terawal diganti otomatis.`);
+    } else {
+      nextSeats = [...prevSeats, seat];
+      setPovSeatId(seat.id);
     }
+
+    await commitSeatSelection(nextSeats, prevSeats);
   }
 
-  function handleEnterPov() {
-    if (!selectedSeat) return;
-    setErrorMsg("");
+  async function handleRemoveSeatChip(seatId: string) {
+    const prevSeats = selectedSeats;
+    const nextSeats = prevSeats.filter((s) => s.id !== seatId);
+    if (povSeatId === seatId) {
+      setPovSeatId(nextSeats[nextSeats.length - 1]?.id || null);
+    }
+    await commitSeatSelection(nextSeats, prevSeats);
+  }
+
+  function handleEnterPov(targetSeat?: SeatItem) {
+    const seat = targetSeat || activePovSeat || selectedSeats[0];
+    if (!seat) return;
+    const blk = blockById.get(seat.blockId);
+    if (blk) {
+      setSelectedStand(blk.standCode);
+      setSelectedBlock(blk);
+    }
+    setPovSeatId(seat.id);
+    setHoveredInfo(null);
     setSeatGridOpen(false);
     setStageMode("POV");
   }
@@ -199,19 +485,49 @@ export default function GarudaFutsalSportPage() {
     setStageMode("BLOCK");
   }
 
-  function handleStepNeighborSeat(direction: number) {
-    if (!selectedSeat || !activeBlockObj) return;
+  async function handleStepPovSeat(direction: number) {
+    // Jika user memilih 2-4 kursi grup, panah < > berpindah duduk di antara kursi grupnya
+    if (selectedSeats.length > 1 && activePovSeat) {
+      const idx = selectedSeats.findIndex((s) => s.id === activePovSeat.id);
+      const nextIdx = (idx + direction + selectedSeats.length) % selectedSeats.length;
+      const nextSeat = selectedSeats[nextIdx];
+      const blk = blockById.get(nextSeat.blockId);
+      if (blk) {
+        setSelectedStand(blk.standCode);
+        setSelectedBlock(blk);
+      }
+      setPovSeatId(nextSeat.id);
+      return;
+    }
+
+    // Jika solo (1 kursi), panah < > langsung atomic-switch ke kursi sebelah yang tersedia
+    if (!activePovSeat || !activeBlockObj) return;
     const sameRowAvailable = seatsInActiveBlock.filter(
-      (s) => s.rowNo === selectedSeat.rowNo && (s.status === "FREE" || s.heldByMe || s.id === selectedSeat.id),
+      (s) =>
+        s.rowNo === activePovSeat.rowNo &&
+        (s.status === "FREE" || s.heldByMe || s.id === activePovSeat.id),
     );
-    const idx = sameRowAvailable.findIndex((s) => s.id === selectedSeat.id);
+    const idx = sameRowAvailable.findIndex((s) => s.id === activePovSeat.id);
     const next = sameRowAvailable[idx + direction];
-    if (next && next.id !== selectedSeat.id) {
-      handleSelectSeat(next);
+    if (next && next.id !== activePovSeat.id) {
+      setPovSeatId(next.id);
+      await commitSeatSelection([next], selectedSeats);
     }
   }
 
+  async function handleSharePovLink() {
+    if (typeof window === "undefined") return;
+    const url = window.location.href;
+    const shortQuery = window.location.search;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {}
+    setShareToast(shortQuery || "?view=pov");
+    window.setTimeout(() => setShareToast(""), 3500);
+  }
+
   function handleJumpStage(target: StageMode) {
+    setHoveredInfo(null);
     if (target === "OVERVIEW") {
       setStageMode("OVERVIEW");
       setSeatGridOpen(false);
@@ -227,34 +543,34 @@ export default function GarudaFutsalSportPage() {
       setStageMode("BLOCK");
       return;
     }
-    if (target === "POV" && selectedSeat) {
-      setStageMode("POV");
-      setSeatGridOpen(false);
+    if (target === "POV" && (activePovSeat || selectedSeats.length > 0)) {
+      handleEnterPov();
     }
   }
 
   async function handleCheckoutSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeMatch || !selectedSeat) return;
+    if (!activeMatch || selectedSeats.length === 0) return;
     setSubmitting(true);
     setErrorMsg("");
     try {
-      if (!activeHoldId) {
-        const hold = await holdSeatApi(activeMatch.id, selectedSeat.id);
-        setActiveHoldId(hold.id);
-      }
-      const ticket = await checkoutApi({
+      const seatIds = selectedSeats.map((s) => s.id);
+      // Pastikan seluruh kursi terkunci di server sebelum checkout
+      await syncMyHoldsApi(activeMatch.id, seatIds);
+      const res = await checkoutApi({
         matchId: activeMatch.id,
-        seatId: selectedSeat.id,
+        seatIds,
         buyerName,
         buyerEmail,
+        idempotencyKey: checkoutIdemKeyRef.current,
       });
-      setIssuedTicket(ticket);
+      setIssuedOrder({ tickets: res.tickets, totalIdr: res.totalIdr });
       setCheckoutOpen(false);
-      setActiveHoldId(null);
-      setSelectedSeat(null);
+      setSelectedSeats([]);
+      setHoldExpiresAt(null);
       setStageMode("BLOCK");
-      await loadMatchData(activeMatch);
+      checkoutIdemKeyRef.current = makeIdempotencyKey();
+      await loadMatchData(activeMatch, { restoreUrl: false });
     } catch (err: any) {
       setErrorMsg(err.message || "Checkout gagal.");
     } finally {
@@ -263,7 +579,7 @@ export default function GarudaFutsalSportPage() {
   }
 
   const currentStageIdx = STAGE_ORDER.indexOf(stageMode);
-  const priceIdr = activeBlockObj?.basePriceIdr || 85_000;
+  const isCountdownUrgent = remainingSec > 0 && remainingSec <= 60;
 
   const scoreboardInfo = useMemo(
     () => ({
@@ -274,6 +590,26 @@ export default function GarudaFutsalSportPage() {
     [activeMatch],
   );
 
+  // Info tooltip hover 3D di Stage 3
+  const hoverTooltipData = useMemo(() => {
+    if (stageMode !== "BLOCK" || !hoveredInfo) return null;
+    const seat = seatById.get(hoveredInfo.seat.id) || hoveredInfo.seat;
+    const blk = blockById.get(seat.blockId);
+    const isSel = selectedSeats.some((s) => s.id === seat.id);
+    const isSold = seat.status === "SOLD";
+    const isOtherHeld = seat.status === "HELD" && !seat.heldByMe;
+    return {
+      seat,
+      blockCode: blk?.blockCode || "",
+      priceIdr: blk?.basePriceIdr || 85_000,
+      isSel,
+      isSold,
+      isOtherHeld,
+      x: hoveredInfo.x,
+      y: hoveredInfo.y,
+    };
+  }, [stageMode, hoveredInfo, seatById, blockById, selectedSeats]);
+
   return (
     <main className="relative w-screen h-screen overflow-hidden select-none bg-[#d8e2ee] text-slate-900">
       {/* 1 FULL-BLEED 3D ARENA CANVAS (100vw x 100vh) */}
@@ -283,14 +619,59 @@ export default function GarudaFutsalSportPage() {
         stageMode={stageMode}
         selectedStand={selectedStand}
         selectedBlock={activeBlockObj}
-        selectedSeats={selectedSeat ? [selectedSeat] : []}
-        povSeat={selectedSeat}
+        selectedSeats={selectedSeats}
+        povSeat={activePovSeat}
         isDaylight={isDaylight}
         scoreboard={scoreboardInfo}
         onSelectSeat={handleSelectSeat}
+        onHoverSeat={setHoveredInfo}
       />
 
-      {/* Error Toast Ringkas */}
+      {/* 3D HOVER FLOATING TOOLTIP (Stage 3 Only — zero pointer blocking) */}
+      {hoverTooltipData && (
+        <div
+          data-testid="seat-hover-tooltip"
+          style={{
+            left: Math.min(
+              typeof window !== "undefined" ? window.innerWidth - 220 : 1200,
+              Math.max(16, hoverTooltipData.x + 14),
+            ),
+            top: Math.max(76, hoverTooltipData.y - 64),
+          }}
+          className="pointer-events-none fixed z-30 rounded-xl bg-white/96 backdrop-blur-md border border-slate-900/80 px-3 py-2 shadow-[0_12px_28px_rgba(15,23,42,0.22)] flex items-center gap-2.5"
+        >
+          <span
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+              hoverTooltipData.isSel
+                ? "bg-[#ea580c]"
+                : hoverTooltipData.isSold
+                  ? "bg-[#64748b]"
+                  : hoverTooltipData.isOtherHeld
+                    ? "bg-[#d97706]"
+                    : "bg-[#1d4ed8]"
+            }`}
+          />
+          <div className="leading-tight">
+            <div className="text-xs font-extrabold text-slate-900 tabular-nums">
+              B{hoverTooltipData.seat.rowNo} · K{hoverTooltipData.seat.seatNo} ·{" "}
+              {hoverTooltipData.isSel
+                ? "Dipilih"
+                : hoverTooltipData.isSold
+                  ? "Terjual"
+                  : hoverTooltipData.isOtherHeld
+                    ? "Ditahan"
+                    : "Tersedia"}
+            </div>
+            <div className="text-[11px] font-semibold text-slate-600 tabular-nums mt-0.5">
+              {hoverTooltipData.isSold || hoverTooltipData.isOtherHeld
+                ? `Blok ${hoverTooltipData.blockCode}`
+                : `${formatRupiah(hoverTooltipData.priceIdr)} · ${hoverTooltipData.isSel ? "Klik untuk lepas" : "Klik untuk pilih"}`}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error & Info Toast */}
       {errorMsg && (
         <div
           role="alert"
@@ -301,7 +682,24 @@ export default function GarudaFutsalSportPage() {
             type="button"
             onClick={() => setErrorMsg("")}
             aria-label="Tutup pesan"
-            className="p-0.5 rounded hover:bg-white/20"
+            className="p-0.5 rounded hover:bg-white/20 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {infoMsg && !errorMsg && (
+        <div
+          role="status"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-40 rounded-full bg-slate-900/90 text-white px-4 py-1.5 text-xs font-semibold shadow-xl flex items-center gap-2"
+        >
+          <span>{infoMsg}</span>
+          <button
+            type="button"
+            onClick={() => setInfoMsg("")}
+            aria-label="Tutup info"
+            className="p-0.5 rounded hover:bg-white/20 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -311,7 +709,7 @@ export default function GarudaFutsalSportPage() {
       {/* ==================== TOP BAR (PROGRESSIVE PER STAGE) ==================== */}
       {stageMode !== "POV" ? (
         <header className="pointer-events-none fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-3">
-          {/* TOP-LEFT: Brand (Stage 1) atau Back Navigation (Stage 2 & 3) */}
+          {/* TOP-LEFT */}
           <div className="pointer-events-auto">
             {stageMode === "OVERVIEW" && (
               <div className="flex items-stretch rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_10px_30px_rgba(15,23,42,0.12)] overflow-hidden">
@@ -331,9 +729,10 @@ export default function GarudaFutsalSportPage() {
                             setActiveMatch(next);
                             setSelectedStand(null);
                             setSelectedBlock(null);
-                            setSelectedSeat(null);
+                            setSelectedSeats([]);
+                            setPovSeatId(null);
                             setStageMode("OVERVIEW");
-                            loadMatchData(next);
+                            loadMatchData(next, { restoreUrl: false });
                           }
                         }}
                         className="rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-800 outline-none cursor-pointer"
@@ -382,6 +781,7 @@ export default function GarudaFutsalSportPage() {
                   data-testid="btn-back-stand"
                   onClick={() => {
                     setSeatGridOpen(false);
+                    setHoveredInfo(null);
                     setStageMode("STAND");
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-800 transition cursor-pointer"
@@ -397,7 +797,7 @@ export default function GarudaFutsalSportPage() {
             )}
           </div>
 
-          {/* TOP-CENTER: Clean 4-Step Sport Progress Track */}
+          {/* TOP-CENTER: 4-Step Sport Progress Track */}
           <nav
             aria-label="Tahapan Pilih Kursi"
             className="pointer-events-auto hidden md:flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-2 py-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
@@ -414,7 +814,7 @@ export default function GarudaFutsalSportPage() {
                 step.mode === "OVERVIEW" ||
                 (step.mode === "STAND" && Boolean(selectedStand)) ||
                 (step.mode === "BLOCK" && Boolean(activeBlockObj)) ||
-                (step.mode === "POV" && Boolean(selectedSeat));
+                (step.mode === "POV" && Boolean(activePovSeat || selectedSeats.length > 0));
 
               return (
                 <button
@@ -449,8 +849,19 @@ export default function GarudaFutsalSportPage() {
             })}
           </nav>
 
-          {/* TOP-RIGHT: Legend (di Stage 3) + Day/Night Lighting Toggle */}
+          {/* TOP-RIGHT */}
           <div className="pointer-events-auto flex items-center gap-2">
+            {stageMode === "OVERVIEW" && (
+              <Link
+                href="/verify"
+                data-testid="link-gate-verifier"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 hover:border-[#059669] px-3.5 py-2 text-xs font-bold text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.10)] transition"
+              >
+                <QrCode className="w-3.5 h-3.5 text-[#059669]" />
+                <span>Gate Verifier</span>
+              </Link>
+            )}
+
             {stageMode === "BLOCK" && (
               <>
                 <div className="hidden sm:flex items-center gap-3 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-3.5 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.10)] text-xs font-semibold text-slate-700">
@@ -511,39 +922,92 @@ export default function GarudaFutsalSportPage() {
           </div>
         </header>
       ) : (
-        /* STAGE 4 (POV) ULTRA-MINIMAL TOP PILL ONLY (95% Viewport Open!) */
+        /* STAGE 4 (POV): ULTRA-MINIMAL MULTI-SEAT SWITCHER + SHAREABLE DEEP-LINK PILL */
         <header className="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5">
           <div
-            className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-2 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.18)]"
+            className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-2 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.18)]"
             data-testid="pov-active-badge"
           >
             <button
               type="button"
               data-testid="pov-prev-seat"
-              aria-label="Kursi Sebelah Kiri"
-              onClick={() => handleStepNeighborSeat(-1)}
+              aria-label="Kursi Sebelumnya"
+              onClick={() => handleStepPovSeat(-1)}
               className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-800 transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="px-2 text-xs sm:text-sm font-extrabold text-slate-900 whitespace-nowrap tabular-nums">
-              {activeBlockObj && selectedSeat
-                ? `Blok ${activeBlockObj.blockCode} · Baris ${selectedSeat.rowNo}, Kursi ${selectedSeat.seatNo}`
-                : "POV Kursi"}
-            </div>
+
+            {selectedSeats.length > 1 ? (
+              <div className="flex items-center gap-1 px-1">
+                {activeBlockObj && (
+                  <span className="text-xs font-extrabold text-slate-500 mr-1 hidden sm:inline">
+                    Blok {activeBlockObj.blockCode}
+                  </span>
+                )}
+                {selectedSeats.map((s) => {
+                  const isCurrent = activePovSeat?.id === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      data-testid={`pov-chip-r${s.rowNo}-s${s.seatNo}`}
+                      onClick={() => handleEnterPov(s)}
+                      className={`rounded-full px-2.5 py-1 font-display text-xs font-extrabold tracking-wide tabular-nums transition cursor-pointer ${
+                        isCurrent
+                          ? "bg-[#ea580c] text-white shadow-sm"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      B{s.rowNo} · K{s.seatNo}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="px-2 text-xs sm:text-sm font-extrabold text-slate-900 whitespace-nowrap tabular-nums">
+                {activeBlockObj && activePovSeat
+                  ? `Blok ${activeBlockObj.blockCode} · Baris ${activePovSeat.rowNo}, Kursi ${activePovSeat.seatNo}`
+                  : "POV Kursi"}
+              </div>
+            )}
+
             <button
               type="button"
               data-testid="pov-next-seat"
-              aria-label="Kursi Sebelah Kanan"
-              onClick={() => handleStepNeighborSeat(1)}
+              aria-label="Kursi Berikutnya"
+              onClick={() => handleStepPovSeat(1)}
               className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-800 transition cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
+
+            <div className="h-4 w-px bg-slate-200 mx-0.5" />
+
+            <button
+              type="button"
+              data-testid="btn-share-pov"
+              onClick={handleSharePovLink}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0f172a] hover:bg-slate-800 text-white px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Bagikan POV</span>
+            </button>
           </div>
-          <div className="rounded-full bg-slate-900/65 backdrop-blur-sm px-3 py-0.5 text-[11px] font-semibold text-white/95">
-            Geser layar untuk menoleh 360°
-          </div>
+
+          {shareToast ? (
+            <div
+              data-testid="share-pov-toast"
+              className="rounded-full bg-[#065f46] text-emerald-50 border border-emerald-400/40 px-3.5 py-1 text-[11px] font-bold shadow-lg flex items-center gap-1.5"
+            >
+              <Check className="w-3.5 h-3.5 text-emerald-300" />
+              <span>Link POV tersalin · {shareToast}</span>
+            </div>
+          ) : (
+            <div className="rounded-full bg-slate-900/65 backdrop-blur-sm px-3 py-0.5 text-[11px] font-semibold text-white/95">
+              Geser layar untuk menoleh 360°
+            </div>
+          )}
         </header>
       )}
 
@@ -559,13 +1023,14 @@ export default function GarudaFutsalSportPage() {
                 Peta Kursi · Blok {activeBlockObj.blockCode}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Baris 1 (paling depan) s/d Baris {rowNumbersInActiveBlock.length || 6}
+                Pilih 1 s/d {MAX_SEATS_PER_ORDER} kursi · Baris 1 (depan) s/d Baris{" "}
+                {rowNumbersInActiveBlock.length || 6}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSeatGridOpen(false)}
-              className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -581,10 +1046,10 @@ export default function GarudaFutsalSportPage() {
                   </span>
                   <div className="flex-1 grid grid-cols-12 gap-1">
                     {rowSeats.map((s) => {
-                      const isSel = selectedSeat?.id === s.id;
+                      const isSel = selectedSeats.some((sel) => sel.id === s.id);
                       const isSold = s.status === "SOLD";
                       const isOtherHeld = s.status === "HELD" && !s.heldByMe;
-                      const disabled = isSold || isOtherHeld;
+                      const disabled = !isSel && (isSold || isOtherHeld);
                       return (
                         <button
                           key={s.id}
@@ -594,7 +1059,7 @@ export default function GarudaFutsalSportPage() {
                           onClick={() => handleSelectSeat(s)}
                           className={`h-6 rounded-md text-[10px] font-bold tabular-nums transition ${
                             isSel
-                              ? "bg-[#ea580c] text-white ring-2 ring-orange-300"
+                              ? "bg-[#ea580c] text-white ring-2 ring-orange-300 cursor-pointer"
                               : disabled
                                 ? "bg-slate-200 text-slate-400 cursor-not-allowed"
                                 : "bg-[#1d4ed8] hover:bg-[#ea580c] text-white cursor-pointer"
@@ -676,52 +1141,82 @@ export default function GarudaFutsalSportPage() {
           </div>
         )}
 
-        {/* STAGE 3: KARTU KURSI TERPILIH + LIHAT DARI KURSI & BELI TIKET */}
+        {/* STAGE 3: KARTU KURSI TERPILIH (1–4 KURSI + LIVE COUNTDOWN + LIHAT POV & BELI) */}
         {stageMode === "BLOCK" && (
-          <div className="pointer-events-auto">
-            {selectedSeat && activeBlockObj ? (
+          <div className="pointer-events-auto max-w-[calc(100vw-2rem)]">
+            {selectedSeats.length > 0 ? (
               <div
                 className="rounded-2xl bg-white/96 backdrop-blur-md border border-slate-200/90 px-4 py-3 shadow-[0_12px_36px_rgba(15,23,42,0.16)] flex flex-wrap items-center justify-between gap-4"
                 data-testid="seat-action-card"
               >
-                <div className="flex items-center gap-3">
-                  <div className="rounded-full bg-[#ea580c] text-white font-display text-sm font-extrabold tracking-wider px-3 py-1 tabular-nums uppercase">
-                    B{selectedSeat.rowNo} · K{selectedSeat.seatNo}
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {selectedSeats.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        title="Klik untuk melepas kursi ini"
+                        data-testid={`selected-chip-r${s.rowNo}-s${s.seatNo}`}
+                        onClick={() => handleRemoveSeatChip(s.id)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-display text-xs sm:text-sm font-extrabold tracking-wide px-2.5 py-0.5 tabular-nums uppercase transition cursor-pointer"
+                      >
+                        <span>
+                          B{s.rowNo} · K{s.seatNo}
+                        </span>
+                        <X className="w-3 h-3 opacity-85" />
+                      </button>
+                    ))}
+                    {remainingSec > 0 && (
+                      <span
+                        data-testid="hold-countdown"
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
+                          isCountdownUrgent
+                            ? "bg-red-50 border-red-300 text-red-700"
+                            : "bg-amber-50 border-amber-300 text-amber-800"
+                        }`}
+                      >
+                        <Clock className="w-3 h-3" />
+                        {formatCountdown(remainingSec)}
+                      </span>
+                    )}
                   </div>
-                  <div>
-                    <div className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums">
-                      Blok {activeBlockObj.blockCode} · Baris {selectedSeat.rowNo}, Kursi{" "}
-                      {selectedSeat.seatNo}
-                    </div>
-                    <div className="font-display text-lg font-extrabold text-slate-900 leading-tight tabular-nums">
-                      {formatRupiah(priceIdr)}
-                    </div>
+                  <div className="flex items-center gap-2 text-xs text-slate-600 font-semibold tabular-nums">
+                    <span className="font-display text-lg font-extrabold text-slate-900 leading-none">
+                      {formatRupiah(totalPriceIdr)}
+                    </span>
+                    <span>
+                      · {selectedSeats.length}/{MAX_SEATS_PER_ORDER} kursi ·{" "}
+                      {activeBlockObj ? `Blok ${activeBlockObj.blockCode}` : "Arena Futsal"}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     data-testid="btn-enter-pov"
-                    onClick={handleEnterPov}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-[#0f172a] px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 transition cursor-pointer"
+                    onClick={() => handleEnterPov()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-50 border-2 border-[#0f172a] px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 transition cursor-pointer whitespace-nowrap"
                   >
                     <Eye className="w-4 h-4" />
-                    <span>Lihat dari Kursi</span>
+                    <span>{selectedSeats.length > 1 ? "Lihat POV" : "Lihat dari Kursi"}</span>
                   </button>
                   <button
                     type="button"
                     data-testid="btn-open-checkout"
-                    onClick={() => setCheckoutOpen(true)}
-                    className="inline-flex items-center justify-center rounded-xl bg-[#059669] hover:bg-[#047857] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm transition cursor-pointer"
+                    onClick={() => {
+                      checkoutIdemKeyRef.current = makeIdempotencyKey();
+                      setCheckoutOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center rounded-xl bg-[#059669] hover:bg-[#047857] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm transition cursor-pointer whitespace-nowrap"
                   >
-                    Beli Tiket
+                    {selectedSeats.length > 1 ? `Beli ${selectedSeats.length} Tiket` : "Beli Tiket"}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-5 py-2.5 shadow-[0_10px_28px_rgba(15,23,42,0.12)] flex items-center gap-3 text-xs font-semibold text-slate-700">
-                <span>Klik kursi lipat biru di 3D untuk memilih kursi</span>
+                <span>Klik 1–{MAX_SEATS_PER_ORDER} kursi lipat biru di 3D untuk memilih</span>
                 <button
                   type="button"
                   onClick={() => setSeatGridOpen(true)}
@@ -734,34 +1229,64 @@ export default function GarudaFutsalSportPage() {
           </div>
         )}
 
-        {/* STAGE 4 (POV): ULTRA-MINIMAL 2-BUTTON BAR */}
-        {stageMode === "POV" && selectedSeat && activeBlockObj && (
+        {/* STAGE 4 (POV): ULTRA-MINIMAL COUNTDOWN + 2-BUTTON BAR */}
+        {stageMode === "POV" && (
           <div
-            className="pointer-events-auto rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.20)] flex items-center gap-2"
+            className="pointer-events-auto rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1.5 pl-3 shadow-[0_12px_36px_rgba(15,23,42,0.20)] flex items-center gap-2"
             data-testid="pov-action-bar"
           >
+            {remainingSec > 0 && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-extrabold tabular-nums ${
+                  isCountdownUrgent
+                    ? "bg-red-50 border-red-300 text-red-700"
+                    : "bg-amber-50 border-amber-300 text-amber-800"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                {formatCountdown(remainingSec)}
+              </span>
+            )}
             <button
               type="button"
               data-testid="btn-exit-pov"
               onClick={handleExitPov}
-              className="rounded-full bg-white hover:bg-slate-50 border-2 border-[#0f172a] px-5 py-2 text-xs sm:text-sm font-bold text-slate-900 transition cursor-pointer"
+              className="rounded-full bg-white hover:bg-slate-50 border-2 border-[#0f172a] px-5 py-2 text-xs sm:text-sm font-bold text-slate-900 transition cursor-pointer whitespace-nowrap"
             >
               Pilih Kursi Lain
             </button>
-            <button
-              type="button"
-              data-testid="btn-open-checkout"
-              onClick={() => setCheckoutOpen(true)}
-              className="rounded-full bg-[#059669] hover:bg-[#047857] px-6 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm tabular-nums transition cursor-pointer"
-            >
-              Beli · {formatRupiah(priceIdr)}
-            </button>
+            {selectedSeats.length > 0 ? (
+              <button
+                type="button"
+                data-testid="btn-open-checkout"
+                onClick={() => {
+                  checkoutIdemKeyRef.current = makeIdempotencyKey();
+                  setCheckoutOpen(true);
+                }}
+                className="rounded-full bg-[#059669] hover:bg-[#047857] px-6 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm tabular-nums transition cursor-pointer whitespace-nowrap"
+              >
+                {selectedSeats.length > 1
+                  ? `Beli ${selectedSeats.length} Tiket · ${formatRupiah(totalPriceIdr)}`
+                  : `Beli · ${formatRupiah(totalPriceIdr)}`}
+              </button>
+            ) : (
+              activePovSeat &&
+              activePovSeat.status === "FREE" && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectSeat(activePovSeat)}
+                  className="rounded-full bg-[#059669] hover:bg-[#047857] px-6 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm tabular-nums transition cursor-pointer whitespace-nowrap"
+                >
+                  Pilih Kursi Ini
+                </button>
+              )
+            )}
           </div>
         )}
       </footer>
 
-      {/* ==================== MODAL CHECKOUT (SPORT THEME) ==================== */}
-      {checkoutOpen && selectedSeat && activeBlockObj && activeMatch && (
+      {/* ==================== MODAL CHECKOUT (MULTI-SEAT + IDEMPOTENT) ==================== */}
+      {checkoutOpen && selectedSeats.length > 0 && activeMatch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCheckoutSubmit}
@@ -770,12 +1295,12 @@ export default function GarudaFutsalSportPage() {
           >
             <div className="bg-[#0f172a] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#059669]">
               <h2 className="font-display text-xl font-extrabold uppercase tracking-wide">
-                Konfirmasi Tiket Arena
+                Konfirmasi {selectedSeats.length} Tiket Arena
               </h2>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="p-1 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition"
+                className="p-1 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer"
                 aria-label="Batal"
               >
                 <X className="w-5 h-5" />
@@ -783,19 +1308,36 @@ export default function GarudaFutsalSportPage() {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#059669]">
-                  {activeMatch.competition}
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#059669]">
+                    {activeMatch.competition}
+                  </div>
+                  {remainingSec > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-300 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 tabular-nums">
+                      <Clock className="w-3 h-3" />
+                      {formatCountdown(remainingSec)}
+                    </span>
+                  )}
                 </div>
                 <div className="font-display text-lg font-extrabold text-slate-900 uppercase">
                   {activeMatch.homeTeam} vs {activeMatch.awayTeam}
                 </div>
-                <div className="text-xs font-semibold text-slate-600 tabular-nums">
-                  {activeBlockObj.standLabel} · Blok {activeBlockObj.blockCode} · Baris{" "}
-                  {selectedSeat.rowNo}, Kursi {selectedSeat.seatNo}
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {selectedSeats.map((s) => {
+                    const blk = blockById.get(s.blockId);
+                    return (
+                      <span
+                        key={s.id}
+                        className="rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-800 tabular-nums"
+                      >
+                        Blok {blk?.blockCode} · B{s.rowNo} K{s.seatNo}
+                      </span>
+                    );
+                  })}
                 </div>
                 <div className="font-display text-xl font-extrabold text-slate-900 pt-1 tabular-nums">
-                  Total: {formatRupiah(activeBlockObj.basePriceIdr)}
+                  Total ({selectedSeats.length} Tiket): {formatRupiah(totalPriceIdr)}
                 </div>
               </div>
 
@@ -828,7 +1370,7 @@ export default function GarudaFutsalSportPage() {
 
               <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600">
                 <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" />
-                <span>Kursi lipat dikunci eksklusif untuk Anda selama 10 menit.</span>
+                <span>Dilindungi kunci transaksi atomik &amp; Idempotency-Key anti-duplikat bayar.</span>
               </div>
 
               <button
@@ -839,15 +1381,19 @@ export default function GarudaFutsalSportPage() {
               >
                 {submitting
                   ? "Memproses Tiket..."
-                  : `Bayar & Terbitkan E-Ticket (${formatRupiah(activeBlockObj.basePriceIdr)})`}
+                  : `Bayar & Terbitkan ${selectedSeats.length} E-Ticket (${formatRupiah(totalPriceIdr)})`}
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {issuedTicket && (
-        <TicketModal ticket={issuedTicket} onClose={() => setIssuedTicket(null)} />
+      {issuedOrder && (
+        <TicketModal
+          tickets={issuedOrder.tickets}
+          totalIdr={issuedOrder.totalIdr}
+          onClose={() => setIssuedOrder(null)}
+        />
       )}
     </main>
   );
