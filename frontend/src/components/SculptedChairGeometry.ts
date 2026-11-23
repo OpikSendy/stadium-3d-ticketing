@@ -113,11 +113,11 @@ export function createSculptedBackrestGeometry(): THREE.BufferGeometry {
   const geom = new THREE.ExtrudeGeometry(shape, {
     depth: 0.036,
     bevelEnabled: true,
-    bevelSegments: 3,
+    bevelSegments: 2,
     steps: 1,
     bevelSize: 0.015,
     bevelThickness: 0.016,
-    curveSegments: 8,
+    curveSegments: 6,
   });
 
   geom.center();
@@ -164,11 +164,11 @@ export function createSculptedCushionGeometry(): THREE.BufferGeometry {
   const geom = new THREE.ExtrudeGeometry(s, {
     depth: 0.038,
     bevelEnabled: true,
-    bevelSegments: 3,
+    bevelSegments: 2,
     steps: 1,
     bevelSize: 0.015,
     bevelThickness: 0.016,
-    curveSegments: 8,
+    curveSegments: 6,
   });
 
   geom.rotateX(Math.PI / 2);
@@ -280,9 +280,9 @@ export function createCurvedArmrestsGeometry(): THREE.BufferGeometry {
     const x = sign * sideX;
 
     const armCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x, 0.16, -0.155),
-      new THREE.Vector3(x, 0.215, -0.055),
-      new THREE.Vector3(x, 0.232, 0.085),
+      new THREE.Vector3(x, 0.175, -0.115),
+      new THREE.Vector3(x, 0.218, -0.03),
+      new THREE.Vector3(x, 0.232, 0.09),
       new THREE.Vector3(x, 0.205, 0.23),
       new THREE.Vector3(x, 0.18, 0.27),
     ]);
@@ -302,7 +302,7 @@ export function createCurvedArmrestsGeometry(): THREE.BufferGeometry {
 
     const rearCap = new THREE.SphereGeometry(0.022, 6, 5);
     rearCap.scale(1.15, 0.88, 1.0);
-    rearCap.translate(x, 0.16, -0.155);
+    rearCap.translate(x, 0.175, -0.115);
     parts.push(rearCap);
   }
 

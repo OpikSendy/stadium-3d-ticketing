@@ -45,21 +45,19 @@ function ArenaLightingAndIBL({ isDaylight }: { isDaylight: boolean }) {
       {/* Key Directional Light dari atas arena */}
       <directionalLight
         position={[10, 24, 12]}
-        intensity={isDaylight ? 1.4 : 0.85}
+        intensity={isDaylight ? 1.45 : 0.9}
         color={isDaylight ? "#ffffff" : "#e2e8f0"}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
       />
 
-      {/* 4 Studio Overhead Arena Floodlight Pools untuk highlight lantai vinyl & kursi */}
-      <pointLight position={[-7, 12.8, -11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
-      <pointLight position={[7, 12.8, -11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
-      <pointLight position={[-7, 12.8, 11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
-      <pointLight position={[7, 12.8, 11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
+      {/* 2 Studio Overhead Arena Floodlight Pools untuk highlight lantai vinyl & kursi */}
+      <pointLight position={[0, 13.0, -11]} intensity={isDaylight ? 95 : 135} distance={48} color="#f8fafc" />
+      <pointLight position={[0, 13.0, 11]} intensity={isDaylight ? 95 : 135} distance={48} color="#f8fafc" />
 
       {/* Studio Arena IBL: 6 panel LED plafon memantul realistis di lantai vinyl biru & engsel silver */}
-      <Environment resolution={128} frames={1}>
+      <Environment resolution={64} frames={1}>
         {[-12, 0, 12].map((zOff) => (
           <React.Fragment key={`lf-${zOff}`}>
             <Lightformer

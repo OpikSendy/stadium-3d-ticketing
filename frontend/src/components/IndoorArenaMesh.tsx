@@ -223,8 +223,6 @@ export function IndoorArenaMesh({
     () => ({
       color: "#ffffff",
       map: stepConcrete?.map,
-      bumpMap: stepConcrete?.bumpMap,
-      bumpScale: 0.015,
       roughnessMap: stepConcrete?.roughnessMap,
       roughness: 0.9,
       metalness: 0.04,
@@ -236,8 +234,6 @@ export function IndoorArenaMesh({
     () => ({
       color: "#ffffff",
       map: wallConcrete?.map,
-      bumpMap: wallConcrete?.bumpMap,
-      bumpScale: 0.022,
       roughnessMap: wallConcrete?.roughnessMap,
       roughness: 0.92,
       metalness: 0.04,
@@ -265,26 +261,24 @@ export function IndoorArenaMesh({
       {/* Apron Perimeter Lapangan Biru Gelap Sport (Opsi A — Elegan seperti Mockup 1 & 3) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]} receiveShadow>
         <planeGeometry args={[25.8, 45.4]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color={isDaylight ? "#1d4e9e" : "#163b7a"}
-          roughness={0.34}
-          metalness={0.05}
-          clearcoat={0.25}
-          clearcoatRoughness={0.28}
+          roughness={0.32}
+          metalness={0.12}
+          envMapIntensity={1.45}
         />
       </mesh>
 
-      {/* Lantai Utama Lapangan Futsal Vinyl Pro (20m x 40m) dengan Peta Roughness PBR */}
+      {/* Lantai Utama Lapangan Futsal Vinyl Pro (20m x 40m) dengan Peta Roughness PBR & Pantulan Lampu Plafon */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
         <planeGeometry args={[20, 40]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#ffffff"
           map={vinylCourt?.map}
           roughnessMap={vinylCourt?.roughnessMap}
-          roughness={0.32}
-          metalness={0.06}
-          clearcoat={0.38}
-          clearcoatRoughness={0.22}
+          roughness={0.3}
+          metalness={0.14}
+          envMapIntensity={1.7}
         />
       </mesh>
 
@@ -577,24 +571,24 @@ export function IndoorArenaMesh({
         );
       })}
 
-      {/* Label Blok Besar & Tajam pada Fasia Depan Beton Tribun (BLOK T-1..S-2) */}
+      {/* Label Blok Besar & Tajam pada Dinding Belakang Tribun di Atas Baris 6 (Bebas Papan Sponsor!) */}
       {[-5.65, 5.65].map((zCenter, idx) => (
         <React.Fragment key={`blk-ew-${idx}`}>
           <WallLabel
             text={`BLOK T-${idx + 1}`}
-            position={[12.96, 0.36, zCenter]}
+            position={[20.02, 5.15, zCenter]}
             rotation={[0, -Math.PI / 2, 0]}
-            size={[2.6, 0.54]}
-            fg="#0f172a"
-            fontSize={76}
+            size={[3.8, 0.82]}
+            fg={wallSignColor}
+            fontSize={82}
           />
           <WallLabel
             text={`BLOK B-${idx + 1}`}
-            position={[-12.96, 0.36, zCenter]}
+            position={[-20.02, 5.15, zCenter]}
             rotation={[0, Math.PI / 2, 0]}
-            size={[2.6, 0.54]}
-            fg="#0f172a"
-            fontSize={76}
+            size={[3.8, 0.82]}
+            fg={wallSignColor}
+            fontSize={82}
           />
         </React.Fragment>
       ))}
@@ -602,19 +596,19 @@ export function IndoorArenaMesh({
         <React.Fragment key={`blk-ns-${idx}`}>
           <WallLabel
             text={`BLOK U-${idx + 1}`}
-            position={[xCenter, 0.36, -22.66]}
+            position={[xCenter, 5.15, -29.82]}
             rotation={[0, 0, 0]}
-            size={[2.5, 0.52]}
-            fg="#0f172a"
-            fontSize={76}
+            size={[3.6, 0.8]}
+            fg={wallSignColor}
+            fontSize={82}
           />
           <WallLabel
             text={`BLOK S-${idx + 1}`}
-            position={[xCenter, 0.36, 22.66]}
+            position={[xCenter, 5.15, 29.82]}
             rotation={[0, Math.PI, 0]}
-            size={[2.5, 0.52]}
-            fg="#0f172a"
-            fontSize={76}
+            size={[3.6, 0.8]}
+            fg={wallSignColor}
+            fontSize={82}
           />
         </React.Fragment>
       ))}

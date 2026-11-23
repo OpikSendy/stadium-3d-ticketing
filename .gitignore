@@ -14,5 +14,6 @@ out/
 
 # Logs & OS artifacts
 *.log
+*.tsbuildinfo
 .DS_Store
 Thumbs.db

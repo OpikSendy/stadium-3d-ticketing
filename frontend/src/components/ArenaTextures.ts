@@ -66,7 +66,7 @@ export function createConcretePbrSet(
   variant: "step" | "wall" = "step",
 ): PbrTextureSet {
   const rand = mulberry32(variant === "wall" ? 4109 : 9921);
-  const size = 512;
+  const size = 256;
 
   const baseLum =
     variant === "wall"
@@ -109,29 +109,29 @@ export function createConcretePbrSet(
       ctx.putImageData(img, 0, 0);
 
       // Sambungan panel bekisting beton arsitektural
-      ctx.strokeStyle = isDaylight ? "rgba(71, 85, 105, 0.22)" : "rgba(15, 23, 42, 0.32)";
-      ctx.lineWidth = 2;
-      const step = variant === "wall" ? 256 : 128;
+      ctx.strokeStyle = isDaylight ? "rgba(71, 85, 105, 0.22)" : "rgba(15, 23, 42, 0.34)";
+      ctx.lineWidth = 1.5;
+      const step = variant === "wall" ? 128 : 64;
       for (let x = 0; x < w; x += step) {
         ctx.beginPath();
-        ctx.moveTo(x + 1, 0);
-        ctx.lineTo(x + 1, h);
+        ctx.moveTo(x + 0.75, 0);
+        ctx.lineTo(x + 0.75, h);
         ctx.stroke();
       }
-      for (let y = 0; y < h; y += 256) {
+      for (let y = 0; y < h; y += 128) {
         ctx.beginPath();
-        ctx.moveTo(0, y + 1);
-        ctx.lineTo(w, y + 1);
+        ctx.moveTo(0, y + 0.75);
+        ctx.lineTo(w, y + 0.75);
         ctx.stroke();
       }
 
       // Titik tie-rod bekisting khas dinding stadion modern
       if (variant === "wall") {
         ctx.fillStyle = isDaylight ? "rgba(51, 65, 85, 0.28)" : "rgba(15, 23, 42, 0.42)";
-        for (let py = 64; py < h; py += 128) {
-          for (let px = 64; px < w; px += 128) {
+        for (let py = 32; py < h; py += 64) {
+          for (let px = 32; px < w; px += 64) {
             ctx.beginPath();
-            ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+            ctx.arc(px, py, 2.0, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -220,7 +220,7 @@ export function createConcretePbrSet(
  */
 export function createVinylCourtPbrSet(isDaylight: boolean): PbrTextureSet {
   const rand = mulberry32(2026);
-  const size = 512;
+  const size = 256;
 
   const map = makeTexture(
     size,
