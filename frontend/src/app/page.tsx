@@ -283,7 +283,8 @@ export default function GarudaFutsalSportPage() {
         stageMode={stageMode}
         selectedStand={selectedStand}
         selectedBlock={activeBlockObj}
-        selectedSeat={selectedSeat}
+        selectedSeats={selectedSeat ? [selectedSeat] : []}
+        povSeat={selectedSeat}
         isDaylight={isDaylight}
         scoreboard={scoreboardInfo}
         onSelectSeat={handleSelectSeat}
