@@ -420,6 +420,310 @@ export function createGoalStripeTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Tekstur anyaman jaring nilon gawang futsal heksagonal/belah ketupat realistis (transparan).
+ */
+export function createGoalNetTexture(repeatX = 12, repeatY = 8): THREE.CanvasTexture {
+  return makeTexture(
+    128,
+    128,
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.94)";
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = "round";
+
+      // Pola anyaman belah ketupat/nilon presisi yang seamless saat di-tile
+      const step = 32;
+      for (let x = -w; x <= w * 2; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + h, h);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x - h, h);
+        ctx.stroke();
+      }
+
+      // Simpul tali kecil di setiap persilangan
+      ctx.fillStyle = "rgba(255, 255, 255, 0.98)";
+      for (let y = 0; y <= h; y += step / 2) {
+        for (let x = 0; x <= w; x += step / 2) {
+          if ((Math.round(x / (step / 2)) + Math.round(y / (step / 2))) % 2 === 0) {
+            ctx.beginPath();
+            ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    },
+    { srgb: true, wrap: true, repeatX, repeatY },
+  );
+}
+
+/**
+ * Papan digital dinding Area Teknis (Team Fouls & Shot Clock) di antara 2 dugout.
+ */
+export function createFoulBoardTexture(): THREE.CanvasTexture {
+  return makeTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#0b1120";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText("TEAM FOULS & CLOCK", w / 2, 56);
+
+    // Skor & Clock Tengah
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(36, 86, w - 72, 134);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 86, w - 72, 134);
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = '800 94px "Barlow Condensed", system-ui, sans-serif';
+    ctx.fillText("18:42", w / 2, 184);
+
+    // Kotak Pelanggaran Home vs Away
+    const drawTeam = (x: number, label: string, fouls: number, color: string) => {
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(x, 248, 206, 224);
+      ctx.fillStyle = color;
+      ctx.fillRect(x, 248, 206, 10);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = '800 42px "Barlow Condensed", system-ui, sans-serif';
+      ctx.fillText(label, x + 103, 306);
+
+      ctx.fillStyle = "#ef4444";
+      ctx.font = '800 92px "Barlow Condensed", system-ui, sans-serif';
+      ctx.fillText(String(fouls), x + 103, 404);
+
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i < fouls ? "#ef4444" : "#1e293b";
+        ctx.beginPath();
+        ctx.arc(x + 38 + i * 32, 448, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    drawTeam(36, "BTS", 2, "#059669");
+    drawTeam(270, "BSP", 3, "#3b82f6");
+  });
+}
+
+/**
+ * Tekstur kayu arsitektural (Oak hangat untuk Loker/VIP Lounge & Cedar Nordik untuk Sauna).
+ */
+export function createWoodPlankTexture(
+  tone: "oak" | "cedar",
+  repeatX = 2,
+  repeatY = 2,
+): THREE.CanvasTexture {
+  const rand = mulberry32(tone === "oak" ? 4109 : 7723);
+  return makeTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = tone === "oak" ? "#b98a54" : "#c68346";
+      ctx.fillRect(0, 0, w, h);
+
+      const plankCount = tone === "cedar" ? 8 : 4;
+      const pw = w / plankCount;
+      for (let i = 0; i < plankCount; i++) {
+        const x0 = i * pw;
+        const delta = (rand() - 0.5) * 18;
+        const r = Math.min(255, Math.max(0, (tone === "oak" ? 185 : 204) + delta));
+        const g = Math.min(255, Math.max(0, (tone === "oak" ? 138 : 132) + delta * 0.8));
+        const b = Math.min(255, Math.max(0, (tone === "oak" ? 84 : 68) + delta * 0.6));
+        ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+        ctx.fillRect(x0, 0, pw, h);
+
+        // Serat kayu halus memanjang
+        for (let s = 0; s < 18; s++) {
+          const sx = x0 + rand() * pw;
+          ctx.fillStyle = rand() > 0.5 ? "rgba(74, 38, 12, 0.08)" : "rgba(255, 232, 198, 0.07)";
+          ctx.fillRect(sx, 0, 1.5, h);
+        }
+
+        // Nat sambungan papan tipis
+        ctx.fillStyle = "rgba(45, 24, 10, 0.38)";
+        ctx.fillRect(x0, 0, 1.6, h);
+      }
+    },
+    { srgb: true, wrap: true, repeatX, repeatY },
+  );
+}
+
+/**
+ * Tekstur ubin batu slate gelap format besar (Ruang Ganti, Shower & Recovery Spa).
+ */
+export function createSlateTileTexture(repeatX = 4, repeatY = 4): THREE.CanvasTexture {
+  const rand = mulberry32(8831);
+  return makeTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = "#333a44";
+      ctx.fillRect(0, 0, w, h);
+      const cols = 2;
+      const rows = 2;
+      const tw = w / cols;
+      const th = h / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const shade = 48 + Math.round((rand() - 0.5) * 10);
+          ctx.fillStyle = `rgb(${shade},${shade + 4},${shade + 9})`;
+          ctx.fillRect(c * tw + 2, r * th + 2, tw - 4, th - 4);
+        }
+      }
+
+      // Micro-grain batu alam slate
+      for (let i = 0; i < 4200; i++) {
+        const x = rand() * w;
+        const y = rand() * h;
+        ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.032)" : "rgba(0,0,0,0.06)";
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // Garis nat antar batu slate
+      ctx.strokeStyle = "rgba(15, 20, 28, 0.72)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(tw, 0);
+      ctx.lineTo(tw, h);
+      ctx.moveTo(0, th);
+      ctx.lineTo(w, th);
+      ctx.stroke();
+    },
+    { srgb: true, wrap: true, repeatX, repeatY },
+  );
+}
+
+/**
+ * Layar Taktik Futsal 75" (Ruang Meeting Pemain) — skema formasi 1-2-1 & panah pergerakan.
+ */
+export function createTacticalBoardTexture(): THREE.CanvasTexture {
+  return makeTexture(1024, 576, (ctx, w, h) => {
+    ctx.fillStyle = "#d9dce2";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, w - 14, h - 14);
+
+    // Lapangan futsal tipis putih-abu di layar taktik
+    const padX = 72;
+    const padY = 58;
+    const cw = w - padX * 2;
+    const ch = h - padY * 2;
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(padX, padY, cw, ch);
+
+    // Garis tengah & lingkaran
+    ctx.beginPath();
+    ctx.moveTo(w / 2, padY);
+    ctx.lineTo(w / 2, padY + ch);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 74, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Area penalti kiri & kanan
+    ctx.beginPath();
+    ctx.arc(padX, h / 2, 138, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(padX + cw, h / 2, 138, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.stroke();
+
+    // Panah rotasi formasi taktik futsal 1-2-1
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 5;
+    const drawCurveArrow = (x1: number, y1: number, cx: number, cy: number, x2: number, y2: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
+      const ang = Math.atan2(y2 - cy, x2 - cx);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 16 * Math.cos(ang - 0.45), y2 - 16 * Math.sin(ang - 0.45));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 16 * Math.cos(ang + 0.45), y2 - 16 * Math.sin(ang + 0.45));
+      ctx.stroke();
+    };
+    drawCurveArrow(360, 170, 490, 118, 635, 175);
+    drawCurveArrow(640, 398, 510, 456, 365, 398);
+    drawCurveArrow(240, 290, 320, 220, 415, 250);
+    drawCurveArrow(605, 265, 710, 235, 790, 285);
+
+    // Titik pemain Home (emerald) & Away (navy)
+    const drawDot = (x: number, y: number, color: string, label: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, y + 1);
+    };
+    drawDot(245, 288, "#dc2626", "1");
+    drawDot(390, 188, "#dc2626", "10");
+    drawDot(390, 388, "#dc2626", "18");
+    drawDot(555, 288, "#dc2626", "11");
+    drawDot(755, 288, "#1e3a8a", "9");
+    drawDot(665, 200, "#1e3a8a", "7");
+    drawDot(665, 376, "#1e3a8a", "4");
+  });
+}
+
+/**
+ * Tekstur jersey futsal tergantung di loker (Home Merah-Putih / Away Navy-Putih).
+ */
+export function createJerseyTexture(numberText: string, variant: "home" | "away"): THREE.CanvasTexture {
+  const main = variant === "home" ? "#b91c1c" : "#1d4ed8";
+  const side = "#f8fafc";
+  return makeTexture(256, 320, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // Badan jersey
+    ctx.fillStyle = main;
+    ctx.fillRect(42, 34, 172, 264);
+    // Lengan kiri-kanan
+    ctx.fillRect(8, 44, 42, 92);
+    ctx.fillRect(206, 44, 42, 92);
+    // Panel samping putih sporty (sesuai concept render!)
+    ctx.fillStyle = side;
+    ctx.fillRect(42, 118, 22, 180);
+    ctx.fillRect(192, 118, 22, 180);
+    // Kerah leher V-neck
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.moveTo(96, 34);
+    ctx.lineTo(128, 66);
+    ctx.lineTo(160, 34);
+    ctx.closePath();
+    ctx.fill();
+    // Nomor punggung/dada tajam
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '800 96px "Barlow Condensed", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(numberText, w / 2, 176);
+  });
+}
+
+/**
  * Label signage arsitektur (TIMUR/BARAT/UTARA/SELATAN, BLOK T-1..S-2, B1..B6).
  */
 export function createSignTexture(

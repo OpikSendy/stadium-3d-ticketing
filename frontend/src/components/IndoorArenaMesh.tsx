@@ -5,14 +5,12 @@ import * as THREE from "three";
 import {
   ScoreboardInfo,
   createConcretePbrSet,
-  createGoalStripeTexture,
   createScoreboardTexture,
   createSignTexture,
-  createSponsorBoardTexture,
   createStairAoTexture,
-  createVinylCourtPbrSet,
 } from "./ArenaTextures";
 import { ArenaRoofTruss } from "./ArenaRoofTruss";
+import { ArenaCourtAndDugout } from "./ArenaCourtAndDugout";
 
 // Dimensi seragam 6 baris x 12 kursi per blok (576 kursi) — sinkron presisi dengan backend/src/stadium/geometry.ts
 export const ARENA_ROWS = 6;
@@ -63,61 +61,6 @@ function WallLabel({
         polygonOffsetFactor={-2}
       />
     </mesh>
-  );
-}
-
-function GoalPostStriped({
-  position,
-  backDir,
-  stripeTex,
-}: {
-  position: [number, number, number];
-  backDir: number;
-  stripeTex: THREE.CanvasTexture | null;
-}) {
-  return (
-    <group position={position}>
-      <mesh position={[-1.55, 1.02, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.055, 2.04, 12]} />
-        <meshStandardMaterial map={stripeTex || undefined} roughness={0.32} metalness={0.2} />
-      </mesh>
-      <mesh position={[1.55, 1.02, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.055, 2.04, 12]} />
-        <meshStandardMaterial map={stripeTex || undefined} roughness={0.32} metalness={0.2} />
-      </mesh>
-      <mesh position={[0, 2.04, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.055, 0.055, 3.2, 12]} />
-        <meshStandardMaterial map={stripeTex || undefined} roughness={0.32} metalness={0.2} />
-      </mesh>
-
-      {/* Rangka Penopang Belakang */}
-      <mesh position={[-1.55, 1.02, backDir * 1.05]}>
-        <cylinderGeometry args={[0.032, 0.032, 2.04, 8]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.35} />
-      </mesh>
-      <mesh position={[1.55, 1.02, backDir * 1.05]}>
-        <cylinderGeometry args={[0.032, 0.032, 2.04, 8]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, 2.02, backDir * 1.05]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.03, 0.03, 3.12, 8]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.35} />
-      </mesh>
-      <mesh position={[-1.55, 0.04, backDir * 0.52]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.03, 0.03, 1.05, 8]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.35} />
-      </mesh>
-      <mesh position={[1.55, 0.04, backDir * 0.52]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.03, 0.03, 1.05, 8]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.35} />
-      </mesh>
-
-      {/* Jaring Gawang Futsal */}
-      <mesh position={[0, 1.02, backDir * 0.52]}>
-        <boxGeometry args={[3.08, 2.0, 1.04]} />
-        <meshStandardMaterial color="#f8fafc" wireframe transparent opacity={0.44} />
-      </mesh>
-    </group>
   );
 }
 
@@ -186,14 +129,6 @@ export function IndoorArenaMesh({
     () => (typeof document !== "undefined" ? createConcretePbrSet(isDaylight, 6, 3, "wall") : null),
     [isDaylight],
   );
-  const vinylCourt = useMemo(
-    () => (typeof document !== "undefined" ? createVinylCourtPbrSet(isDaylight) : null),
-    [isDaylight],
-  );
-  const sponsorTex = useMemo(
-    () => (typeof document !== "undefined" ? createSponsorBoardTexture() : null),
-    [],
-  );
   const scoreboardTex = useMemo(
     () => (typeof document !== "undefined" ? createScoreboardTexture(scoreboard) : null),
     [scoreboard],
@@ -202,22 +137,15 @@ export function IndoorArenaMesh({
     () => (typeof document !== "undefined" ? createStairAoTexture() : null),
     [],
   );
-  const stripeTex = useMemo(
-    () => (typeof document !== "undefined" ? createGoalStripeTexture() : null),
-    [],
-  );
 
   useEffect(() => {
     return () => {
       stepConcrete?.dispose();
       wallConcrete?.dispose();
-      vinylCourt?.dispose();
-      sponsorTex?.dispose();
       scoreboardTex?.dispose();
       stairAoTex?.dispose();
-      stripeTex?.dispose();
     };
-  }, [stepConcrete, wallConcrete, vinylCourt, sponsorTex, scoreboardTex, stairAoTex, stripeTex]);
+  }, [stepConcrete, wallConcrete, scoreboardTex, stairAoTex]);
 
   const stepMatProps = useMemo(
     () => ({
@@ -258,153 +186,12 @@ export function IndoorArenaMesh({
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Apron Perimeter Lapangan Biru Gelap Sport (Opsi A — Elegan seperti Mockup 1 & 3) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]} receiveShadow>
-        <planeGeometry args={[25.8, 45.4]} />
-        <meshStandardMaterial
-          color={isDaylight ? "#1d4e9e" : "#163b7a"}
-          roughness={0.32}
-          metalness={0.12}
-          envMapIntensity={1.45}
-        />
-      </mesh>
-
-      {/* Lantai Utama Lapangan Futsal Vinyl Pro (20m x 40m) dengan Peta Roughness PBR & Pantulan Lampu Plafon */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
-        <planeGeometry args={[20, 40]} />
-        <meshStandardMaterial
-          color="#ffffff"
-          map={vinylCourt?.map}
-          roughnessMap={vinylCourt?.roughnessMap}
-          roughness={0.3}
-          metalness={0.14}
-          envMapIntensity={1.7}
-        />
-      </mesh>
-
-      {/* Garis Putih Lapangan Futsal FIFA */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]}>
-        <ringGeometry args={[2.9, 3.04, 56]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.029, 0]}>
-        <circleGeometry args={[0.18, 24]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]}>
-        <planeGeometry args={[20, 0.14]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[9.93, 0.028, 0]}>
-        <planeGeometry args={[0.14, 40]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-9.93, 0.028, 0]}>
-        <planeGeometry args={[0.14, 40]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, -19.93]}>
-        <planeGeometry args={[20, 0.14]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 19.93]}>
-        <planeGeometry args={[20, 0.14]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-
-      {/* Busur Penalti 6m Utara & Selatan */}
-      {[-1, 1].map((dir) => (
-        <group key={dir}>
-          <mesh
-            rotation={[-Math.PI / 2, 0, dir === -1 ? 0 : Math.PI]}
-            position={[0, 0.028, dir * 19.93]}
-          >
-            <ringGeometry args={[5.88, 6.02, 48, 1, 0, Math.PI]} />
-            <meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.029, dir * 14]}>
-            <circleGeometry args={[0.14, 18]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.029, dir * 10]}>
-            <circleGeometry args={[0.12, 16]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-        </group>
-      ))}
-
-      {/* 2 Gawang Futsal Tiang Merah-Putih + Jaring */}
-      <GoalPostStriped position={[0, 0, -20]} backDir={-1} stripeTex={stripeTex} />
-      <GoalPostStriped position={[0, 0, 20]} backDir={1} stripeTex={stripeTex} />
-
-      {/* Deretan Papan Sponsor Perimeter Lapangan Futsal (Timur, Utara, Selatan) */}
-      {sponsorTex && (
-        <>
-          {/* Sisi Timur (kiri-kanan tangga tengah) */}
-          {[-9.2, 9.2].map((zOff, idx) => (
-            <group key={`sp-e-${idx}`} position={[12.55, 0.42, zOff]} rotation={[0, -Math.PI / 2, 0]}>
-              <mesh>
-                <boxGeometry args={[14.2, 0.82, 0.14]} />
-                <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
-              </mesh>
-              <mesh position={[0, 0, 0.08]}>
-                <planeGeometry args={[14.0, 0.76]} />
-                <meshStandardMaterial map={sponsorTex} roughness={0.35} />
-              </mesh>
-            </group>
-          ))}
-          {/* Sisi Utara & Selatan di samping gawang */}
-          {[-6.5, 6.5].map((xOff, idx) => (
-            <React.Fragment key={`sp-ns-${idx}`}>
-              <group position={[xOff, 0.42, -22.25]}>
-                <mesh>
-                  <boxGeometry args={[8.4, 0.82, 0.14]} />
-                  <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
-                </mesh>
-                <mesh position={[0, 0, 0.08]}>
-                  <planeGeometry args={[8.2, 0.76]} />
-                  <meshStandardMaterial map={sponsorTex} roughness={0.35} />
-                </mesh>
-              </group>
-              <group position={[xOff, 0.42, 22.25]} rotation={[0, Math.PI, 0]}>
-                <mesh>
-                  <boxGeometry args={[8.4, 0.82, 0.14]} />
-                  <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
-                </mesh>
-                <mesh position={[0, 0, 0.08]}>
-                  <planeGeometry args={[8.2, 0.76]} />
-                  <meshStandardMaterial map={sponsorTex} roughness={0.35} />
-                </mesh>
-              </group>
-            </React.Fragment>
-          ))}
-        </>
-      )}
-
-      {/* Bench Pemain & Meja Pengawas di Sisi Barat Apron */}
-      {[-6.5, 6.5].map((zBench, idx) => (
-        <group key={`bench-${idx}`} position={[-11.35, 0, zBench]}>
-          <mesh position={[0, 0.42, 0]} castShadow>
-            <boxGeometry args={[0.5, 0.08, 4.6]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.5} />
-          </mesh>
-          <mesh position={[-0.22, 0.72, 0]} castShadow>
-            <boxGeometry args={[0.08, 0.54, 4.6]} />
-            <meshStandardMaterial color="#0f172a" roughness={0.42} metalness={0.4} />
-          </mesh>
-          {[-1.9, 0, 1.9].map((zl, li) => (
-            <mesh key={li} position={[0, 0.21, zl]}>
-              <boxGeometry args={[0.46, 0.42, 0.08]} />
-              <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      {/* Meja Pengawas Pertandingan */}
-      <mesh position={[-11.2, 0.44, 0]} castShadow>
-        <boxGeometry args={[0.78, 0.88, 2.3]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-      </mesh>
+      {/* Lapangan FIFA Dual-Arc 6m, Gawang Berjaring Nilon Realistis & Technical Area Dugout */}
+      <ArenaCourtAndDugout
+        isDaylight={isDaylight}
+        pitWallX={BASE_DIST_EW - ROW_DEPTH / 2}
+        pitWallZ={BASE_DIST_NS - ROW_DEPTH / 2}
+      />
 
       {/* 6 Tingkat Beton Arsitektural Tribun (Timur, Barat, Utara, Selatan) + Stair AO Strips */}
       {rows.map((r) => {
