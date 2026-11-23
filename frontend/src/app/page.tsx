@@ -130,6 +130,11 @@ export default function GarudaFutsalSportPage() {
     [seats, activeBlockObj],
   );
 
+  const rowNumbersInActiveBlock = useMemo(
+    () => Array.from(new Set(seatsInActiveBlock.map((s) => s.rowNo))).sort((a, b) => a - b),
+    [seatsInActiveBlock],
+  );
+
   function handleSelectStand(standCode: string) {
     setErrorMsg("");
     setSelectedStand(standCode);
@@ -308,11 +313,11 @@ export default function GarudaFutsalSportPage() {
           {/* TOP-LEFT: Brand (Stage 1) atau Back Navigation (Stage 2 & 3) */}
           <div className="pointer-events-auto">
             {stageMode === "OVERVIEW" && (
-              <div className="flex items-stretch rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_8px_28px_rgba(15,23,42,0.10)] overflow-hidden">
-                <div className="w-1.5 bg-[#059669]" />
-                <div className="px-3.5 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <h1 className="font-display text-xl font-extrabold tracking-wide text-slate-900 leading-none uppercase">
+              <div className="flex items-stretch rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_10px_30px_rgba(15,23,42,0.12)] overflow-hidden">
+                <div className="w-2 bg-[#059669]" />
+                <div className="px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <h1 className="font-display text-2xl font-extrabold tracking-wide text-slate-900 leading-none uppercase">
                       GARUDAFUTSAL
                     </h1>
                     {matches.length > 1 && (
@@ -330,7 +335,7 @@ export default function GarudaFutsalSportPage() {
                             loadMatchData(next);
                           }
                         }}
-                        className="rounded-md bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[11px] font-bold text-slate-800 outline-none cursor-pointer"
+                        className="rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-800 outline-none cursor-pointer"
                       >
                         {matches.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -541,18 +546,20 @@ export default function GarudaFutsalSportPage() {
         </header>
       )}
 
-      {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only) */}
+      {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only — 6 Baris x 12 Kursi Dinamis) */}
       {stageMode === "BLOCK" && seatGridOpen && activeBlockObj && (
         <aside
           data-testid="seat-grid-picker"
-          className="fixed top-20 right-4 z-30 w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white/96 backdrop-blur-xl border border-slate-200 p-4 shadow-[0_16px_44px_rgba(15,23,42,0.16)]"
+          className="fixed top-20 right-4 z-30 w-[400px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white/96 backdrop-blur-xl border border-slate-200 p-4 shadow-[0_16px_44px_rgba(15,23,42,0.16)]"
         >
           <div className="flex items-center justify-between mb-3">
             <div>
               <div className="font-display text-base font-extrabold uppercase text-slate-900 leading-none">
                 Peta Kursi · Blok {activeBlockObj.blockCode}
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">Baris 1 (paling depan) s/d Baris 4</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Baris 1 (paling depan) s/d Baris {rowNumbersInActiveBlock.length || 6}
+              </p>
             </div>
             <button
               type="button"
@@ -564,14 +571,14 @@ export default function GarudaFutsalSportPage() {
           </div>
 
           <div className="space-y-1.5">
-            {[1, 2, 3, 4].map((rowNo) => {
+            {rowNumbersInActiveBlock.map((rowNo) => {
               const rowSeats = seatsInActiveBlock.filter((s) => s.rowNo === rowNo);
               return (
                 <div key={rowNo} className="flex items-center gap-1.5">
                   <span className="w-6 text-[10px] font-extrabold text-slate-500 tabular-nums">
                     B{rowNo}
                   </span>
-                  <div className="flex-1 grid grid-cols-10 gap-1">
+                  <div className="flex-1 grid grid-cols-12 gap-1">
                     {rowSeats.map((s) => {
                       const isSel = selectedSeat?.id === s.id;
                       const isSold = s.status === "SOLD";
@@ -612,13 +619,17 @@ export default function GarudaFutsalSportPage() {
             className="pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 p-2 shadow-[0_12px_36px_rgba(15,23,42,0.14)] grid grid-cols-2 sm:grid-cols-4 gap-2 w-full max-w-2xl"
             data-testid="dock-stands"
           >
-            {stands.map((st) => (
+            {stands.map((st, idx) => (
               <button
                 key={st.standCode}
                 type="button"
                 data-testid={`stand-btn-${st.standCode}`}
                 onClick={() => handleSelectStand(st.standCode)}
-                className="group rounded-xl border border-slate-200/90 hover:border-[#059669] hover:bg-emerald-50/50 bg-white px-3.5 py-2.5 text-center transition cursor-pointer"
+                className={`group rounded-xl border-2 px-3.5 py-2.5 text-center transition cursor-pointer ${
+                  idx === 0
+                    ? "border-[#059669] bg-emerald-50/45 hover:bg-emerald-50"
+                    : "border-slate-200/90 bg-white hover:border-[#059669] hover:bg-emerald-50/45"
+                }`}
               >
                 <div className="text-xs font-extrabold text-slate-900 group-hover:text-[#059669] transition">
                   {st.standLabel}
@@ -627,7 +638,7 @@ export default function GarudaFutsalSportPage() {
                   {formatRupiah(st.minPriceIdr)}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-500 mt-0.5 tabular-nums">
-                  {st.freeCount} kursi tersedia
+                  {st.freeCount} kursi
                 </div>
               </button>
             ))}
