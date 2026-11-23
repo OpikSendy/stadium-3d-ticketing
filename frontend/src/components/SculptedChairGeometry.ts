@@ -1,5 +1,47 @@
 import * as THREE from "three";
 
+/**
+ * Menyatukan normal vertex pada posisi 3D yang identik (kuantisasi 1mm)
+ * sehingga ExtrudeGeometry bersegmen ringan tampil 100% mulus bebas facet tanpa menambah poligon.
+ */
+function smoothSharedVertexNormals(geom: THREE.BufferGeometry): void {
+  geom.computeVertexNormals();
+  const pos = geom.getAttribute("position");
+  const norm = geom.getAttribute("normal");
+  if (!pos || !norm) return;
+
+  const accum = new Map<string, [number, number, number]>();
+  const keys = new Array<string>(pos.count);
+
+  for (let i = 0; i < pos.count; i++) {
+    const k = `${Math.round(pos.getX(i) * 1000)},${Math.round(pos.getY(i) * 1000)},${Math.round(pos.getZ(i) * 1000)}`;
+    keys[i] = k;
+    const prev = accum.get(k);
+    if (prev) {
+      prev[0] += norm.getX(i);
+      prev[1] += norm.getY(i);
+      prev[2] += norm.getZ(i);
+    } else {
+      accum.set(k, [norm.getX(i), norm.getY(i), norm.getZ(i)]);
+    }
+  }
+
+  for (const v of accum.values()) {
+    const len = Math.hypot(v[0], v[1], v[2]) || 1;
+    v[0] /= len;
+    v[1] /= len;
+    v[2] /= len;
+  }
+
+  for (let i = 0; i < pos.count; i++) {
+    const n = accum.get(keys[i]);
+    if (n) {
+      norm.setXYZ(i, n[0], n[1], n[2]);
+    }
+  }
+  norm.needsUpdate = true;
+}
+
 function mergeNonIndexedGeometries(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const nonIndexed = geometries.map((raw) => {
     const g = raw.index ? raw.toNonIndexed() : raw.clone();
@@ -49,7 +91,7 @@ function createRoundedTrapezoidShape(
 ): THREE.Shape {
   const s = new THREE.Shape();
   const h2 = height / 2;
-  const r = Math.min(radius, bottomHalfW * 0.4, topHalfW * 0.4, height * 0.35);
+  const r = Math.min(radius, bottomHalfW * 0.42, topHalfW * 0.42, height * 0.35);
 
   s.moveTo(-bottomHalfW + r, -h2);
   s.lineTo(bottomHalfW - r, -h2);
@@ -64,55 +106,49 @@ function createRoundedTrapezoidShape(
 }
 
 /**
- * Sandaran punggung polimer injeksi berkontur ergonomis (cupped shell + beveled rim).
- * Origin di pusat sandaran, siap diposisikan pada (0, +0.30, -0.19) dengan tilt -10°.
+ * Sandaran punggung polimer injeksi berkontur halus (smoothed normals, cupped lumbar shell).
  */
 export function createSculptedBackrestGeometry(): THREE.BufferGeometry {
-  const shape = createRoundedTrapezoidShape(0.245, 0.265, 0.48, 0.085);
+  const shape = createRoundedTrapezoidShape(0.228, 0.246, 0.47, 0.088);
   const geom = new THREE.ExtrudeGeometry(shape, {
     depth: 0.036,
     bevelEnabled: true,
-    bevelSegments: 2,
+    bevelSegments: 3,
     steps: 1,
-    bevelSize: 0.014,
-    bevelThickness: 0.015,
-    curveSegments: 6,
+    bevelSize: 0.015,
+    bevelThickness: 0.016,
+    curveSegments: 8,
   });
 
   geom.center();
 
-  // Lengkungan ergonomis (cupped wrap di sisi X + kontur lumbar halus di Y)
   const pos = geom.getAttribute("position");
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     let z = pos.getZ(i);
 
-    const nx = x / 0.27;
-    const ny = y / 0.25;
-    // Sisi kiri & kanan melengkung ke depan memeluk punggung penonton
-    z += 0.042 * nx * nx;
-    // Dukungan lumbar lembut di area punggung bawah
-    z += 0.016 * Math.exp(-Math.pow((ny + 0.28) / 0.55, 2));
-
+    const nx = x / 0.25;
+    const ny = y / 0.24;
+    z += 0.04 * nx * nx;
+    z += 0.015 * Math.exp(-Math.pow((ny + 0.25) / 0.55, 2));
     pos.setZ(i, z);
   }
 
-  geom.computeVertexNormals();
+  smoothSharedVertexNormals(geom);
   geom.computeBoundingSphere();
   return geom;
 }
 
 /**
- * Dudukan lipat waterfall-edge dengan origin tepat di poros engsel belakang (0, 0, 0)
- * dan membentang ke depan (+Z = 0.00 s/d +0.47m) agar rotasi X (-1.28 rad -> +0.03 rad) presisi.
+ * Dudukan lipat waterfall-edge dengan origin di poros engsel belakang (0, 0, 0)
+ * membentang ke depan (+Z = 0.00 s/d +0.46m).
  */
 export function createSculptedCushionGeometry(): THREE.BufferGeometry {
-  // Buat bentuk di bidang X-Y (Y menjadi +Z setelah rotasi +90° sumbu X)
-  const wRear = 0.245;
-  const wFront = 0.258;
-  const len = 0.46;
-  const r = 0.07;
+  const wRear = 0.226;
+  const wFront = 0.24;
+  const len = 0.45;
+  const r = 0.072;
 
   const s = new THREE.Shape();
   s.moveTo(-wRear + r, 0);
@@ -126,138 +162,142 @@ export function createSculptedCushionGeometry(): THREE.BufferGeometry {
   s.quadraticCurveTo(-wRear, 0, -wRear + r, 0);
 
   const geom = new THREE.ExtrudeGeometry(s, {
-    depth: 0.04,
+    depth: 0.038,
     bevelEnabled: true,
-    bevelSegments: 2,
+    bevelSegments: 3,
     steps: 1,
     bevelSize: 0.015,
     bevelThickness: 0.016,
-    curveSegments: 6,
+    curveSegments: 8,
   });
 
-  // Rotasi agar bentuk datar di bidang X-Z dan memanjang ke +Z (depan kursi)
   geom.rotateX(Math.PI / 2);
   geom.translate(0, 0.024, 0.008);
 
-  // Kontur cekung dudukan + bibir depan waterfall-edge melengkung ke bawah
   const pos = geom.getAttribute("position");
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     let y = pos.getY(i);
     const z = pos.getZ(i);
 
-    const nx = x / 0.26;
-    const nz = THREE.MathUtils.clamp(z / 0.47, 0, 1);
+    const nx = x / 0.245;
+    const nz = THREE.MathUtils.clamp(z / 0.46, 0, 1);
 
-    // Sedikit cekung di tengah dudukan
-    y += 0.016 * nx * nx * Math.sin(nz * Math.PI);
-    // Bibir depan melengkung turun (waterfall front edge)
+    y += 0.014 * nx * nx * Math.sin(nz * Math.PI);
     if (nz > 0.72) {
       const t = (nz - 0.72) / 0.28;
-      y -= 0.032 * t * t;
+      y -= 0.03 * t * t;
     }
-
     pos.setY(i, y);
   }
 
-  geom.computeVertexNormals();
+  smoothSharedVertexNormals(geom);
   geom.computeBoundingSphere();
   return geom;
 }
 
 /**
- * Rangka kaki pipa baja melengkung A-Frame, tapak baut lantai tangga beton (y = -0.43),
- * drum engsel samping, serta palang penguat bawah.
+ * Rangka kaki pipa baja melengkung A-Frame + tapak baut tangga beton (y = -0.43) + palang bawah.
  */
 export function createCurvedMetalFrameGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const sideX = 0.278;
+  const sideX = 0.258;
 
   for (const sign of [-1, 1]) {
     const x = sign * sideX;
 
-    // 1. Kaki pipa belakang melengkung dari tapak tangga beton naik ke penopang sandaran
+    // Kaki pipa belakang melengkung dari tapak tangga naik ke penopang sandaran
     const rearCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x, -0.422, -0.21),
-      new THREE.Vector3(x, -0.22, -0.17),
-      new THREE.Vector3(x, -0.01, -0.115),
-      new THREE.Vector3(x, 0.14, -0.155),
-      new THREE.Vector3(x * 0.94, 0.27, -0.195),
+      new THREE.Vector3(x, -0.422, -0.2),
+      new THREE.Vector3(x, -0.22, -0.165),
+      new THREE.Vector3(x, -0.01, -0.112),
+      new THREE.Vector3(x, 0.14, -0.15),
+      new THREE.Vector3(x * 0.95, 0.265, -0.19),
     ]);
-    parts.push(new THREE.TubeGeometry(rearCurve, 9, 0.0155, 5, false));
+    parts.push(new THREE.TubeGeometry(rearCurve, 9, 0.015, 5, false));
 
-    // 2. Kaki pipa depan melengkung A-frame dari tapak depan masuk ke poros engsel
+    // Kaki pipa depan melengkung A-frame masuk ke poros engsel
     const frontCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x, -0.422, 0.17),
-      new THREE.Vector3(x, -0.23, 0.125),
+      new THREE.Vector3(x, -0.422, 0.165),
+      new THREE.Vector3(x, -0.23, 0.12),
       new THREE.Vector3(x, -0.07, 0.015),
       new THREE.Vector3(x, -0.01, -0.11),
     ]);
-    parts.push(new THREE.TubeGeometry(frontCurve, 7, 0.0155, 5, false));
+    parts.push(new THREE.TubeGeometry(frontCurve, 7, 0.015, 5, false));
 
-    // 3. Tapak baut lantai (belakang & depan) menempel rata di tangga beton y = -0.43
-    const footRear = new THREE.CylinderGeometry(0.036, 0.04, 0.012, 6);
-    footRear.translate(x, -0.424, -0.21);
+    // Tapak baut lantai menempel presisi di beton y = -0.424
+    const footRear = new THREE.CylinderGeometry(0.034, 0.038, 0.014, 6);
+    footRear.translate(x, -0.423, -0.2);
     parts.push(footRear);
 
-    const footFront = new THREE.CylinderGeometry(0.036, 0.04, 0.012, 6);
-    footFront.translate(x, -0.424, 0.17);
+    const footFront = new THREE.CylinderGeometry(0.034, 0.038, 0.014, 6);
+    footFront.translate(x, -0.423, 0.165);
     parts.push(footFront);
-
-    // 4. Drum poros engsel samping (pivot duduk lipat)
-    const hingeDrum = new THREE.CylinderGeometry(0.04, 0.04, 0.044, 8);
-    hingeDrum.rotateZ(Math.PI / 2);
-    hingeDrum.translate(sign * 0.266, -0.008, -0.112);
-    parts.push(hingeDrum);
-
-    // 5. Braket lengan penghubung poros engsel ke sisi dudukan
-    const hingeArm = new THREE.BoxGeometry(0.022, 0.042, 0.11);
-    hingeArm.translate(sign * 0.258, -0.008, -0.06);
-    parts.push(hingeArm);
   }
 
-  // 6. Palang baja penghubung kiri-kanan di bawah poros engsel
-  const crossBar = new THREE.CylinderGeometry(0.014, 0.014, sideX * 2, 6);
+  // Palang penguat bawah
+  const crossBar = new THREE.CylinderGeometry(0.013, 0.013, sideX * 2, 6);
   crossBar.rotateZ(Math.PI / 2);
-  crossBar.translate(0, -0.055, -0.125);
+  crossBar.translate(0, -0.055, -0.12);
   parts.push(crossBar);
 
   return mergeNonIndexedGeometries(parts);
 }
 
 /**
- * Sepasang sandaran tangan (armrests) melengkung ergonomis warna matte elastomer gelap.
- * Tetap terlihat alami di tepi kiri-kanan bawah saat duduk di mode POV.
+ * Drum engsel samping & braket lengan berwarna metallic brushed silver (ciri khas kursi lipat stadion di Mockup!).
+ */
+export function createSideHingesGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+
+  for (const sign of [-1, 1]) {
+    const hingeDrum = new THREE.CylinderGeometry(0.04, 0.04, 0.046, 10);
+    hingeDrum.rotateZ(Math.PI / 2);
+    hingeDrum.translate(sign * 0.252, -0.008, -0.112);
+    parts.push(hingeDrum);
+
+    const hingeCap = new THREE.CylinderGeometry(0.022, 0.022, 0.056, 8);
+    hingeCap.rotateZ(Math.PI / 2);
+    hingeCap.translate(sign * 0.252, -0.008, -0.112);
+    parts.push(hingeCap);
+
+    const hingeBracket = new THREE.BoxGeometry(0.024, 0.042, 0.115);
+    hingeBracket.translate(sign * 0.242, -0.008, -0.055);
+    parts.push(hingeBracket);
+  }
+
+  return mergeNonIndexedGeometries(parts);
+}
+
+/**
+ * Sepasang sandaran tangan (armrests) melengkung mulus berwarna matte elastomer gelap.
  */
 export function createCurvedArmrestsGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const sideX = 0.286;
+  const sideX = 0.268;
 
   for (const sign of [-1, 1]) {
     const x = sign * sideX;
 
-    // Lengkung sandaran tangan utama (sejajar sumbu X agar bebas distorsi di pangkal belakang)
     const armCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(x, 0.16, -0.155),
       new THREE.Vector3(x, 0.215, -0.055),
       new THREE.Vector3(x, 0.232, 0.085),
-      new THREE.Vector3(x, 0.205, 0.235),
-      new THREE.Vector3(x, 0.18, 0.275),
+      new THREE.Vector3(x, 0.205, 0.23),
+      new THREE.Vector3(x, 0.18, 0.27),
     ]);
     const tube = new THREE.TubeGeometry(armCurve, 10, 0.021, 6, false);
     const pos = tube.getAttribute("position");
     for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const dx = px - x;
+      const dx = pos.getX(i) - x;
       pos.setX(i, x + dx * 1.15);
     }
     tube.computeVertexNormals();
     parts.push(tube);
 
-    // Ujung penutup membulat depan & belakang armrest
     const frontCap = new THREE.SphereGeometry(0.022, 6, 5);
     frontCap.scale(1.15, 0.88, 1.0);
-    frontCap.translate(x, 0.18, 0.275);
+    frontCap.translate(x, 0.18, 0.27);
     parts.push(frontCap);
 
     const rearCap = new THREE.SphereGeometry(0.022, 6, 5);
@@ -273,7 +313,9 @@ export interface SculptedChairGeometries {
   backrest: THREE.BufferGeometry;
   cushion: THREE.BufferGeometry;
   frame: THREE.BufferGeometry;
+  hinges: THREE.BufferGeometry;
   armrests: THREE.BufferGeometry;
+  shadowPlane: THREE.BufferGeometry;
   dispose: () => void;
 }
 
@@ -281,17 +323,26 @@ export function buildSculptedChairGeometries(): SculptedChairGeometries {
   const backrest = createSculptedBackrestGeometry();
   const cushion = createSculptedCushionGeometry();
   const frame = createCurvedMetalFrameGeometry();
+  const hinges = createSideHingesGeometry();
   const armrests = createCurvedArmrestsGeometry();
+  const shadowPlane = new THREE.PlaneGeometry(0.68, 0.56);
+  shadowPlane.rotateX(-Math.PI / 2);
+  shadowPlane.translate(0, -0.424, -0.02);
+
   return {
     backrest,
     cushion,
     frame,
+    hinges,
     armrests,
+    shadowPlane,
     dispose: () => {
       backrest.dispose();
       cushion.dispose();
       frame.dispose();
+      hinges.dispose();
       armrests.dispose();
+      shadowPlane.dispose();
     },
   };
 }

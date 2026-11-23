@@ -39,7 +39,7 @@ export const VENUE_SUGBK = {
   slug: "indonesia-futsal-arena",
   name: "Indonesia Futsal Arena",
   city: "Jakarta",
-  capacity: 320,
+  capacity: 576,
 };
 
 export const SEED_MATCHES: MatchSpec[] = [
@@ -67,16 +67,17 @@ export const SEED_MATCHES: MatchSpec[] = [
   },
 ];
 
-// Geometri Lapangan Futsal Indoor (20m x 40m) dengan 320 Kursi Lipat Ergonomis
+// Geometri Lapangan Futsal Indoor (20m x 40m) dengan 576 Kursi Lipat Ergonomis (6 Baris x 12 Kursi per Blok)
+// Sinkron presisi dengan konstanta IndoorArenaMesh.tsx (BASE_STEP_H=0.70, ROW_DEPTH=0.94, ROW_RISE=0.48)
 export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[] } {
   const blocks: BlockSpec[] = [];
   const seats: SeatSpec[] = [];
 
-  const ROWS = 4;
-  const COLS = 10;
-  const ROW_DEPTH = 1.05;
-  const ROW_RISE = 0.56;
-  const SEAT_SPACING = 0.86;
+  const ROWS = 6;
+  const COLS = 12;
+  const ROW_DEPTH = 0.94;
+  const ROW_RISE = 0.48;
+  const BASE_SEAT_Y = 1.13; // 0.70m top anak tangga beton + 0.43m tinggi kaki kursi lipat
 
   const standConfigs: Array<{
     standCode: "EAST" | "WEST" | "NORTH" | "SOUTH";
@@ -87,25 +88,32 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
     price: number;
   }> = [
     { standCode: "EAST", standLabel: "Tribun Timur", prefix: "T", gate: "PINTU TIMUR-B", tier: "Kursi Lipat Ergonomis", price: 85_000 },
-    { standCode: "WEST", standLabel: "Tribun Barat VIP", prefix: "B", gate: "PINTU VIP-A", tier: "Kursi Lipat VIP", price: 120_000 },
-    { standCode: "NORTH", standLabel: "Tribun Utara", prefix: "U", gate: "PINTU UTARA-C", tier: "Kursi Lipat Gawang", price: 60_000 },
-    { standCode: "SOUTH", standLabel: "Tribun Selatan", prefix: "S", gate: "PINTU SELATAN-D", tier: "Kursi Lipat Gawang", price: 60_000 },
+    { standCode: "WEST", standLabel: "Tribun Barat", prefix: "B", gate: "PINTU VIP-A", tier: "Kursi Lipat VIP", price: 95_000 },
+    { standCode: "NORTH", standLabel: "Tribun Utara", prefix: "U", gate: "PINTU UTARA-C", tier: "Kursi Lipat Gawang", price: 65_000 },
+    { standCode: "SOUTH", standLabel: "Tribun Selatan", prefix: "S", gate: "PINTU SELATAN-D", tier: "Kursi Lipat Gawang", price: 65_000 },
   ];
 
   for (const cfg of standConfigs) {
     const isEastWest = cfg.standCode === "EAST" || cfg.standCode === "WEST";
     const blockCount = 2;
+    const seatSpacing = isEastWest ? 0.74 : 0.72;
+    const baseDist = isEastWest ? 13.45 : 23.15;
 
     for (let b = 0; b < blockCount; b++) {
       const blockCode = `${cfg.prefix}-${b + 1}`;
       const blockId = `blk-${blockCode.toLowerCase()}`;
 
-      const span = isEastWest ? 23 : 18.5;
-      const step = span / blockCount;
-      const alongCenter = -span / 2 + step * (b + 0.5);
-      const baseDist = isEastWest ? 13.6 : 23.4;
+      // T-1 / B-1 di sisi negatif (-5.65), T-2 / B-2 di sisi positif (+5.65) mengapit tangga tengah 2.2m
+      const alongCenter = isEastWest
+        ? b === 0
+          ? -5.65
+          : 5.65
+        : b === 0
+          ? -5.3
+          : 5.3;
+
       const midDist = baseDist + ((ROWS - 1) / 2) * ROW_DEPTH;
-      const midY = 1.15 + ((ROWS - 1) / 2) * ROW_RISE;
+      const midY = BASE_SEAT_Y + ((ROWS - 1) / 2) * ROW_RISE;
 
       let centerX = 0;
       let centerZ = 0;
@@ -137,13 +145,13 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
         centerZ: Number(centerZ.toFixed(2)),
       });
 
-      const blockWidth = (COLS - 1) * SEAT_SPACING;
+      const blockWidth = (COLS - 1) * seatSpacing;
       for (let r = 0; r < ROWS; r++) {
         const dist = baseDist + r * ROW_DEPTH;
-        const posY = 1.15 + r * ROW_RISE;
+        const posY = BASE_SEAT_Y + r * ROW_RISE;
 
         for (let c = 0; c < COLS; c++) {
-          const offsetAlong = alongCenter - blockWidth / 2 + c * SEAT_SPACING;
+          const offsetAlong = alongCenter - blockWidth / 2 + c * seatSpacing;
           let posX = 0;
           let posZ = 0;
           if (cfg.standCode === "EAST") {
