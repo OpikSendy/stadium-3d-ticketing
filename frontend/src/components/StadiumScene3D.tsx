@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { BlockSummary, SeatItem } from "@/lib/api";
 import { IndoorArenaMesh } from "./IndoorArenaMesh";
+import { ArenaCorridorsMesh } from "./ArenaCorridorsMesh";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
 import {
   ArenaZoneId,
@@ -442,6 +443,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} />
         <IndoorArenaMesh isDaylight={props.isDaylight} scoreboard={props.scoreboard} />
+        <ArenaCorridorsMesh isDaylight={props.isDaylight} activeZone={activeZone} />
         <FoldingChairsMesh
           seats={props.seats}
           blocks={props.blocks}

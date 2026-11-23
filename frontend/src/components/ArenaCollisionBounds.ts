@@ -51,11 +51,11 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     id: "PLAYER_TUNNEL",
     label: "Lorong Pemain",
     shortLabel: "Lorong Pemain",
-    position: [0.0, 1.72, -33.4],
-    target: [0.0, 1.52, -16.0],
-    fov: 60,
+    position: [0.0, 1.72, -41.2],
+    target: [0.0, 1.52, -20.0],
+    fov: 58,
     minDistance: 1.2,
-    maxDistance: 9.5,
+    maxDistance: 10.5,
   },
   LOCKER_MEETING: {
     id: "LOCKER_MEETING",
@@ -158,12 +158,12 @@ export function clampCameraToSolidArena(
       pos.y = THREE.MathUtils.clamp(pos.y, 0.72, 6.0);
     } else {
       pos.x = THREE.MathUtils.clamp(pos.x, -1.92, 1.92);
-      pos.z = THREE.MathUtils.clamp(pos.z, -35.6, -24.8);
+      pos.z = THREE.MathUtils.clamp(pos.z, -43.4, -24.8);
       pos.y = THREE.MathUtils.clamp(pos.y, 0.72, 3.05);
     }
     if (target) {
       target.x = THREE.MathUtils.clamp(target.x, -6.5, 6.5);
-      target.z = THREE.MathUtils.clamp(target.z, -34.5, 5.0);
+      target.z = THREE.MathUtils.clamp(target.z, -42.5, 5.0);
       target.y = THREE.MathUtils.clamp(target.y, 0.5, 4.5);
     }
     return;
