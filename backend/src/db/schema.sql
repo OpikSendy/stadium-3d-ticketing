@@ -1,4 +1,4 @@
--- Schema PostgreSQL 18: 3D Interactive Stadium Ticketing (SUGBK)
+-- Schema PostgreSQL 18: GarudaFutsal 3D Interactive Arena Ticketing
 
 CREATE TABLE IF NOT EXISTS venues (
   id TEXT PRIMARY KEY,
@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS seat_holds (
 );
 
 CREATE INDEX IF NOT EXISTS idx_seat_holds_expires ON seat_holds (expires_at);
+CREATE INDEX IF NOT EXISTS idx_seat_holds_session ON seat_holds (match_id, session_token);
 
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS orders (
   buyer_name TEXT NOT NULL,
   buyer_email TEXT NOT NULL,
   total_idr INTEGER NOT NULL,
+  idempotency_key TEXT UNIQUE,
   status TEXT NOT NULL DEFAULT 'PAID',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -75,5 +77,6 @@ CREATE TABLE IF NOT EXISTS tickets (
   ticket_code TEXT UNIQUE NOT NULL,
   qr_signature_hmac TEXT NOT NULL,
   issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  checked_in_at TIMESTAMPTZ,
   UNIQUE (match_id, seat_id)
 );
