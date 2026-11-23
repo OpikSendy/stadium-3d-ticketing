@@ -68,7 +68,7 @@ export const SEED_MATCHES: MatchSpec[] = [
 ];
 
 // Geometri Lapangan Futsal Indoor (20m x 40m) dengan 576 Kursi Lipat Ergonomis (6 Baris x 12 Kursi per Blok)
-// Sinkron presisi dengan konstanta IndoorArenaMesh.tsx (BASE_STEP_H=0.70, ROW_DEPTH=0.94, ROW_RISE=0.48)
+// Sinkron presisi dengan konstanta v5 IndoorArenaMesh.tsx (BASE_STEP_H=1.70, ROW_DEPTH=0.94, ROW_RISE=0.48)
 export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[] } {
   const blocks: BlockSpec[] = [];
   const seats: SeatSpec[] = [];
@@ -77,7 +77,7 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
   const COLS = 12;
   const ROW_DEPTH = 0.94;
   const ROW_RISE = 0.48;
-  const BASE_SEAT_Y = 1.13; // 0.70m top anak tangga beton + 0.43m tinggi kaki kursi lipat
+  const BASE_SEAT_Y = 2.13; // 1.70m top dinding retaining pit tribun + 0.43m tinggi kaki kursi lipat
 
   const standConfigs: Array<{
     standCode: "EAST" | "WEST" | "NORTH" | "SOUTH";
@@ -96,21 +96,21 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
   for (const cfg of standConfigs) {
     const isEastWest = cfg.standCode === "EAST" || cfg.standCode === "WEST";
     const blockCount = 2;
-    const seatSpacing = isEastWest ? 0.74 : 0.72;
-    const baseDist = isEastWest ? 13.45 : 23.15;
+    const seatSpacing = isEastWest ? 0.76 : 0.74;
+    const baseDist = isEastWest ? 15.27 : 25.67;
 
     for (let b = 0; b < blockCount; b++) {
       const blockCode = `${cfg.prefix}-${b + 1}`;
       const blockId = `blk-${blockCode.toLowerCase()}`;
 
-      // T-1 / B-1 di sisi negatif (-5.65), T-2 / B-2 di sisi positif (+5.65) mengapit tangga tengah 2.2m
+      // T-1 / B-1 mengapit tangga tengah 2.4m; U-1 / U-2 & S-1 / S-2 mengapit portal Lorong Pemain 5.0m di Utara
       const alongCenter = isEastWest
         ? b === 0
-          ? -5.65
-          : 5.65
+          ? -6.1
+          : 6.1
         : b === 0
-          ? -5.3
-          : 5.3;
+          ? -6.85
+          : 6.85;
 
       const midDist = baseDist + ((ROWS - 1) / 2) * ROW_DEPTH;
       const midY = BASE_SEAT_Y + ((ROWS - 1) / 2) * ROW_RISE;

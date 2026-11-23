@@ -53,45 +53,45 @@ function ArenaLightingAndIBL({ isDaylight }: { isDaylight: boolean }) {
         shadow-mapSize-height={512}
       />
 
-      <pointLight position={[0, 13.0, -11]} intensity={isDaylight ? 95 : 135} distance={48} color="#f8fafc" />
-      <pointLight position={[0, 13.0, 11]} intensity={isDaylight ? 95 : 135} distance={48} color="#f8fafc" />
+      <pointLight position={[0, 14.2, -12]} intensity={isDaylight ? 115 : 150} distance={54} color="#f8fafc" />
+      <pointLight position={[0, 14.2, 12]} intensity={isDaylight ? 115 : 150} distance={54} color="#f8fafc" />
 
       <Environment resolution={64} frames={1}>
-        {[-12, 0, 12].map((zOff) => (
+        {[-14, 0, 14].map((zOff) => (
           <React.Fragment key={`lf-${zOff}`}>
             <Lightformer
               form="rect"
-              intensity={isDaylight ? 3.2 : 2.2}
+              intensity={isDaylight ? 3.4 : 2.2}
               color="#ffffff"
-              position={[-6, 13.5, zOff]}
+              position={[-7, 15.0, zOff]}
               rotation={[Math.PI / 2, 0, 0]}
-              scale={[4.5, 2.2, 1]}
+              scale={[5.0, 2.4, 1]}
             />
             <Lightformer
               form="rect"
-              intensity={isDaylight ? 3.2 : 2.2}
+              intensity={isDaylight ? 3.4 : 2.2}
               color="#ffffff"
-              position={[6, 13.5, zOff]}
+              position={[7, 15.0, zOff]}
               rotation={[Math.PI / 2, 0, 0]}
-              scale={[4.5, 2.2, 1]}
+              scale={[5.0, 2.4, 1]}
             />
           </React.Fragment>
         ))}
         <Lightformer
           form="rect"
-          intensity={isDaylight ? 1.15 : 0.4}
+          intensity={isDaylight ? 1.2 : 0.4}
           color="#e2e8f0"
-          position={[20, 10, 0]}
+          position={[22.5, 11, 0]}
           rotation={[0, -Math.PI / 2, 0]}
-          scale={[36, 3.2, 1]}
+          scale={[42, 3.6, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={isDaylight ? 1.15 : 0.4}
+          intensity={isDaylight ? 1.2 : 0.4}
           color="#e2e8f0"
-          position={[-20, 10, 0]}
+          position={[-22.5, 11, 0]}
           rotation={[0, Math.PI / 2, 0]}
-          scale={[36, 3.2, 1]}
+          scale={[42, 3.6, 1]}
         />
       </Environment>
     </>
@@ -114,8 +114,8 @@ function SpatialCameraRig({
   const { camera, gl } = useThree();
   const controlsRef = useRef<any>(null);
 
-  const desiredPos = useRef(new THREE.Vector3(3.4, 11.2, 27.6));
-  const desiredTarget = useRef(new THREE.Vector3(0, 1.4, -3.6));
+  const desiredPos = useRef(new THREE.Vector3(3.8, 12.2, 29.8));
+  const desiredTarget = useRef(new THREE.Vector3(0, 1.6, -4.2));
   const desiredFov = useRef(56);
   const transitioning = useRef(false);
 
@@ -209,25 +209,25 @@ function SpatialCameraRig({
     if (stageMode === "STAND" && selectedStand) {
       desiredFov.current = 52;
       if (selectedStand === "EAST") {
-        desiredPos.current.set(-6.4, 3.65, 0.0);
-        desiredTarget.current.set(15.6, 2.35, 0.0);
+        desiredPos.current.set(-6.4, 4.65, 0.0);
+        desiredTarget.current.set(17.6, 3.35, 0.0);
       } else if (selectedStand === "WEST") {
-        desiredPos.current.set(6.4, 3.65, 0.0);
-        desiredTarget.current.set(-15.6, 2.35, 0.0);
+        desiredPos.current.set(6.4, 4.65, 0.0);
+        desiredTarget.current.set(-17.6, 3.35, 0.0);
       } else if (selectedStand === "NORTH") {
-        desiredPos.current.set(0.0, 3.65, -4.2);
-        desiredTarget.current.set(0.0, 2.35, -25.4);
+        desiredPos.current.set(0.0, 4.65, -4.6);
+        desiredTarget.current.set(0.0, 3.35, -28.0);
       } else {
-        desiredPos.current.set(0.0, 3.65, 4.2);
-        desiredTarget.current.set(0.0, 2.35, 25.4);
+        desiredPos.current.set(0.0, 4.65, 4.6);
+        desiredTarget.current.set(0.0, 3.35, 28.0);
       }
       transitioning.current = true;
       applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, 52);
       return;
     }
 
-    desiredPos.current.set(3.4, 11.2, 27.6);
-    desiredTarget.current.set(0, 1.4, -3.6);
+    desiredPos.current.set(3.8, 12.2, 29.8);
+    desiredTarget.current.set(0, 1.6, -4.2);
     desiredFov.current = 56;
     transitioning.current = true;
   }, [stageMode, selectedStand, selectedBlock, povSeat, cameraSnapTick, camera]);
@@ -348,7 +348,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.06 : 1.02,
         }}
-        camera={{ position: [3.4, 11.2, 27.6], fov: 56, near: 0.04, far: 180 }}
+        camera={{ position: [3.8, 12.2, 29.8], fov: 56, near: 0.04, far: 220 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} />
         <IndoorArenaMesh isDaylight={props.isDaylight} scoreboard={props.scoreboard} />
