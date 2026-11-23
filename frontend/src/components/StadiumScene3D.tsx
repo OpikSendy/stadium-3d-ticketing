@@ -18,6 +18,7 @@ interface StadiumSceneProps {
   selectedBlock: BlockSummary | null;
   selectedSeats: SeatItem[];
   povSeat: SeatItem | null;
+  cameraSnapTick?: number;
   isDaylight: boolean;
   scoreboard: {
     competition: string;
@@ -102,11 +103,13 @@ function SpatialCameraRig({
   selectedStand,
   selectedBlock,
   povSeat,
+  cameraSnapTick = 0,
 }: {
   stageMode: StageMode;
   selectedStand: string | null;
   selectedBlock: BlockSummary | null;
   povSeat: SeatItem | null;
+  cameraSnapTick?: number;
 }) {
   const { camera, gl } = useThree();
   const controlsRef = useRef<any>(null);
@@ -123,14 +126,34 @@ function SpatialCameraRig({
   const pitchOffset = useRef(0);
   const isDraggingPov = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
-  const prevStageRef = useRef<StageMode>(stageMode);
-  const prevBlockIdRef = useRef<string | null>(selectedBlock?.id || null);
+  const prevStageRef = useRef<StageMode | null>(null);
+  const prevBlockIdRef = useRef<string | null>(null);
+  const prevSnapTickRef = useRef<number>(0);
 
   useEffect(() => {
     const prevStage = prevStageRef.current;
     const prevBlockId = prevBlockIdRef.current;
+    const shouldInstantSnap = cameraSnapTick !== prevSnapTickRef.current;
     prevStageRef.current = stageMode;
     prevBlockIdRef.current = selectedBlock?.id || null;
+    prevSnapTickRef.current = cameraSnapTick;
+
+    const applyInstantSnapIfNeeded = (pos: THREE.Vector3, target?: THREE.Vector3, fov?: number) => {
+      if (!shouldInstantSnap) return;
+      camera.position.copy(pos);
+      if (typeof fov === "number") {
+        const persp = camera as THREE.PerspectiveCamera;
+        persp.fov = fov;
+        persp.updateProjectionMatrix();
+      }
+      if (target && controlsRef.current) {
+        controlsRef.current.target.copy(target);
+        controlsRef.current.update();
+      } else if (target) {
+        camera.lookAt(target);
+      }
+      transitioning.current = false;
+    };
 
     if (stageMode === "POV" && povSeat) {
       const stand = selectedBlock?.standCode || "EAST";
@@ -151,11 +174,12 @@ function SpatialCameraRig({
       pitchOffset.current = 0;
       desiredFov.current = 72;
       transitioning.current = true;
+      applyInstantSnapIfNeeded(povEyePos.current, undefined, 72);
       return;
     }
 
     // Tetap stabil saat user klik beberapa kursi di blok yang sama pada tahap BLOCK
-    if (stageMode === "BLOCK" && prevStage === "BLOCK" && selectedBlock && prevBlockId === selectedBlock.id) {
+    if (!shouldInstantSnap && stageMode === "BLOCK" && prevStage === "BLOCK" && selectedBlock && prevBlockId === selectedBlock.id) {
       return;
     }
 
@@ -178,6 +202,7 @@ function SpatialCameraRig({
       );
       desiredFov.current = 46;
       transitioning.current = true;
+      applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, 46);
       return;
     }
 
@@ -197,6 +222,7 @@ function SpatialCameraRig({
         desiredTarget.current.set(0.0, 2.35, 25.4);
       }
       transitioning.current = true;
+      applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, 52);
       return;
     }
 
@@ -204,7 +230,7 @@ function SpatialCameraRig({
     desiredTarget.current.set(0, 1.4, -3.6);
     desiredFov.current = 56;
     transitioning.current = true;
-  }, [stageMode, selectedStand, selectedBlock, povSeat]);
+  }, [stageMode, selectedStand, selectedBlock, povSeat, cameraSnapTick, camera]);
 
   useEffect(() => {
     const dom = gl.domElement;
@@ -340,6 +366,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           selectedStand={props.selectedStand}
           selectedBlock={props.selectedBlock}
           povSeat={props.povSeat}
+          cameraSnapTick={props.cameraSnapTick}
         />
       </Canvas>
     </div>

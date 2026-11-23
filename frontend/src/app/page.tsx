@@ -62,6 +62,7 @@ export default function GarudaFutsalSportPage() {
   const [selectedBlock, setSelectedBlock] = useState<BlockSummary | null>(null);
   const [selectedSeats, setSelectedSeats] = useState<SeatItem[]>([]);
   const [povSeatId, setPovSeatId] = useState<string | null>(null);
+  const [cameraSnapTick, setCameraSnapTick] = useState<number>(0);
   const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
   const [remainingSec, setRemainingSec] = useState<number>(0);
 
@@ -158,13 +159,16 @@ export default function GarudaFutsalSportPage() {
             }
             setPovSeatId(matchedSeat.id);
             setStageMode(qView === "pov" ? "POV" : "BLOCK");
+            setCameraSnapTick((t) => t + 1);
           } else if (matchedBlock) {
             setSelectedStand(matchedBlock.standCode);
             setSelectedBlock(matchedBlock);
             setStageMode("BLOCK");
+            setCameraSnapTick((t) => t + 1);
           } else if (qStand && avail.stands.some((st) => st.standCode === qStand)) {
             setSelectedStand(qStand);
             setStageMode("STAND");
+            setCameraSnapTick((t) => t + 1);
           } else if (recoveredHolds.length > 0) {
             const firstBlk = avail.blocks.find((b) => b.id === recoveredHolds[0].blockId) || null;
             if (firstBlk) {
@@ -568,9 +572,8 @@ export default function GarudaFutsalSportPage() {
       setCheckoutOpen(false);
       setSelectedSeats([]);
       setHoldExpiresAt(null);
-      setStageMode("BLOCK");
       checkoutIdemKeyRef.current = makeIdempotencyKey();
-      await loadMatchData(activeMatch, { restoreUrl: false });
+      loadMatchData(activeMatch, { restoreUrl: false });
     } catch (err: any) {
       setErrorMsg(err.message || "Checkout gagal.");
     } finally {
@@ -621,6 +624,7 @@ export default function GarudaFutsalSportPage() {
         selectedBlock={activeBlockObj}
         selectedSeats={selectedSeats}
         povSeat={activePovSeat}
+        cameraSnapTick={cameraSnapTick}
         isDaylight={isDaylight}
         scoreboard={scoreboardInfo}
         onSelectSeat={handleSelectSeat}
@@ -1286,7 +1290,7 @@ export default function GarudaFutsalSportPage() {
       </footer>
 
       {/* ==================== MODAL CHECKOUT (MULTI-SEAT + IDEMPOTENT) ==================== */}
-      {checkoutOpen && selectedSeats.length > 0 && activeMatch && (
+      {checkoutOpen && (selectedSeats.length > 0 || submitting) && activeMatch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCheckoutSubmit}
