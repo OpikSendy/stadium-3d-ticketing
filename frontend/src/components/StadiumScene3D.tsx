@@ -29,69 +29,72 @@ interface StadiumSceneProps {
 function ArenaLightingAndIBL({ isDaylight }: { isDaylight: boolean }) {
   return (
     <>
-      <color attach="background" args={[isDaylight ? "#d8e2ee" : "#0f172a"]} />
-      <ambientLight intensity={isDaylight ? 0.65 : 0.38} />
+      <color attach="background" args={[isDaylight ? "#cbd5e1" : "#0b1120"]} />
+      {!isDaylight && <fog attach="fog" args={["#0b1120", 48, 96]} />}
+
+      {/* Ambient rendah-sedang agar tangga beton, sudut terowongan, & rangka atap punya kontras kedalaman realistis */}
+      <ambientLight intensity={isDaylight ? 0.42 : 0.22} />
       <hemisphereLight
         args={[
-          isDaylight ? "#ffffff" : "#94a3b8",
-          isDaylight ? "#64748b" : "#0f172a",
-          isDaylight ? 0.85 : 0.45,
+          isDaylight ? "#f8fafc" : "#94a3b8",
+          isDaylight ? "#334155" : "#090d16",
+          isDaylight ? 0.72 : 0.36,
         ]}
       />
+
+      {/* Key Directional Light dari atas arena */}
       <directionalLight
-        position={[11, 22, 12]}
-        intensity={isDaylight ? 1.45 : 0.9}
+        position={[10, 24, 12]}
+        intensity={isDaylight ? 1.4 : 0.85}
         color={isDaylight ? "#ffffff" : "#e2e8f0"}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
-      <pointLight
-        position={[0, 14.2, -10]}
-        intensity={isDaylight ? 75 : 105}
-        distance={46}
-        color="#f8fafc"
-      />
-      <pointLight
-        position={[0, 14.2, 10]}
-        intensity={isDaylight ? 75 : 105}
-        distance={46}
-        color="#f8fafc"
-      />
 
-      {/* Procedural Studio Arena IBL untuk pantulan PBR alami di lantai vinyl futsal & polimer kursi */}
+      {/* 4 Studio Overhead Arena Floodlight Pools untuk highlight lantai vinyl & kursi */}
+      <pointLight position={[-7, 12.8, -11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
+      <pointLight position={[7, 12.8, -11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
+      <pointLight position={[-7, 12.8, 11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
+      <pointLight position={[7, 12.8, 11]} intensity={isDaylight ? 65 : 95} distance={42} color="#f8fafc" />
+
+      {/* Studio Arena IBL: 6 panel LED plafon memantul realistis di lantai vinyl biru & engsel silver */}
       <Environment resolution={128} frames={1}>
+        {[-12, 0, 12].map((zOff) => (
+          <React.Fragment key={`lf-${zOff}`}>
+            <Lightformer
+              form="rect"
+              intensity={isDaylight ? 3.2 : 2.2}
+              color="#ffffff"
+              position={[-6, 13.5, zOff]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[4.5, 2.2, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={isDaylight ? 3.2 : 2.2}
+              color="#ffffff"
+              position={[6, 13.5, zOff]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[4.5, 2.2, 1]}
+            />
+          </React.Fragment>
+        ))}
         <Lightformer
           form="rect"
-          intensity={isDaylight ? 2.4 : 1.6}
-          color="#ffffff"
-          position={[0, 14, -10]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={[18, 6, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={isDaylight ? 2.4 : 1.6}
-          color="#ffffff"
-          position={[0, 14, 10]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={[18, 6, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={isDaylight ? 1.1 : 0.55}
-          color="#e0f2fe"
-          position={[18, 9, 0]}
+          intensity={isDaylight ? 1.15 : 0.4}
+          color="#e2e8f0"
+          position={[20, 10, 0]}
           rotation={[0, -Math.PI / 2, 0]}
-          scale={[32, 4, 1]}
+          scale={[36, 3.2, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={isDaylight ? 1.1 : 0.55}
-          color="#e0f2fe"
-          position={[-18, 9, 0]}
+          intensity={isDaylight ? 1.15 : 0.4}
+          color="#e2e8f0"
+          position={[-20, 10, 0]}
           rotation={[0, Math.PI / 2, 0]}
-          scale={[32, 4, 1]}
+          scale={[36, 3.2, 1]}
         />
       </Environment>
     </>
@@ -112,22 +115,22 @@ function SpatialCameraRig({
   const { camera, gl } = useThree();
   const controlsRef = useRef<any>(null);
 
-  const desiredPos = useRef(new THREE.Vector3(8.5, 11.4, 24.4));
-  const desiredTarget = useRef(new THREE.Vector3(0, 1.0, -3.5));
-  const desiredFov = useRef(52);
+  // Tahap 1 Default: Sudut tinggi arsitektural dari Selatan membingkai 4 tribun, 2 gawang, & jumbotron utuh (1:1 Mockup Stage 1)
+  const desiredPos = useRef(new THREE.Vector3(3.4, 11.2, 27.6));
+  const desiredTarget = useRef(new THREE.Vector3(0, 1.4, -3.6));
+  const desiredFov = useRef(56);
   const transitioning = useRef(false);
 
   // State khusus Stage 4 (True Anthropometric Seat POV)
-  const povEyePos = useRef(new THREE.Vector3(14.79, 2.31, -4.46));
+  const povEyePos = useRef(new THREE.Vector3(14.55, 2.14, -5.28));
   const baseAzimuth = useRef(-Math.PI / 2);
-  const baseElevation = useRef(-0.24);
+  const baseElevation = useRef(-0.18);
   const yawOffset = useRef(0);
   const pitchOffset = useRef(0);
   const isDraggingPov = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
   const prevStageRef = useRef<StageMode>(stageMode);
 
-  // Perbarui target kamera saat perpindahan tahap atau blok/kursi
   useEffect(() => {
     const prevStage = prevStageRef.current;
     prevStageRef.current = stageMode;
@@ -138,26 +141,29 @@ function SpatialCameraRig({
       const fwdX = Math.sin(facingYaw);
       const fwdZ = Math.cos(facingYaw);
 
-      // Posisi mata duduk antropometris tepat di kursi terpilih (sandaran di z=-0.19, mata di z=-0.17, y=+0.56)
-      // sehingga ujung dudukan oranye terbuka, kedua armrest, kursi tetangga, dan punggung baris depan terlihat alami!
-      const backOffset = -0.17;
+      // Kalibrasi antropometris 1:1 Mockup Stage 4:
+      // Mata di z = -0.165, y = +0.53 dengan fov = 72° & pitch -10° membingkai:
+      // - Atas: rangka atap baja lengkung + jumbotron BTS 0 - 0 BSP
+      // - Tengah: lapangan futsal royal-blue + gawang + tribun seberang 6 baris penuh
+      // - Bawah: punggung kursi baris depan + kedua armrest hitam + bibir depan dudukan oranye kursi sendiri!
+      const backOffset = -0.165;
       povEyePos.current.set(
         selectedSeat.posX + fwdX * backOffset,
-        selectedSeat.posY + 0.56,
+        selectedSeat.posY + 0.53,
         selectedSeat.posZ + fwdZ * backOffset,
       );
 
-      // Arah pandang awal 100% tegak lurus searah hadap kursi (tanpa miring paksa ke pojok)
+      // Arah pandang awal 100% tegak lurus searah hadap kursi
       baseAzimuth.current = facingYaw;
-      baseElevation.current = -0.24 - (selectedSeat.rowNo - 1) * 0.024;
+      baseElevation.current = -0.17 - (selectedSeat.rowNo - 1) * 0.018;
       yawOffset.current = 0;
       pitchOffset.current = 0;
-      desiredFov.current = 68;
+      desiredFov.current = 72;
       transitioning.current = true;
       return;
     }
 
-    // Jika tetap di tahap BLOCK dan user hanya mengklik kursi berbeda di blok yang sama, jangan ganggu sudut kamera
+    // Tetap stabil saat user klik kursi berbeda di dalam blok yang sama pada tahap BLOCK
     if (stageMode === "BLOCK" && prevStage === "BLOCK" && selectedBlock) {
       return;
     }
@@ -169,18 +175,18 @@ function SpatialCameraRig({
       const rightX = Math.cos(yaw);
       const rightZ = -Math.sin(yaw);
 
-      // Zoom 3/4 rendah tepat di depan 4 baris kursi lipat blok terpilih (1:1 Mock Stage 3)
+      // Zoom 3/4 rendah tepat di depan 6x12 kursi lipat blok terpilih (1:1 Mockup Stage 3)
       desiredPos.current.set(
-        selectedBlock.centerX + fwdX * 6.0 + rightX * 2.1,
-        selectedBlock.centerY + 1.35,
-        selectedBlock.centerZ + fwdZ * 6.0 + rightZ * 2.1,
+        selectedBlock.centerX + fwdX * 6.5 + rightX * 2.5,
+        selectedBlock.centerY + 1.45,
+        selectedBlock.centerZ + fwdZ * 6.5 + rightZ * 2.5,
       );
       desiredTarget.current.set(
         selectedBlock.centerX,
-        selectedBlock.centerY - 0.05,
+        selectedBlock.centerY - 0.1,
         selectedBlock.centerZ,
       );
-      desiredFov.current = 48;
+      desiredFov.current = 46;
       transitioning.current = true;
       return;
     }
@@ -188,30 +194,29 @@ function SpatialCameraRig({
     if (stageMode === "STAND" && selectedStand) {
       desiredFov.current = 52;
       if (selectedStand === "EAST") {
-        desiredPos.current.set(-5.2, 3.65, 0.0);
-        desiredTarget.current.set(15.2, 2.25, 0.0);
+        desiredPos.current.set(-6.4, 3.65, 0.0);
+        desiredTarget.current.set(15.6, 2.35, 0.0);
       } else if (selectedStand === "WEST") {
-        desiredPos.current.set(5.2, 3.65, 0.0);
-        desiredTarget.current.set(-15.2, 2.25, 0.0);
+        desiredPos.current.set(6.4, 3.65, 0.0);
+        desiredTarget.current.set(-15.6, 2.35, 0.0);
       } else if (selectedStand === "NORTH") {
-        desiredPos.current.set(0.0, 3.65, -4.5);
-        desiredTarget.current.set(0.0, 2.25, -25.0);
+        desiredPos.current.set(0.0, 3.65, -4.2);
+        desiredTarget.current.set(0.0, 2.35, -25.4);
       } else {
-        desiredPos.current.set(0.0, 3.65, 4.5);
-        desiredTarget.current.set(0.0, 2.25, 25.0);
+        desiredPos.current.set(0.0, 3.65, 4.2);
+        desiredTarget.current.set(0.0, 2.35, 25.4);
       }
       transitioning.current = true;
       return;
     }
 
     // Tahap 1: OVERVIEW (POV dari Luar / Atas Lapangan)
-    desiredPos.current.set(8.5, 11.4, 24.4);
-    desiredTarget.current.set(0, 1.0, -3.5);
-    desiredFov.current = 52;
+    desiredPos.current.set(3.4, 11.2, 27.6);
+    desiredTarget.current.set(0, 1.4, -3.6);
+    desiredFov.current = 56;
     transitioning.current = true;
   }, [stageMode, selectedStand, selectedBlock, selectedSeat]);
 
-  // Pointer drag 360° khusus saat duduk di kursi (Stage 4 POV)
   useEffect(() => {
     const dom = gl.domElement;
     if (!dom) return;
@@ -228,12 +233,11 @@ function SpatialCameraRig({
       const dy = ev.clientY - lastPointer.current.y;
       lastPointer.current = { x: ev.clientX, y: ev.clientY };
 
-      // Putar kepala penuh 360° (yaw) & menunduk lihat kursi sendiri / menengadah ke atap (pitch)
       yawOffset.current -= dx * 0.0048;
       pitchOffset.current = THREE.MathUtils.clamp(
         pitchOffset.current - dy * 0.0042,
-        -0.95,
-        0.95,
+        -0.98,
+        0.92,
       );
     }
 
@@ -260,7 +264,7 @@ function SpatialCameraRig({
     }
 
     if (stageMode === "POV") {
-      const speed = Math.min(1, delta * 7.5);
+      const speed = Math.min(1, delta * 7.8);
       if (camera.position.distanceTo(povEyePos.current) > 0.015) {
         camera.position.lerp(povEyePos.current, speed);
       } else {
@@ -268,7 +272,7 @@ function SpatialCameraRig({
       }
 
       const az = baseAzimuth.current + yawOffset.current;
-      const el = THREE.MathUtils.clamp(baseElevation.current + pitchOffset.current, -1.15, 0.78);
+      const el = THREE.MathUtils.clamp(baseElevation.current + pitchOffset.current, -1.18, 0.78);
 
       const lookX = camera.position.x + Math.sin(az) * Math.cos(el) * 10;
       const lookY = camera.position.y + Math.sin(el) * 10;
@@ -302,7 +306,7 @@ function SpatialCameraRig({
       enableDamping
       dampingFactor={0.08}
       minDistance={3.5}
-      maxDistance={36}
+      maxDistance={38}
       maxPolarAngle={Math.PI * 0.47}
       minPolarAngle={0.18}
       onStart={() => {
@@ -324,8 +328,12 @@ export function StadiumScene3D(props: StadiumSceneProps) {
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
-        camera={{ position: [8.5, 11.4, 24.4], fov: 52, near: 0.04, far: 180 }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: props.isDaylight ? 1.06 : 1.02,
+        }}
+        camera={{ position: [3.4, 11.2, 27.6], fov: 56, near: 0.04, far: 180 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} />
         <IndoorArenaMesh isDaylight={props.isDaylight} scoreboard={props.scoreboard} />

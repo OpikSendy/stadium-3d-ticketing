@@ -737,12 +737,12 @@ export function IndoorArenaMesh({
         </React.Fragment>
       ))}
 
-      {/* Jumbotron Gantung 4 Sisi di Tengah Plafon (y = 9.0m — Terlihat Tajam di Overview & Seat POV!) */}
-      <group position={[0, 9.0, 0]}>
+      {/* Jumbotron Gantung 4 Sisi di Tengah Plafon (y = 8.3m — Terlihat Tajam di Overview & Seat POV!) */}
+      <group position={[0, 8.3, 0]}>
         {[-1.95, 1.95].map((xCab, ci) =>
           [-1.95, 1.95].map((zCab, zi) => (
-            <mesh key={`cab-${ci}-${zi}`} position={[xCab, 4.4, zCab]}>
-              <cylinderGeometry args={[0.035, 0.035, 7.6, 8]} />
+            <mesh key={`cab-${ci}-${zi}`} position={[xCab, 4.8, zCab]}>
+              <cylinderGeometry args={[0.035, 0.035, 8.4, 8]} />
               <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
             </mesh>
           )),
