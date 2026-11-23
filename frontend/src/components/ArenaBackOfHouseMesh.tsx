@@ -241,19 +241,19 @@ export function ArenaBackOfHouseMesh({ activeZone }: { activeZone: ArenaZoneId }
             <meshStandardMaterial color="#c4bcb0" map={concretePbr?.map} roughness={0.86} />
           </mesh>
 
-          {/* 7 Kubikel Loker Kayu Oak Sepanjang Dinding Kiri (x = -36.05, menghadap +X) */}
-          {[-6.2, -7.2, -8.2, -9.2, -10.2, -11.2, -12.2].map((zl, idx) => (
+          {/* 8 Kubikel Loker Kayu Oak Rapat Sepanjang Dinding Kiri (x = -36.05, menghadap +X) */}
+          {[-7.1, -8.06, -9.02, -9.98, -10.94, -11.9, -12.86, -13.82].map((zl, idx) => (
             <OakLockerBay
               key={`lk-w-${idx}`}
               position={[-36.05, 0, zl]}
               rotationY={Math.PI / 2}
               oakTex={oakTex}
-              jerseyTex={jerseyTextures[idx] || null}
+              jerseyTex={jerseyTextures[idx % jerseyTextures.length] || null}
             />
           ))}
 
           {/* 2 Kubikel Loker Kayu Oak di Sudut Dinding Belakang (z = -15.05, menghadap +Z: #16 & #11) */}
-          {[-34.6, -33.6].map((xl, idx) => (
+          {[-34.6, -33.62].map((xl, idx) => (
             <OakLockerBay
               key={`lk-n-${idx}`}
               position={[xl, 0, -15.05]}
@@ -264,14 +264,14 @@ export function ArenaBackOfHouseMesh({ activeZone }: { activeZone: ArenaZoneId }
           ))}
 
           {/* Layar Taktik Futsal 75" di Dinding Belakang (Menghadap Kursi Meeting!) */}
-          <group position={[-28.9, 1.82, -15.38]}>
+          <group position={[-28.9, 1.92, -15.38]}>
             <mesh>
-              <boxGeometry args={[3.2, 1.82, 0.08]} />
+              <boxGeometry args={[3.4, 1.92, 0.08]} />
               <meshStandardMaterial color="#111827" metalness={0.45} roughness={0.35} />
             </mesh>
             {tacticalTex && (
               <mesh position={[0, 0, 0.046]}>
-                <planeGeometry args={[3.04, 1.68]} />
+                <planeGeometry args={[3.24, 1.78]} />
                 <meshBasicMaterial map={tacticalTex} />
               </mesh>
             )}
@@ -282,30 +282,27 @@ export function ArenaBackOfHouseMesh({ activeZone }: { activeZone: ArenaZoneId }
             <meshStandardMaterial map={oakTex || undefined} color="#c59763" roughness={0.62} />
           </mesh>
 
-          {/* Panggung Berundak 2 Tingkat + 6 Kursi Theater Briefing Taktik (Sisi Kanan) */}
-          <group position={[-28.7, 0, -9.5]}>
-            {/* Panggung Slate Gelap */}
+          {/* Panggung Berundak 2 Tingkat + 6 Kursi Theater Briefing Taktik (Sisi Kanan — tidak menghalangi Layar Taktik!) */}
+          <group position={[-28.5, 0, -9.8]}>
             <mesh position={[0, 0.08, 0]}>
-              <boxGeometry args={[3.4, 0.16, 4.4]} />
+              <boxGeometry args={[3.5, 0.16, 4.4]} />
               <meshStandardMaterial color="#272d37" roughness={0.72} />
             </mesh>
             <mesh position={[0, 0.22, 1.05]}>
-              <boxGeometry args={[3.4, 0.14, 2.2]} />
+              <boxGeometry args={[3.5, 0.14, 2.2]} />
               <meshStandardMaterial color="#222730" roughness={0.72} />
             </mesh>
-            {/* Baris Depan (3 Kursi) */}
-            {[-1.05, 0, 1.05].map((xc, i) => (
+            {[-1.08, 0, 1.08].map((xc, i) => (
               <BriefingTheaterChair key={`br1-${i}`} position={[xc, 0.16, -0.95]} />
             ))}
-            {/* Baris Belakang Lebih Tinggi (3 Kursi) */}
-            {[-1.05, 0, 1.05].map((xc, i) => (
+            {[-1.08, 0, 1.08].map((xc, i) => (
               <BriefingTheaterChair key={`br2-${i}`} position={[xc, 0.3, 0.85]} />
             ))}
           </group>
 
           {/* Pencahayaan Hangat Interior Locker & Meeting Room */}
-          <pointLight position={[-31.2, 3.0, -10.5]} intensity={32} distance={16} color="#fff4e0" />
-          <pointLight position={[-28.8, 2.9, -6.5]} intensity={24} distance={14} color="#fef3c7" />
+          <pointLight position={[-32.5, 2.95, -10.8]} intensity={36} distance={18} color="#fff4e0" />
+          <pointLight position={[-28.8, 2.9, -7.2]} intensity={26} distance={15} color="#fef3c7" />
         </group>
       )}
 
@@ -336,51 +333,50 @@ export function ArenaBackOfHouseMesh({ activeZone }: { activeZone: ArenaZoneId }
             )),
           )}
 
-          {/* 4 Dinding Ubin Batu Slate Gelap */}
+          {/* 4 Dinding Ubin Batu Slate Arsitektural */}
           <mesh position={[-30.5, 1.74, -26.05]}>
             <boxGeometry args={[12.4, 3.5, 0.24]} />
-            <meshStandardMaterial map={slateTex || undefined} color="#3a414c" roughness={0.68} />
+            <meshStandardMaterial map={slateTex || undefined} color="#636d7a" roughness={0.62} />
           </mesh>
           <mesh position={[-30.5, 1.74, -15.95]}>
             <boxGeometry args={[12.4, 3.5, 0.24]} />
-            <meshStandardMaterial map={slateTex || undefined} color="#3a414c" roughness={0.68} />
+            <meshStandardMaterial map={slateTex || undefined} color="#636d7a" roughness={0.62} />
           </mesh>
           <mesh position={[-36.55, 1.74, -21.0]}>
             <boxGeometry args={[0.24, 3.5, 10.2]} />
-            <meshStandardMaterial map={slateTex || undefined} color="#3a414c" roughness={0.68} />
+            <meshStandardMaterial map={slateTex || undefined} color="#636d7a" roughness={0.62} />
           </mesh>
           <mesh position={[-24.45, 1.74, -21.0]}>
             <boxGeometry args={[0.24, 3.5, 10.2]} />
-            <meshStandardMaterial map={slateTex || undefined} color="#3a414c" roughness={0.68} />
+            <meshStandardMaterial map={slateTex || undefined} color="#636d7a" roughness={0.62} />
           </mesh>
 
           {/* --- SISI KIRI (x = -36.0): DOUBLE FLOATING STONE VANITY + 2 CERMIN BACKLIT VERTIKAL --- */}
-          <group position={[-35.95, 0, -20.2]}>
+          <group position={[-35.95, 0, -21.0]}>
             {/* Meja Wastafel Batu Slate Gantung */}
-            <mesh position={[0.26, 0.88, 0]}>
-              <boxGeometry args={[0.68, 0.22, 3.1]} />
-              <meshStandardMaterial map={slateTex || undefined} color="#4d5561" roughness={0.55} />
+            <mesh position={[0.38, 0.88, 0]}>
+              <boxGeometry args={[0.76, 0.24, 3.4]} />
+              <meshStandardMaterial map={slateTex || undefined} color="#768291" roughness={0.48} />
             </mesh>
             {/* 2 Cekungan Basin & 2 Kran Hitam Matte */}
-            {[-0.75, 0.75].map((zb, i) => (
-              <group key={`van-${i}`} position={[0.28, 0.99, zb]}>
+            {[-0.86, 0.86].map((zb, i) => (
+              <group key={`van-${i}`} position={[0.38, 1.0, zb]}>
                 <mesh>
-                  <boxGeometry args={[0.42, 0.04, 0.72]} />
-                  <meshStandardMaterial color="#272d36" roughness={0.4} />
+                  <boxGeometry args={[0.46, 0.04, 0.78]} />
+                  <meshStandardMaterial color="#334155" roughness={0.35} />
                 </mesh>
-                {/* Kran Dinding Hitam Matte */}
-                <mesh position={[-0.22, 0.16, 0]} rotation={[0, 0, Math.PI / 2]}>
-                  <cylinderGeometry args={[0.018, 0.018, 0.26, 8]} />
+                <mesh position={[-0.28, 0.16, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.02, 0.02, 0.3, 8]} />
                   <meshStandardMaterial color="#0f172a" metalness={0.75} roughness={0.28} />
                 </mesh>
-                {/* Cermin Frameless Vertikal + Strip Backlit LED Hangat */}
-                <mesh position={[-0.3, 0.96, 0]} rotation={[0, Math.PI / 2, 0]}>
-                  <planeGeometry args={[0.92, 1.38]} />
-                  <meshStandardMaterial color="#94a3b8" metalness={0.92} roughness={0.08} />
+                {/* Cermin Frameless Vertikal + Strip Backlit LED Hangat Terang */}
+                <mesh position={[-0.36, 0.98, 0]} rotation={[0, Math.PI / 2, 0]}>
+                  <planeGeometry args={[0.98, 1.46]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.12} />
                 </mesh>
-                {[-0.49, 0.49].map((zled, li) => (
-                  <mesh key={li} position={[-0.31, 0.96, zled]}>
-                    <boxGeometry args={[0.04, 1.36, 0.04]} />
+                {[-0.53, 0.53].map((zled, li) => (
+                  <mesh key={li} position={[-0.37, 0.98, zled]}>
+                    <boxGeometry args={[0.05, 1.46, 0.05]} />
                     <meshBasicMaterial color="#fef3c7" />
                   </mesh>
                 ))}
@@ -390,39 +386,44 @@ export function ArenaBackOfHouseMesh({ activeZone }: { activeZone: ArenaZoneId }
 
           {/* --- DINDING BELAKANG (z = -25.8): 2 BILIK WALK-IN RAIN SHOWER BERSEKAT KACA --- */}
           <group>
-            {/* Dinding Sekat Tengah Batu Slate */}
             <mesh position={[-32.5, 1.65, -24.75]}>
               <boxGeometry args={[0.2, 3.3, 2.15]} />
-              <meshStandardMaterial map={slateTex || undefined} color="#343b45" roughness={0.68} />
+              <meshStandardMaterial map={slateTex || undefined} color="#555f6d" roughness={0.62} />
             </mesh>
-            {/* 2 Panel Kaca Pembatas Depan Shower */}
             {[-34.4, -30.6].map((xSh, i) => (
               <group key={`shw-${i}`}>
-                {/* Kaca Shower Frameless */}
                 <mesh position={[xSh, 1.28, -23.65]}>
                   <boxGeometry args={[1.45, 2.52, 0.03]} />
                   <meshStandardMaterial
                     color="#cbd5e1"
                     transparent
-                    opacity={0.18}
+                    opacity={0.22}
                     roughness={0.06}
                     metalness={0.2}
                     depthWrite={false}
                   />
                 </mesh>
-                {/* Pipa & Head Rain Shower Hitam Matte */}
+                {/* Spot LED di Plafon Bilik Shower */}
+                <mesh position={[xSh, 3.38, -24.9]} rotation={[Math.PI / 2, 0, 0]}>
+                  <circleGeometry args={[0.1, 12]} />
+                  <meshBasicMaterial color="#ffffff" />
+                </mesh>
                 <mesh position={[xSh, 2.48, -25.45]} rotation={[Math.PI / 2, 0, 0]}>
-                  <cylinderGeometry args={[0.018, 0.018, 0.72, 8]} />
+                  <cylinderGeometry args={[0.02, 0.02, 0.72, 8]} />
                   <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.25} />
                 </mesh>
                 <mesh position={[xSh, 2.42, -25.12]}>
-                  <cylinderGeometry args={[0.18, 0.2, 0.04, 16]} />
+                  <cylinderGeometry args={[0.2, 0.22, 0.045, 16]} />
                   <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.25} />
                 </mesh>
-                {/* Panel Mixer & Handheld Shower */}
-                <mesh position={[xSh, 1.25, -25.88]}>
-                  <cylinderGeometry args={[0.07, 0.07, 0.06, 12]} />
+                <mesh position={[xSh, 1.25, -25.86]}>
+                  <cylinderGeometry args={[0.08, 0.08, 0.06, 12]} />
                   <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.26} />
+                </mesh>
+                {/* Ceruk Sabun Ber-LED di Dinding Shower */}
+                <mesh position={[xSh + (i === 0 ? -0.9 : 0.9), 1.32, -25.0]}>
+                  <boxGeometry args={[0.08, 0.36, 0.42]} />
+                  <meshBasicMaterial color="#fef3c7" />
                 </mesh>
               </group>
             ))}
@@ -514,29 +515,28 @@ export function ArenaBackOfHouseMesh({ activeZone }: { activeZone: ArenaZoneId }
             </mesh>
           </group>
 
-          {/* --- SISI KANAN DEPAN (x = -27.4, z = -18.0): BAK COLD-PLUNGE RECOVERY TUB --- */}
-          <group position={[-27.0, 0, -18.1]}>
-            {/* Dinding Luar Bak Batu Slate Gelap */}
+          {/* --- SISI KANAN DEPAN (x = -28.0, z = -19.2): BAK COLD-PLUNGE RECOVERY TUB --- */}
+          <group position={[-28.1, 0, -19.1]}>
             <mesh position={[0, 0.44, 0]}>
-              <boxGeometry args={[2.5, 0.88, 2.2]} />
-              <meshStandardMaterial map={slateTex || undefined} color="#343b45" roughness={0.58} />
+              <boxGeometry args={[2.3, 0.88, 1.9]} />
+              <meshStandardMaterial map={slateTex || undefined} color="#4e5866" roughness={0.52} />
             </mesh>
-            {/* Air Dingin Cold-Plunge Turquoise Bening */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.85, 0]}>
-              <planeGeometry args={[2.14, 1.84]} />
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.89, 0]}>
+              <planeGeometry args={[1.96, 1.56]} />
               <meshStandardMaterial
                 color="#7dd3fc"
                 emissive="#0284c7"
-                emissiveIntensity={0.22}
+                emissiveIntensity={0.34}
                 roughness={0.08}
                 metalness={0.22}
               />
             </mesh>
           </group>
 
-          {/* Pencahayaan Interior Spa (Netral Dingin di Area Shower + Hangat Amber di Dalam Sauna) */}
-          <pointLight position={[-32.0, 2.95, -21.0]} intensity={28} distance={15} color="#f1f5f9" />
-          <pointLight position={[-26.2, 2.25, -23.2]} intensity={26} distance={11} color="#fbbf24" />
+          {/* Pencahayaan Interior Spa (Terang Bersih di Area Shower & Vanity + Hangat Amber di Dalam Sauna) */}
+          <pointLight position={[-32.5, 2.95, -22.2]} intensity={46} distance={18} color="#f8fafc" />
+          <pointLight position={[-33.5, 2.55, -19.2]} intensity={26} distance={12} color="#fffbeb" />
+          <pointLight position={[-26.2, 2.25, -23.2]} intensity={30} distance={12} color="#fbbf24" />
         </group>
       )}
     </group>

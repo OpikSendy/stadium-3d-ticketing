@@ -342,9 +342,9 @@ export function ArenaCorridorsMesh({
         {/* Point Light Interior Lorong & VIP Lounge (aktif saat berada di zona Lorong agar 60 FPS!) */}
         {inTunnel && (
           <>
-            <pointLight position={[0, 3.05, -37.8]} intensity={28} distance={18} color="#fff7ed" />
-            <pointLight position={[0, 3.05, -29.2]} intensity={20} distance={14} color="#fffbeb" />
-            <pointLight position={[5.2, 2.95, -38.9]} intensity={26} distance={13} color="#fde68a" />
+            <pointLight position={[0, 3.05, -37.2]} intensity={34} distance={20} color="#fff7ed" />
+            <pointLight position={[0, 3.05, -29.2]} intensity={24} distance={16} color="#fffbeb" />
+            <pointLight position={[5.2, 2.95, -38.4]} intensity={42} distance={15} color="#fde68a" />
           </>
         )}
       </group>

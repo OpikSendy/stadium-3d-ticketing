@@ -609,20 +609,23 @@ export function createSlateTileTexture(repeatX = 4, repeatY = 4): THREE.CanvasTe
  */
 export function createTacticalBoardTexture(): THREE.CanvasTexture {
   return makeTexture(1024, 576, (ctx, w, h) => {
-    ctx.fillStyle = "#d9dce2";
+    ctx.fillStyle = "#e2e8f0";
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#1e293b";
+    ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 14;
     ctx.strokeRect(7, 7, w - 14, h - 14);
 
-    // Lapangan futsal tipis putih-abu di layar taktik
+    // Lapangan futsal kontras tinggi di layar taktik 75"
     const padX = 72;
     const padY = 58;
     const cw = w - padX * 2;
     const ch = h - padY * 2;
 
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 4;
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(padX, padY, cw, ch);
+
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 5;
     ctx.strokeRect(padX, padY, cw, ch);
 
     // Garis tengah & lingkaran
@@ -642,9 +645,9 @@ export function createTacticalBoardTexture(): THREE.CanvasTexture {
     ctx.arc(padX + cw, h / 2, 138, Math.PI / 2, (Math.PI * 3) / 2);
     ctx.stroke();
 
-    // Panah rotasi formasi taktik futsal 1-2-1
-    ctx.strokeStyle = "#f8fafc";
-    ctx.lineWidth = 5;
+    // Panah rotasi formasi taktik futsal 1-2-1 kontras tinggi
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 5.5;
     const drawCurveArrow = (x1: number, y1: number, cx: number, cy: number, x2: number, y2: number) => {
       ctx.beginPath();
       ctx.moveTo(x1, y1);

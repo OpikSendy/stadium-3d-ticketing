@@ -35,7 +35,32 @@ import {
 } from "@/lib/api";
 import { HoveredSeatInfo } from "@/components/FoldingChairsMesh";
 import { StadiumScene3D, StageMode } from "@/components/StadiumScene3D";
+import { ArenaMiniMap } from "@/components/ArenaMiniMap";
+import { ArenaZoneId, CameraTelemetry } from "@/components/ArenaCollisionBounds";
 import { TicketModal } from "@/components/TicketModal";
+
+const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
+  MAIN_ARENA: {
+    title: "Arena Utama",
+    subtitle: "Indonesia Futsal Arena · Tribun +1.70m",
+    querySlug: "",
+  },
+  PLAYER_TUNNEL: {
+    title: "Lorong Pemain · GARUDA ARENA",
+    subtitle: "Akses Lapangan Utara & Glazed VIP Concourse",
+    querySlug: "tunnel",
+  },
+  LOCKER_MEETING: {
+    title: "Ruang Ganti & Meeting Taktik",
+    subtitle: "Home Locker BTS · 14 Loker Oak & Layar Taktik 75\"",
+    querySlug: "locker",
+  },
+  SHOWER_SAUNA: {
+    title: "Kamar Mandi, Cold Plunge & Sauna",
+    subtitle: "Slate Rain Shower & Sauna Kayu Cedar Nordik",
+    querySlug: "sauna",
+  },
+};
 
 const STAND_SUBTITLE: Record<string, string> = {
   EAST: "Sisi Lapangan Timur",
@@ -58,6 +83,7 @@ export default function GarudaFutsalSportPage() {
   const [seats, setSeats] = useState<SeatItem[]>([]);
 
   const [stageMode, setStageMode] = useState<StageMode>("OVERVIEW");
+  const [activeZone, setActiveZone] = useState<ArenaZoneId>("MAIN_ARENA");
   const [selectedStand, setSelectedStand] = useState<string | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<BlockSummary | null>(null);
   const [selectedSeats, setSelectedSeats] = useState<SeatItem[]>([]);
@@ -84,6 +110,13 @@ export default function GarudaFutsalSportPage() {
   const hydratedRef = useRef<boolean>(false);
   const checkoutIdemKeyRef = useRef<string>(makeIdempotencyKey());
   const selectedSeatsRef = useRef<SeatItem[]>([]);
+  const cameraTelemetryRef = useRef<CameraTelemetry>({
+    x: 3.8,
+    y: 12.2,
+    z: 29.8,
+    yawRad: Math.PI,
+    zone: "MAIN_ARENA",
+  });
 
   useEffect(() => {
     selectedSeatsRef.current = selectedSeats;
@@ -128,13 +161,25 @@ export default function GarudaFutsalSportPage() {
           setHoldExpiresAt(null);
         }
 
-        // Pulihkan posisi navigasi dari URL Deep-Link (?stand=...&block=...&seat=...&view=...)
+        // Pulihkan posisi navigasi dari URL Deep-Link (?zone=... atau ?stand=...&block=...&seat=...&view=...)
         if (opts.restoreUrl && typeof window !== "undefined") {
           const params = new URLSearchParams(window.location.search);
+          const qZone = params.get("zone")?.toLowerCase() || "";
           const qStand = params.get("stand")?.toUpperCase() || "";
           const qBlock = params.get("block")?.toLowerCase() || "";
           const qSeat = params.get("seat")?.toLowerCase() || "";
           const qView = params.get("view")?.toLowerCase() || "";
+
+          if (qZone === "tunnel") {
+            setActiveZone("PLAYER_TUNNEL");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "locker") {
+            setActiveZone("LOCKER_MEETING");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "sauna") {
+            setActiveZone("SHOWER_SAUNA");
+            setCameraSnapTick((t) => t + 1);
+          }
 
           const matchedBlock = qBlock
             ? avail.blocks.find(
@@ -315,12 +360,14 @@ export default function GarudaFutsalSportPage() {
     [selectedSeats, blockById],
   );
 
-  // Sinkronisasi otomatis URL Deep-Link (?match=...&stand=...&block=...&seat=...&view=...)
+  // Sinkronisasi otomatis URL Deep-Link (?match=...&zone=... atau &stand=...&block=...&seat=...&view=...)
   useEffect(() => {
     if (!hydratedRef.current || !activeMatch || typeof window === "undefined") return;
     const params = new URLSearchParams();
     params.set("match", activeMatch.id);
-    if (stageMode === "STAND" && selectedStand) {
+    if (activeZone !== "MAIN_ARENA") {
+      params.set("zone", ZONE_META[activeZone].querySlug);
+    } else if (stageMode === "STAND" && selectedStand) {
       params.set("stand", selectedStand.toLowerCase());
     } else if (stageMode === "BLOCK" && activeBlockObj) {
       params.set("block", activeBlockObj.blockCode.toLowerCase());
@@ -337,7 +384,7 @@ export default function GarudaFutsalSportPage() {
     if (window.location.search !== nextSearch) {
       window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}`);
     }
-  }, [activeMatch, stageMode, selectedStand, activeBlockObj, activePovSeat, blockById]);
+  }, [activeMatch, activeZone, stageMode, selectedStand, activeBlockObj, activePovSeat, blockById]);
 
   // Sinkronisasi atomik 0..4 kursi ke backend (PUT /my-holds) dengan proteksi race-sequence
   const commitSeatSelection = useCallback(
@@ -390,7 +437,19 @@ export default function GarudaFutsalSportPage() {
     [activeMatch, loadMatchData],
   );
 
+  function handleSelectZone(zone: ArenaZoneId) {
+    setErrorMsg("");
+    setInfoMsg("");
+    setHoveredInfo(null);
+    setSeatGridOpen(false);
+    if (zone === "MAIN_ARENA" && (activeZone !== "MAIN_ARENA" || stageMode === "POV")) {
+      setStageMode("OVERVIEW");
+    }
+    setActiveZone(zone);
+  }
+
   function handleSelectStand(standCode: string) {
+    setActiveZone("MAIN_ARENA");
     setErrorMsg("");
     setInfoMsg("");
     setHoveredInfo(null);
@@ -620,6 +679,7 @@ export default function GarudaFutsalSportPage() {
         seats={seats}
         blocks={blocks}
         stageMode={stageMode}
+        activeZone={activeZone}
         selectedStand={selectedStand}
         selectedBlock={activeBlockObj}
         selectedSeats={selectedSeats}
@@ -629,6 +689,15 @@ export default function GarudaFutsalSportPage() {
         scoreboard={scoreboardInfo}
         onSelectSeat={handleSelectSeat}
         onHoverSeat={setHoveredInfo}
+        cameraTelemetryRef={cameraTelemetryRef}
+      />
+
+      {/* INTERACTIVE COLLAPSIBLE ARCHITECTURAL MINI-MAP HUD (Pojok Kiri Bawah) */}
+      <ArenaMiniMap
+        activeZone={activeZone}
+        onSelectZone={handleSelectZone}
+        cameraTelemetryRef={cameraTelemetryRef}
+        hidden={activeZone === "MAIN_ARENA" && stageMode === "POV"}
       />
 
       {/* 3D HOVER FLOATING TOOLTIP (Stage 3 Only — zero pointer blocking) */}
@@ -710,8 +779,57 @@ export default function GarudaFutsalSportPage() {
         </div>
       )}
 
-      {/* ==================== TOP BAR (PROGRESSIVE PER STAGE) ==================== */}
-      {stageMode !== "POV" ? (
+      {/* ==================== TOP BAR (PROGRESSIVE PER STAGE / ZONE) ==================== */}
+      {activeZone !== "MAIN_ARENA" ? (
+        <header className="pointer-events-none fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-3">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 pl-2 pr-4 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)]">
+            <button
+              type="button"
+              data-testid="btn-back-main-arena"
+              onClick={() => handleSelectZone("MAIN_ARENA")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Arena Utama</span>
+            </button>
+            <div className="h-4 w-px bg-slate-200" />
+            <div>
+              <div className="font-display text-base font-extrabold tracking-wide text-slate-900 uppercase leading-none">
+                {ZONE_META[activeZone].title}
+              </div>
+              <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                {ZONE_META[activeZone].subtitle}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="pointer-events-auto flex items-center rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
+            data-testid="toggle-day-night"
+          >
+            <button
+              type="button"
+              aria-label="Mode Siang"
+              onClick={() => setIsDaylight(true)}
+              className={`p-1.5 rounded-full transition cursor-pointer ${
+                isDaylight ? "bg-[#0f172a] text-white" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              <Sun className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Mode Malam"
+              onClick={() => setIsDaylight(false)}
+              className={`p-1.5 rounded-full transition cursor-pointer ${
+                !isDaylight ? "bg-[#0f172a] text-white" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              <Moon className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+      ) : stageMode !== "POV" ? (
         <header className="pointer-events-none fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-3">
           {/* TOP-LEFT */}
           <div className="pointer-events-auto">
@@ -1081,8 +1199,24 @@ export default function GarudaFutsalSportPage() {
         </aside>
       )}
 
-      {/* ==================== BOTTOM DOCK (PROGRESSIVE PER STAGE) ==================== */}
+      {/* ==================== BOTTOM DOCK (PROGRESSIVE PER STAGE / ZONE) ==================== */}
       <footer className="pointer-events-none fixed bottom-5 left-4 right-4 z-20 flex justify-center">
+        {activeZone !== "MAIN_ARENA" ? (
+          <div
+            data-testid="zone-explore-hint"
+            className="pointer-events-auto rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-4 py-2 shadow-[0_12px_32px_rgba(15,23,42,0.16)] flex items-center gap-3 text-xs font-semibold text-slate-700"
+          >
+            <span>Geser untuk melihat 360° · Scroll untuk zoom · Fisik dinding solid aktif</span>
+            <button
+              type="button"
+              onClick={() => handleSelectZone("MAIN_ARENA")}
+              className="rounded-full bg-[#059669] hover:bg-[#047857] text-white px-3 py-1 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap"
+            >
+              Pilih Kursi di Arena
+            </button>
+          </div>
+        ) : (
+          <>
         {/* STAGE 1: PILIH 4 TRIBUN */}
         {stageMode === "OVERVIEW" && (
           <div
@@ -1286,6 +1420,8 @@ export default function GarudaFutsalSportPage() {
               )
             )}
           </div>
+        )}
+          </>
         )}
       </footer>
 
