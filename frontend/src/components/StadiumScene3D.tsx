@@ -7,6 +7,12 @@ import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { BlockSummary, SeatItem } from "@/lib/api";
 import { IndoorArenaMesh } from "./IndoorArenaMesh";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
+import {
+  ArenaZoneId,
+  CameraTelemetry,
+  ZONE_CAMERA_PRESETS,
+  clampCameraToSolidArena,
+} from "./ArenaCollisionBounds";
 
 export type StageMode = "OVERVIEW" | "STAND" | "BLOCK" | "POV";
 
@@ -14,6 +20,7 @@ interface StadiumSceneProps {
   seats: SeatItem[];
   blocks: BlockSummary[];
   stageMode: StageMode;
+  activeZone?: ArenaZoneId;
   selectedStand: string | null;
   selectedBlock: BlockSummary | null;
   selectedSeats: SeatItem[];
@@ -27,26 +34,28 @@ interface StadiumSceneProps {
   };
   onSelectSeat: (seat: SeatItem) => void;
   onHoverSeat?: (info: HoveredSeatInfo | null) => void;
+  cameraTelemetryRef?: React.MutableRefObject<CameraTelemetry>;
+  children?: React.ReactNode;
 }
 
 function ArenaLightingAndIBL({ isDaylight }: { isDaylight: boolean }) {
   return (
     <>
       <color attach="background" args={[isDaylight ? "#cbd5e1" : "#0b1120"]} />
-      {!isDaylight && <fog attach="fog" args={["#0b1120", 48, 96]} />}
+      {!isDaylight && <fog attach="fog" args={["#0b1120", 54, 110]} />}
 
-      <ambientLight intensity={isDaylight ? 0.42 : 0.22} />
+      <ambientLight intensity={isDaylight ? 0.44 : 0.24} />
       <hemisphereLight
         args={[
           isDaylight ? "#f8fafc" : "#94a3b8",
           isDaylight ? "#334155" : "#090d16",
-          isDaylight ? 0.72 : 0.36,
+          isDaylight ? 0.74 : 0.36,
         ]}
       />
 
       <directionalLight
-        position={[10, 24, 12]}
-        intensity={isDaylight ? 1.45 : 0.9}
+        position={[12, 26, 14]}
+        intensity={isDaylight ? 1.48 : 0.92}
         color={isDaylight ? "#ffffff" : "#e2e8f0"}
         castShadow
         shadow-mapSize-width={512}
@@ -100,16 +109,20 @@ function ArenaLightingAndIBL({ isDaylight }: { isDaylight: boolean }) {
 
 function SpatialCameraRig({
   stageMode,
+  activeZone,
   selectedStand,
   selectedBlock,
   povSeat,
   cameraSnapTick = 0,
+  cameraTelemetryRef,
 }: {
   stageMode: StageMode;
+  activeZone: ArenaZoneId;
   selectedStand: string | null;
   selectedBlock: BlockSummary | null;
   povSeat: SeatItem | null;
   cameraSnapTick?: number;
+  cameraTelemetryRef?: React.MutableRefObject<CameraTelemetry>;
 }) {
   const { camera, gl } = useThree();
   const controlsRef = useRef<any>(null);
@@ -118,8 +131,9 @@ function SpatialCameraRig({
   const desiredTarget = useRef(new THREE.Vector3(0, 1.6, -4.2));
   const desiredFov = useRef(56);
   const transitioning = useRef(false);
+  const dirVec = useRef(new THREE.Vector3());
 
-  const povEyePos = useRef(new THREE.Vector3(14.55, 2.14, -5.28));
+  const povEyePos = useRef(new THREE.Vector3(16.2, 3.1, -5.28));
   const baseAzimuth = useRef(-Math.PI / 2);
   const baseElevation = useRef(-0.18);
   const yawOffset = useRef(0);
@@ -128,14 +142,22 @@ function SpatialCameraRig({
   const lastPointer = useRef({ x: 0, y: 0 });
   const prevStageRef = useRef<StageMode | null>(null);
   const prevBlockIdRef = useRef<string | null>(null);
+  const prevZoneRef = useRef<ArenaZoneId>(activeZone);
   const prevSnapTickRef = useRef<number>(0);
+
+  const zonePreset = ZONE_CAMERA_PRESETS[activeZone];
+  const isPov = activeZone === "MAIN_ARENA" && stageMode === "POV";
 
   useEffect(() => {
     const prevStage = prevStageRef.current;
     const prevBlockId = prevBlockIdRef.current;
-    const shouldInstantSnap = cameraSnapTick !== prevSnapTickRef.current;
+    const prevZone = prevZoneRef.current;
+    const zoneChanged = prevZone !== activeZone;
+    const shouldInstantSnap = cameraSnapTick !== prevSnapTickRef.current || zoneChanged;
+
     prevStageRef.current = stageMode;
     prevBlockIdRef.current = selectedBlock?.id || null;
+    prevZoneRef.current = activeZone;
     prevSnapTickRef.current = cameraSnapTick;
 
     const applyInstantSnapIfNeeded = (pos: THREE.Vector3, target?: THREE.Vector3, fov?: number) => {
@@ -155,6 +177,17 @@ function SpatialCameraRig({
       transitioning.current = false;
     };
 
+    // Jika sedang mengeksplorasi properti eksklusif (Lorong Pemain / Locker / Shower & Sauna)
+    if (activeZone !== "MAIN_ARENA") {
+      const preset = ZONE_CAMERA_PRESETS[activeZone];
+      desiredPos.current.set(...preset.position);
+      desiredTarget.current.set(...preset.target);
+      desiredFov.current = preset.fov;
+      transitioning.current = !zoneChanged;
+      applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, preset.fov);
+      return;
+    }
+
     if (stageMode === "POV" && povSeat) {
       const stand = selectedBlock?.standCode || "EAST";
       const facingYaw = getSeatFacingYaw(stand);
@@ -169,7 +202,7 @@ function SpatialCameraRig({
       );
 
       baseAzimuth.current = facingYaw;
-      baseElevation.current = -0.17 - (povSeat.rowNo - 1) * 0.018;
+      baseElevation.current = -0.19 - (povSeat.rowNo - 1) * 0.018;
       yawOffset.current = 0;
       pitchOffset.current = 0;
       desiredFov.current = 72;
@@ -179,7 +212,13 @@ function SpatialCameraRig({
     }
 
     // Tetap stabil saat user klik beberapa kursi di blok yang sama pada tahap BLOCK
-    if (!shouldInstantSnap && stageMode === "BLOCK" && prevStage === "BLOCK" && selectedBlock && prevBlockId === selectedBlock.id) {
+    if (
+      !shouldInstantSnap &&
+      stageMode === "BLOCK" &&
+      prevStage === "BLOCK" &&
+      selectedBlock &&
+      prevBlockId === selectedBlock.id
+    ) {
       return;
     }
 
@@ -191,15 +230,16 @@ function SpatialCameraRig({
       const rightZ = -Math.sin(yaw);
 
       desiredPos.current.set(
-        selectedBlock.centerX + fwdX * 6.5 + rightX * 2.5,
-        selectedBlock.centerY + 1.45,
-        selectedBlock.centerZ + fwdZ * 6.5 + rightZ * 2.5,
+        selectedBlock.centerX + fwdX * 6.8 + rightX * 2.5,
+        selectedBlock.centerY + 1.55,
+        selectedBlock.centerZ + fwdZ * 6.8 + rightZ * 2.5,
       );
       desiredTarget.current.set(
         selectedBlock.centerX,
         selectedBlock.centerY - 0.1,
         selectedBlock.centerZ,
       );
+      clampCameraToSolidArena(desiredPos.current, desiredTarget.current, "MAIN_ARENA", false);
       desiredFov.current = 46;
       transitioning.current = true;
       applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, 46);
@@ -229,21 +269,51 @@ function SpatialCameraRig({
     desiredPos.current.set(3.8, 12.2, 29.8);
     desiredTarget.current.set(0, 1.6, -4.2);
     desiredFov.current = 56;
-    transitioning.current = true;
-  }, [stageMode, selectedStand, selectedBlock, povSeat, cameraSnapTick, camera]);
+    transitioning.current = !zoneChanged;
+    applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, 56);
+  }, [stageMode, activeZone, selectedStand, selectedBlock, povSeat, cameraSnapTick, camera]);
+
+  // Helper diagnostik untuk uji kolisi solid otomatis (Playwright verification)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    (window as any).__GARUDA_CAMERA_TEST__ = {
+      getPosition: () => ({
+        x: Number(camera.position.x.toFixed(2)),
+        y: Number(camera.position.y.toFixed(2)),
+        z: Number(camera.position.z.toFixed(2)),
+        zone: activeZone,
+      }),
+      pushAndClamp: (x: number, y: number, z: number) => {
+        transitioning.current = false;
+        camera.position.set(x, y, z);
+        clampCameraToSolidArena(
+          camera.position,
+          controlsRef.current?.target ?? null,
+          activeZone,
+          isPov,
+        );
+        controlsRef.current?.update();
+        return {
+          x: Number(camera.position.x.toFixed(2)),
+          y: Number(camera.position.y.toFixed(2)),
+          z: Number(camera.position.z.toFixed(2)),
+        };
+      },
+    };
+  }, [camera, activeZone, isPov]);
 
   useEffect(() => {
     const dom = gl.domElement;
     if (!dom) return;
 
     function onPointerDown(ev: PointerEvent) {
-      if (stageMode !== "POV") return;
+      if (!isPov) return;
       isDraggingPov.current = true;
       lastPointer.current = { x: ev.clientX, y: ev.clientY };
     }
 
     function onPointerMove(ev: PointerEvent) {
-      if (!isDraggingPov.current || stageMode !== "POV") return;
+      if (!isDraggingPov.current || !isPov) return;
       const dx = ev.clientX - lastPointer.current.x;
       const dy = ev.clientY - lastPointer.current.y;
       lastPointer.current = { x: ev.clientX, y: ev.clientY };
@@ -268,7 +338,7 @@ function SpatialCameraRig({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [gl, stageMode]);
+  }, [gl, isPov]);
 
   useFrame((_, delta) => {
     const perspCam = camera as THREE.PerspectiveCamera;
@@ -278,7 +348,7 @@ function SpatialCameraRig({
       perspCam.updateProjectionMatrix();
     }
 
-    if (stageMode === "POV") {
+    if (isPov) {
       const speed = Math.min(1, delta * 7.8);
       if (camera.position.distanceTo(povEyePos.current) > 0.015) {
         camera.position.lerp(povEyePos.current, speed);
@@ -295,21 +365,39 @@ function SpatialCameraRig({
 
       camera.up.set(0, 1, 0);
       camera.lookAt(lookX, lookY, lookZ);
-      return;
+    } else {
+      if (transitioning.current) {
+        const speed = Math.min(1, delta * 5.2);
+        camera.position.lerp(desiredPos.current, speed);
+        if (controlsRef.current) {
+          controlsRef.current.target.lerp(desiredTarget.current, speed);
+          controlsRef.current.update();
+        }
+        if (
+          camera.position.distanceTo(desiredPos.current) < 0.08 &&
+          (!controlsRef.current || controlsRef.current.target.distanceTo(desiredTarget.current) < 0.08)
+        ) {
+          transitioning.current = false;
+        }
+      }
+
+      // Kolisi Fisik Solid Always-On di setiap frame (dinding luar + beton tribun + ruangan BOH)
+      clampCameraToSolidArena(
+        camera.position,
+        controlsRef.current?.target ?? null,
+        activeZone,
+        false,
+      );
     }
 
-    if (!transitioning.current) return;
-    const speed = Math.min(1, delta * 5.2);
-    camera.position.lerp(desiredPos.current, speed);
-    if (controlsRef.current) {
-      controlsRef.current.target.lerp(desiredTarget.current, speed);
-      controlsRef.current.update();
-    }
-    if (
-      camera.position.distanceTo(desiredPos.current) < 0.08 &&
-      (!controlsRef.current || controlsRef.current.target.distanceTo(desiredTarget.current) < 0.08)
-    ) {
-      transitioning.current = false;
+    // Update telemetri kamera real-time untuk Mini-Map HUD (0 React re-render!)
+    if (cameraTelemetryRef) {
+      camera.getWorldDirection(dirVec.current);
+      cameraTelemetryRef.current.x = camera.position.x;
+      cameraTelemetryRef.current.y = camera.position.y;
+      cameraTelemetryRef.current.z = camera.position.z;
+      cameraTelemetryRef.current.yawRad = Math.atan2(dirVec.current.x, dirVec.current.z);
+      cameraTelemetryRef.current.zone = activeZone;
     }
   });
 
@@ -317,12 +405,12 @@ function SpatialCameraRig({
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      enabled={stageMode !== "POV"}
+      enabled={!isPov}
       enableDamping
       dampingFactor={0.08}
-      minDistance={2.2}
-      maxDistance={38}
-      maxPolarAngle={Math.PI * 0.47}
+      minDistance={zonePreset.minDistance}
+      maxDistance={zonePreset.maxDistance}
+      maxPolarAngle={activeZone === "MAIN_ARENA" ? Math.PI * 0.48 : Math.PI * 0.62}
       minPolarAngle={0.18}
       onStart={() => {
         transitioning.current = false;
@@ -332,13 +420,15 @@ function SpatialCameraRig({
 }
 
 export function StadiumScene3D(props: StadiumSceneProps) {
-  const isPov = props.stageMode === "POV";
+  const activeZone = props.activeZone ?? "MAIN_ARENA";
+  const isPov = activeZone === "MAIN_ARENA" && props.stageMode === "POV";
 
   return (
     <div
       className={`w-full h-full relative ${isPov ? "cursor-grab active:cursor-grabbing" : ""}`}
       data-testid="stadium-3d-canvas"
       data-stage={props.stageMode}
+      data-zone={activeZone}
     >
       <Canvas
         shadows
@@ -361,12 +451,15 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           onSelectSeat={props.onSelectSeat}
           onHoverSeat={props.onHoverSeat}
         />
+        {props.children}
         <SpatialCameraRig
           stageMode={props.stageMode}
+          activeZone={activeZone}
           selectedStand={props.selectedStand}
           selectedBlock={props.selectedBlock}
           povSeat={props.povSeat}
           cameraSnapTick={props.cameraSnapTick}
+          cameraTelemetryRef={props.cameraTelemetryRef}
         />
       </Canvas>
     </div>
