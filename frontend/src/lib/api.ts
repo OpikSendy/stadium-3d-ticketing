@@ -1,4 +1,5 @@
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:4100";
+export const MAX_SEATS_PER_ORDER = 4;
 
 export interface MatchItem {
   id: string;
@@ -50,6 +51,15 @@ export interface SeatItem {
   status: "FREE" | "HELD" | "SOLD";
   heldByMe?: boolean;
   holdId?: string;
+  expiresAt?: string;
+}
+
+export interface HoldItem {
+  id: string;
+  matchId: string;
+  seatId: string;
+  sessionToken: string;
+  expiresAt: string;
 }
 
 export interface TicketData {
@@ -58,12 +68,38 @@ export interface TicketData {
   ticketCode: string;
   qrSignatureHmac: string;
   issuedAt: string;
+  checkedInAt?: string | null;
   buyerName: string;
   buyerEmail: string;
   priceIdr: number;
   match: MatchItem;
   block: BlockSummary;
   seat: SeatItem;
+}
+
+export interface CheckoutResponse {
+  orderId: string;
+  totalIdr: number;
+  tickets: TicketData[];
+  ticket: TicketData;
+}
+
+export interface VerifyTicketResponse {
+  valid: boolean;
+  reason?: string;
+  alreadyCheckedIn: boolean;
+  checkedInAt: string | null;
+  ticket: TicketData | null;
+}
+
+export interface RecentCheckInItem {
+  ticketCode: string;
+  buyerName: string;
+  blockCode: string;
+  rowNo: number;
+  seatNo: number;
+  gate: string;
+  checkedInAt: string;
 }
 
 export function getSessionToken(): string {
@@ -87,14 +123,29 @@ export function formatRupiah(amount: number): string {
 
 export function formatKickoff(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }) + " WIB";
+  return (
+    d.toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }) + " WIB"
+  );
+}
+
+export function formatCountdown(remainingSec: number): string {
+  const clamped = Math.max(0, Math.floor(remainingSec));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export async function fetchHealth(): Promise<{ ok: boolean; engine: "postgres" | "memory"; venue: string }> {
+  const res = await fetch(`${API_BASE}/api/health`);
+  if (!res.ok) throw new Error("Server tidak merespons.");
+  return res.json();
 }
 
 export async function fetchMatches(): Promise<MatchItem[]> {
@@ -113,51 +164,92 @@ export async function fetchAvailability(matchId: string): Promise<{
   return res.json();
 }
 
-export async function fetchAllSeats(matchId: string): Promise<SeatItem[]> {
+export async function fetchAllSeats(matchId: string): Promise<{
+  seats: SeatItem[];
+  mySessionHash: string;
+}> {
   const res = await fetch(`${API_BASE}/api/matches/${matchId}/seats`, {
     headers: { "X-Session-Token": getSessionToken() },
   });
   if (!res.ok) throw new Error("Gagal memuat data kursi 3D.");
   const data = await res.json();
-  return data.seats || [];
+  return {
+    seats: data.seats || [],
+    mySessionHash: data.mySessionHash || "",
+  };
 }
 
-export async function holdSeatApi(matchId: string, seatId: string): Promise<{ id: string; expiresAt: string }> {
-  const res = await fetch(`${API_BASE}/api/matches/${matchId}/holds`, {
-    method: "POST",
+export async function syncMyHoldsApi(
+  matchId: string,
+  seatIds: string[],
+): Promise<{ holds: HoldItem[]; releasedSeatIds: string[]; holderHash: string }> {
+  const res = await fetch(`${API_BASE}/api/matches/${matchId}/my-holds`, {
+    method: "PUT",
     headers: {
       "Content-Type": "application/json",
       "X-Session-Token": getSessionToken(),
     },
-    body: JSON.stringify({ seatId }),
+    body: JSON.stringify({ seatIds }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Gagal mengunci kursi.");
-  return data.hold;
-}
-
-export async function releaseHoldApi(holdId: string): Promise<void> {
-  await fetch(`${API_BASE}/api/holds/${holdId}`, {
-    method: "DELETE",
-    headers: { "X-Session-Token": getSessionToken() },
-  }).catch(() => {});
+  if (!res.ok) throw new Error(data.error || "Gagal menyinkronkan kunci kursi.");
+  return data;
 }
 
 export async function checkoutApi(payload: {
   matchId: string;
-  seatId: string;
+  seatIds: string[];
   buyerName: string;
   buyerEmail: string;
-}): Promise<TicketData> {
+  idempotencyKey: string;
+}): Promise<CheckoutResponse> {
   const res = await fetch(`${API_BASE}/api/orders/checkout`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Session-Token": getSessionToken(),
+      "Idempotency-Key": payload.idempotencyKey,
     },
-    body: JSON.stringify({ ...payload, sessionToken: getSessionToken() }),
+    body: JSON.stringify({
+      matchId: payload.matchId,
+      seatIds: payload.seatIds,
+      buyerName: payload.buyerName,
+      buyerEmail: payload.buyerEmail,
+      sessionToken: getSessionToken(),
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Checkout gagal.");
-  return data.ticket;
+  return data;
+}
+
+export async function verifyTicketApi(ticketCode: string, sig?: string): Promise<VerifyTicketResponse> {
+  const q = sig ? `?sig=${encodeURIComponent(sig)}` : "";
+  const res = await fetch(`${API_BASE}/api/tickets/${encodeURIComponent(ticketCode.trim())}/verify${q}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Gagal memverifikasi tiket.");
+  return data;
+}
+
+export async function checkInTicketApi(ticketCode: string, sig?: string): Promise<VerifyTicketResponse> {
+  const res = await fetch(`${API_BASE}/api/tickets/${encodeURIComponent(ticketCode.trim())}/check-in`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sig }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err: any = new Error(data.error || "Gagal mencatat check-in.");
+    err.status = res.status;
+    err.ticket = data.ticket;
+    throw err;
+  }
+  return data;
+}
+
+export async function fetchRecentCheckInsApi(): Promise<RecentCheckInItem[]> {
+  const res = await fetch(`${API_BASE}/api/check-ins/recent`);
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  return data.checkIns || [];
 }
