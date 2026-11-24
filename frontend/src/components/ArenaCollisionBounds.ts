@@ -3,8 +3,10 @@ import * as THREE from "three";
 export type ArenaZoneId =
   | "MAIN_ARENA"
   | "PLAYER_TUNNEL"
-  | "LOCKER_MEETING"
-  | "SHOWER_SAUNA";
+  | "HOME_LOCKER"
+  | "HOME_SPA"
+  | "AWAY_LOCKER"
+  | "AWAY_SPA";
 
 export interface ZoneCameraPreset {
   id: ArenaZoneId;
@@ -25,63 +27,237 @@ export interface CameraTelemetry {
   zone: ArenaZoneId;
 }
 
-// Konstanta batas fisik solid sinkron 1:1 dengan IndoorArenaMesh.tsx, ArenaCorridorsMesh.tsx & ArenaBackOfHouseMesh.tsx
-const MAIN_WALL_MAX_X = 22.15;
-const MAIN_WALL_MAX_Z = 32.55;
+export interface WalkableRect {
+  id: string;
+  zone: ArenaZoneId;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+// Konstanta batas fisik solid sinkron 1:1 dengan IndoorArenaMesh.tsx, ArenaCorridorsMesh.tsx & ArenaBackOfHouseMesh.tsx v6
+const MAIN_WALL_MAX_X = 23.3;
+const MAIN_WALL_MAX_Z = 33.7;
 const PIT_FACE_X = 14.8;
 const PIT_FACE_Z = 25.2;
+const FRONT_TREAD = 1.45;
+const ROW_DEPTH = 1.05;
+const ROW_RISE = 0.5;
 const BASE_STEP_H = 1.7;
-const ROW_DEPTH = 0.94;
-const ROW_RISE = 0.48;
-const TOP_CONCOURSE_H = 4.1;
+const TOP_CONCOURSE_H = 4.2;
 const CAMERA_CLEARANCE = 0.62;
+
+/**
+ * 11-Rect Walkable Portal Collision Graph (Level y = 0.0m):
+ * Seluruh ruangan & bukaan pintu saling tumpang tindih 0.4m sehingga kamera bisa berjalan
+ * menembus setiap pintu terbuka (Lapangan <-> Lorong <-> Mix Zone <-> Home/Away Locker <-> Spa/Sauna)
+ * namun mustahil tembus 1mm pun ke tembok beton solid!
+ */
+export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
+  { id: "R1_COURT_PIT", zone: "MAIN_ARENA", minX: -14.25, maxX: 14.25, minZ: -24.65, maxZ: 24.65 },
+  { id: "R2_TUNNEL", zone: "PLAYER_TUNNEL", minX: -1.95, maxX: 1.95, minZ: -44.85, maxZ: -24.2 },
+  { id: "R3_MIX_ZONE", zone: "PLAYER_TUNNEL", minX: -5.88, maxX: 5.88, minZ: -49.7, maxZ: -44.6 },
+  { id: "R4_HOME_DOOR", zone: "HOME_LOCKER", minX: -7.25, maxX: -5.55, minZ: -47.55, maxZ: -46.05 },
+  { id: "R5_HOME_LOCKER", zone: "HOME_LOCKER", minX: -22.6, maxX: -6.95, minZ: -51.65, maxZ: -44.75 },
+  { id: "R6_HOME_SPA_DOOR", zone: "HOME_SPA", minX: -20.15, maxX: -18.35, minZ: -53.0, maxZ: -51.35 },
+  { id: "R7_HOME_SPA", zone: "HOME_SPA", minX: -22.6, maxX: -11.35, minZ: -59.6, maxZ: -52.7 },
+  { id: "R8_AWAY_DOOR", zone: "AWAY_LOCKER", minX: 5.55, maxX: 7.25, minZ: -47.55, maxZ: -46.05 },
+  { id: "R9_AWAY_LOCKER", zone: "AWAY_LOCKER", minX: 6.95, maxX: 22.6, minZ: -51.65, maxZ: -44.75 },
+  { id: "R10_AWAY_SPA_DOOR", zone: "AWAY_SPA", minX: 18.35, maxX: 20.15, minZ: -53.0, maxZ: -51.35 },
+  { id: "R11_AWAY_SPA", zone: "AWAY_SPA", minX: 11.35, maxX: 22.6, minZ: -59.6, maxZ: -52.7 },
+];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
   MAIN_ARENA: {
     id: "MAIN_ARENA",
     label: "Arena Utama",
     shortLabel: "Arena Utama",
-    position: [3.8, 12.2, 29.8],
-    target: [0, 1.6, -4.2],
-    fov: 56,
+    position: [0.0, 44.0, 56.0],
+    target: [0.0, 0.0, -14.0],
+    fov: 44,
     minDistance: 2.2,
-    maxDistance: 40,
+    maxDistance: 125,
   },
   PLAYER_TUNNEL: {
     id: "PLAYER_TUNNEL",
-    label: "Lorong Pemain",
-    shortLabel: "Lorong Pemain",
-    position: [0.0, 1.68, -41.4],
-    target: [0.0, 1.56, -32.2],
-    fov: 62,
-    minDistance: 1.2,
+    label: "Lorong & Mix Zone",
+    shortLabel: "Lorong & Mix Zone",
+    position: [0.0, 1.66, -49.45],
+    target: [0.0, 1.56, -41.5],
+    fov: 68,
+    minDistance: 1.0,
     maxDistance: 16.0,
   },
-  LOCKER_MEETING: {
-    id: "LOCKER_MEETING",
-    label: "Ruang Ganti & Meeting",
-    shortLabel: "Locker & Meeting",
-    position: [-31.4, 1.62, -5.2],
-    target: [-31.2, 1.44, -12.6],
+  HOME_LOCKER: {
+    id: "HOME_LOCKER",
+    label: "Suite Home (BTS) · Locker & Taktik",
+    shortLabel: "Home Locker",
+    position: [-18.1, 1.56, -45.3],
+    target: [-17.8, 1.48, -53.2],
     fov: 66,
-    minDistance: 1.2,
-    maxDistance: 12.0,
+    minDistance: 1.0,
+    maxDistance: 14.0,
   },
-  SHOWER_SAUNA: {
-    id: "SHOWER_SAUNA",
-    label: "Kamar Mandi & Sauna",
-    shortLabel: "Shower & Sauna",
-    position: [-31.4, 1.66, -16.8],
-    target: [-31.3, 1.38, -23.2],
+  HOME_SPA: {
+    id: "HOME_SPA",
+    label: "Suite Home (BTS) · Shower & Sauna",
+    shortLabel: "Home Sauna",
+    position: [-19.4, 1.62, -53.1],
+    target: [-17.2, 1.42, -58.6],
     fov: 68,
-    minDistance: 1.1,
-    maxDistance: 10.5,
+    minDistance: 1.0,
+    maxDistance: 11.0,
+  },
+  AWAY_LOCKER: {
+    id: "AWAY_LOCKER",
+    label: "Suite Away (BSP) · Locker & Taktik",
+    shortLabel: "Away Locker",
+    position: [18.1, 1.56, -45.3],
+    target: [17.8, 1.48, -53.2],
+    fov: 66,
+    minDistance: 1.0,
+    maxDistance: 14.0,
+  },
+  AWAY_SPA: {
+    id: "AWAY_SPA",
+    label: "Suite Away (BSP) · Shower & Sauna",
+    shortLabel: "Away Sauna",
+    position: [19.4, 1.62, -53.1],
+    target: [17.2, 1.42, -58.6],
+    fov: 68,
+    minDistance: 1.0,
+    maxDistance: 11.0,
   },
 };
 
+// Graf konektivitas nyata untuk Smooth Waypoint Corridor Glide antar-ruangan
+const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
+  MAIN_ARENA: ["PLAYER_TUNNEL"],
+  PLAYER_TUNNEL: ["MAIN_ARENA", "HOME_LOCKER", "AWAY_LOCKER"],
+  HOME_LOCKER: ["PLAYER_TUNNEL", "HOME_SPA"],
+  HOME_SPA: ["HOME_LOCKER"],
+  AWAY_LOCKER: ["PLAYER_TUNNEL", "AWAY_SPA"],
+  AWAY_SPA: ["AWAY_LOCKER"],
+};
+
+// Titik tengah portal pintu nyata saat meluncur antar zona
+const DOOR_WAYPOINTS: Record<string, [number, number, number]> = {
+  "PLAYER_TUNNEL->HOME_LOCKER": [-6.4, 1.6, -46.8],
+  "HOME_LOCKER->PLAYER_TUNNEL": [-6.4, 1.6, -46.8],
+  "PLAYER_TUNNEL->AWAY_LOCKER": [6.4, 1.6, -46.8],
+  "AWAY_LOCKER->PLAYER_TUNNEL": [6.4, 1.6, -46.8],
+  "HOME_LOCKER->HOME_SPA": [-19.25, 1.6, -52.2],
+  "HOME_SPA->HOME_LOCKER": [-19.25, 1.6, -52.2],
+  "AWAY_LOCKER->AWAY_SPA": [19.25, 1.6, -52.2],
+  "AWAY_SPA->AWAY_LOCKER": [19.25, 1.6, -52.2],
+  "PLAYER_TUNNEL->MAIN_ARENA": [0.0, 2.2, -26.0],
+  "MAIN_ARENA->PLAYER_TUNNEL": [0.0, 2.2, -26.0],
+};
+
 /**
- * Menghitung tinggi permukaan beton solid tribun & lantai arena pada koordinat (x, z).
- * Digunakan untuk mencegah kamera menembus lantai maupun masuk ke dalam/bawah beton tribun.
+ * Menghasilkan daftar waypoint fisik melintasi pintu & lorong nyata antara 2 zona interior (BFS).
+ */
+export function buildCorridorGlideWaypoints(
+  fromPos: THREE.Vector3,
+  fromZone: ArenaZoneId,
+  toZone: ArenaZoneId,
+): THREE.Vector3[] {
+  const dest = new THREE.Vector3(...ZONE_CAMERA_PRESETS[toZone].position);
+  if (fromZone === toZone) return [fromPos.clone(), dest];
+
+  // Jika salah satu sisi adalah Overview aerial (y > 10m), lakukan transisi arsitektural mulus langsung
+  if (fromZone === "MAIN_ARENA" && fromPos.y > 10) {
+    return [fromPos.clone(), new THREE.Vector3(0, 12, -28), new THREE.Vector3(0, 2.2, -36), dest];
+  }
+  if (toZone === "MAIN_ARENA") {
+    return [fromPos.clone(), new THREE.Vector3(0, 14, -22), dest];
+  }
+
+  // BFS jalur pintu nyata terpendek antar ruangan BOH & Mix Zone
+  const queue: ArenaZoneId[][] = [[fromZone]];
+  const visited = new Set<ArenaZoneId>([fromZone]);
+  let path: ArenaZoneId[] = [fromZone, toZone];
+
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    const last = curr[curr.length - 1];
+    if (last === toZone) {
+      path = curr;
+      break;
+    }
+    for (const nxt of ZONE_GRAPH[last] || []) {
+      if (!visited.has(nxt)) {
+        visited.add(nxt);
+        queue.push([...curr, nxt]);
+      }
+    }
+  }
+
+  const pts: THREE.Vector3[] = [fromPos.clone()];
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i];
+    const b = path[i + 1];
+    const key = `${a}->${b}`;
+    const wp = DOOR_WAYPOINTS[key];
+    if (wp) pts.push(new THREE.Vector3(...wp));
+    if (i < path.length - 2) {
+      pts.push(new THREE.Vector3(...ZONE_CAMERA_PRESETS[b].position));
+    }
+  }
+  pts.push(dest);
+  return pts;
+}
+
+/**
+ * Mendeteksi zona ruangan secara fisik dari koordinat (x, z) saat user berjalan bebas (WASD).
+ */
+export function detectWalkableZone(x: number, z: number, fallback: ArenaZoneId): ArenaZoneId {
+  for (const r of WALKABLE_GROUND_RECTS) {
+    if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) {
+      return r.zone;
+    }
+  }
+  return fallback;
+}
+
+/**
+ * Menahan titik (x, z) pada gabungan 11 kotak lantai walkable (O(11) smooth wall sliding!).
+ * Mengizinkan gerak bebas melewati semua bukaan pintu terbuka, tetapi menolak tembus tembok 100%.
+ */
+export function clampToWalkablePortalGraph(pos: THREE.Vector3): boolean {
+  for (const r of WALKABLE_GROUND_RECTS) {
+    if (pos.x >= r.minX && pos.x <= r.maxX && pos.z >= r.minZ && pos.z <= r.maxZ) {
+      return false; // Sudah di dalam ruang walkable atau bukaan pintu -> BEBAS!
+    }
+  }
+
+  // Di luar seluruh ruang walkable -> proyeksikan ke tepi terdekat dari kotak terdekat (smooth slide)
+  let bestDistSq = Infinity;
+  let bestX = pos.x;
+  let bestZ = pos.z;
+
+  for (const r of WALKABLE_GROUND_RECTS) {
+    const cx = THREE.MathUtils.clamp(pos.x, r.minX, r.maxX);
+    const cz = THREE.MathUtils.clamp(pos.z, r.minZ, r.maxZ);
+    const dx = pos.x - cx;
+    const dz = pos.z - cz;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestX = cx;
+      bestZ = cz;
+    }
+  }
+
+  pos.x = bestX;
+  pos.z = bestZ;
+  return true;
+}
+
+/**
+ * Menghitung tinggi permukaan beton solid tribun & lantai arena v6 pada koordinat (x, z).
+ * Sinkron 1:1 dengan FRONT_TREAD=1.45, ROW_DEPTH=1.05, ROW_RISE=0.50, TOP_CONCOURSE_H=4.20.
  */
 export function getMainArenaSolidFloorY(x: number, z: number): number {
   const ax = Math.abs(x);
@@ -94,37 +270,41 @@ export function getMainArenaSolidFloorY(x: number, z: number): number {
 
   let floorY = 0.0;
 
-  // Beton Tribun Timur & Barat (pit face di |x| = 14.80m, 6 baris x 0.94m, top concourse +4.10m)
+  // Beton Tribun Timur & Barat
   if (ax >= PIT_FACE_X - 0.32) {
     const dEW = Math.max(0, ax - PIT_FACE_X);
-    if (dEW >= 6 * ROW_DEPTH) {
+    if (dEW < FRONT_TREAD) {
+      floorY = Math.max(floorY, BASE_STEP_H);
+    } else if (dEW >= FRONT_TREAD + 5 * ROW_DEPTH) {
       floorY = Math.max(floorY, TOP_CONCOURSE_H);
     } else {
-      const stepIdx = Math.min(5, Math.floor(dEW / ROW_DEPTH));
+      const stepIdx = Math.min(5, 1 + Math.floor((dEW - FRONT_TREAD) / ROW_DEPTH));
       floorY = Math.max(floorY, BASE_STEP_H + stepIdx * ROW_RISE);
     }
   }
 
-  // Beton Tribun Utara & Selatan (pit face di |z| = 25.20m)
+  // Beton Tribun Utara & Selatan
   if (az >= PIT_FACE_Z - 0.32) {
     const dNS = Math.max(0, az - PIT_FACE_Z);
-    if (dNS >= 6 * ROW_DEPTH) {
+    if (dNS < FRONT_TREAD) {
+      floorY = Math.max(floorY, BASE_STEP_H);
+    } else if (dNS >= FRONT_TREAD + 5 * ROW_DEPTH) {
       floorY = Math.max(floorY, TOP_CONCOURSE_H);
     } else {
-      const stepIdx = Math.min(5, Math.floor(dNS / ROW_DEPTH));
+      const stepIdx = Math.min(5, 1 + Math.floor((dNS - FRONT_TREAD) / ROW_DEPTH));
       floorY = Math.max(floorY, BASE_STEP_H + stepIdx * ROW_RISE);
     }
   }
 
-  // Blok Teras & Balkon Sudut (Corner Vomitory +1.70m bawah & +4.10m balkon atas)
-  if (ax >= PIT_FACE_X - 0.3 && az >= 20.55) {
+  // Blok Teras & Ring Concourse Sudut (+4.20m)
+  if (ax >= PIT_FACE_X - 0.3 && az >= 20.8) {
     floorY = Math.max(floorY, BASE_STEP_H);
-    if (ax >= 15.1 && az >= 25.5) {
+    if (ax >= 15.6 && az >= 25.6) {
       floorY = Math.max(floorY, TOP_CONCOURSE_H);
     }
   }
 
-  // Kanopi Dugout Sisi Barat (x: -14.7..-12.8, z: ±5.4..±11.6)
+  // Kanopi Dugout Sisi Barat
   if (x <= -12.6 && x >= -14.8 && ((z >= -11.6 && z <= -5.4) || (z >= 5.4 && z <= 11.6))) {
     floorY = Math.max(floorY, 2.32);
   }
@@ -132,75 +312,55 @@ export function getMainArenaSolidFloorY(x: number, z: number): number {
   return floorY;
 }
 
-/**
- * Mengembalikan plafon lengkung solid Main Arena pada koordinat x.
- */
 function getMainArenaCeilingY(x: number): number {
-  const t = Math.min(1, Math.abs(x) / 23.0);
-  return 13.85 + 3.45 * (1 - t * t);
+  const t = Math.min(1, Math.abs(x) / 24.2);
+  return 14.1 + 3.6 * (1 - t * t);
 }
 
 /**
  * Menahan posisi kamera & titik target secara fisik di dalam dinding solid,
- * plafon, dan kontur beton tribun (Always-On Solid Collision).
+ * plafon, kontur beton tribun, dan 11-Rect Walkable Portal Graph.
  */
 export function clampCameraToSolidArena(
   pos: THREE.Vector3,
   target: THREE.Vector3 | null,
   activeZone: ArenaZoneId,
   isPovMode: boolean,
+  isCutawayOverview = false,
 ): void {
-  if (activeZone === "PLAYER_TUNNEL") {
-    // Jika user menelusuri lorong keluar melewati pintu kaca ke arena utama (z > -24.8), izinkan masuk area belakang gawang
-    if (pos.z > -25.0) {
-      pos.x = THREE.MathUtils.clamp(pos.x, -13.8, 13.8);
-      pos.z = THREE.MathUtils.clamp(pos.z, -25.0, -14.0);
-      pos.y = THREE.MathUtils.clamp(pos.y, 0.72, 6.0);
-    } else {
-      pos.x = THREE.MathUtils.clamp(pos.x, -1.92, 1.92);
-      pos.z = THREE.MathUtils.clamp(pos.z, -43.4, -24.8);
-      pos.y = THREE.MathUtils.clamp(pos.y, 0.72, 3.05);
-    }
+  // 1. Mode Maquette Cutaway Overview (kamera aerial bebas mengelilingi seluruh kompleks 48.4m x 95m!)
+  if (activeZone === "MAIN_ARENA" && isCutawayOverview) {
+    pos.x = THREE.MathUtils.clamp(pos.x, -85, 85);
+    pos.z = THREE.MathUtils.clamp(pos.z, -95, 95);
+    pos.y = THREE.MathUtils.clamp(pos.y, 4.5, 92);
     if (target) {
-      target.x = THREE.MathUtils.clamp(target.x, -6.5, 6.5);
-      target.z = THREE.MathUtils.clamp(target.z, -42.5, 5.0);
-      target.y = THREE.MathUtils.clamp(target.y, 0.5, 4.5);
+      target.x = THREE.MathUtils.clamp(target.x, -26, 26);
+      target.z = THREE.MathUtils.clamp(target.z, -62, 36);
+      target.y = THREE.MathUtils.clamp(target.y, 0.0, 12.0);
     }
     return;
   }
 
-  if (activeZone === "LOCKER_MEETING") {
-    pos.x = THREE.MathUtils.clamp(pos.x, -35.85, -25.15);
-    pos.z = THREE.MathUtils.clamp(pos.z, -14.85, -3.15);
-    pos.y = THREE.MathUtils.clamp(pos.y, 0.75, 3.02);
+  // 2. Zona Interior BOH / Mix Zone / Lorong Pemain -> 11-Rect Walkable Portal Collision Graph!
+  if (activeZone !== "MAIN_ARENA") {
+    clampToWalkablePortalGraph(pos);
+    // Jika user berjalan keluar melewati pintu kaca ke lapangan utama, izinkan ketinggian lebih leluasa
+    const onCourt = pos.z > -24.8;
+    pos.y = THREE.MathUtils.clamp(pos.y, 0.75, onCourt ? 6.5 : 3.08);
     if (target) {
-      target.x = THREE.MathUtils.clamp(target.x, -35.5, -25.4);
-      target.z = THREE.MathUtils.clamp(target.z, -14.6, -3.4);
-      target.y = THREE.MathUtils.clamp(target.y, 0.5, 2.8);
+      target.x = THREE.MathUtils.clamp(target.x, -23.6, 23.6);
+      target.z = THREE.MathUtils.clamp(target.z, -60.0, 12.0);
+      target.y = THREE.MathUtils.clamp(target.y, 0.4, 4.5);
     }
     return;
   }
 
-  if (activeZone === "SHOWER_SAUNA") {
-    pos.x = THREE.MathUtils.clamp(pos.x, -35.85, -25.15);
-    pos.z = THREE.MathUtils.clamp(pos.z, -25.35, -16.65);
-    pos.y = THREE.MathUtils.clamp(pos.y, 0.75, 3.02);
-    if (target) {
-      target.x = THREE.MathUtils.clamp(target.x, -35.5, -25.4);
-      target.z = THREE.MathUtils.clamp(target.z, -25.1, -16.9);
-      target.y = THREE.MathUtils.clamp(target.y, 0.5, 2.8);
-    }
-    return;
-  }
-
-  // ==================== MAIN ARENA SOLID PHYSICS ====================
-  // 1. Dinding Luar Beton GOR & Plafon Lengkung Solid (Anti-Clip Keluar Dinding!)
+  // 3. MAIN ARENA ENCLOSED (STAND / BLOCK / POV): Solid Wall + Concrete Tier Heightfield!
   pos.x = THREE.MathUtils.clamp(pos.x, -MAIN_WALL_MAX_X, MAIN_WALL_MAX_X);
   pos.z = THREE.MathUtils.clamp(pos.z, -MAIN_WALL_MAX_Z, MAIN_WALL_MAX_Z);
   pos.y = Math.min(pos.y, getMainArenaCeilingY(pos.x));
 
   if (!isPovMode) {
-    // 2. Proteksi Horizontal Dinding Pit +1.70m saat kamera berada di level lapangan (y < 1.85m)
     const inNorthPortal = Math.abs(pos.x) < 2.15 && pos.z < -24.5;
     if (pos.y < BASE_STEP_H + 0.12 && !inNorthPortal) {
       if (Math.abs(pos.x) > PIT_FACE_X - 0.55) {
@@ -211,17 +371,15 @@ export function clampCameraToSolidArena(
       }
     }
 
-    // 3. Kolisi Heightfield Beton Tribun Solid (Kamera meluncur mulus di atas undakan, mustahil tembus ke bawah beton!)
     const solidY = getMainArenaSolidFloorY(pos.x, pos.z);
     const minY = solidY + CAMERA_CLEARANCE;
     if (pos.y < minY) {
       pos.y = minY;
     }
 
-    // 4. Jaga titik pivot OrbitControls tetap di dalam gedung agar orbit selalu responsif
     if (target) {
-      target.x = THREE.MathUtils.clamp(target.x, -21.2, 21.2);
-      target.z = THREE.MathUtils.clamp(target.z, -31.8, 31.8);
+      target.x = THREE.MathUtils.clamp(target.x, -22.2, 22.2);
+      target.z = THREE.MathUtils.clamp(target.z, -32.8, 32.8);
       target.y = THREE.MathUtils.clamp(target.y, 0.25, 10.5);
     }
   }
