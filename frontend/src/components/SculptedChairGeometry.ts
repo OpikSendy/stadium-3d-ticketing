@@ -197,7 +197,8 @@ export function createSculptedCushionGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Rangka kaki pipa baja melengkung A-Frame + tapak baut tangga beton (y = -0.43) + palang bawah.
+ * Rangka kaki pipa baja melengkung A-Frame + tapak baut tangga beton (y = -0.43)
+ * + stanchion penopang armrest solid + braket punggung sandaran (0% komponen melayang!).
  */
 export function createCurvedMetalFrameGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -211,10 +212,10 @@ export function createCurvedMetalFrameGeometry(): THREE.BufferGeometry {
       new THREE.Vector3(x, -0.422, -0.2),
       new THREE.Vector3(x, -0.22, -0.165),
       new THREE.Vector3(x, -0.01, -0.112),
-      new THREE.Vector3(x, 0.14, -0.15),
-      new THREE.Vector3(x * 0.95, 0.265, -0.19),
+      new THREE.Vector3(x, 0.145, -0.155),
+      new THREE.Vector3(x * 0.92, 0.29, -0.202),
     ]);
-    parts.push(new THREE.TubeGeometry(rearCurve, 9, 0.015, 5, false));
+    parts.push(new THREE.TubeGeometry(rearCurve, 10, 0.016, 6, false));
 
     // Kaki pipa depan melengkung A-frame masuk ke poros engsel
     const frontCurve = new THREE.CatmullRomCurve3([
@@ -223,23 +224,54 @@ export function createCurvedMetalFrameGeometry(): THREE.BufferGeometry {
       new THREE.Vector3(x, -0.07, 0.015),
       new THREE.Vector3(x, -0.01, -0.11),
     ]);
-    parts.push(new THREE.TubeGeometry(frontCurve, 7, 0.015, 5, false));
+    parts.push(new THREE.TubeGeometry(frontCurve, 8, 0.016, 6, false));
 
-    // Tapak baut lantai menempel presisi di beton y = -0.424
-    const footRear = new THREE.CylinderGeometry(0.034, 0.038, 0.014, 6);
-    footRear.translate(x, -0.423, -0.2);
-    parts.push(footRear);
+    // Stanchion Penopang Belakang Armrest: menyambung langsung dari drum engsel ke bagian belakang armrest
+    const armRearPost = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sign * 0.258, 0.015, -0.112),
+      new THREE.Vector3(sign * 0.264, 0.1, -0.114),
+      new THREE.Vector3(sign * 0.268, 0.175, -0.105),
+    ]);
+    parts.push(new THREE.TubeGeometry(armRearPost, 6, 0.0135, 6, false));
 
-    const footFront = new THREE.CylinderGeometry(0.034, 0.038, 0.014, 6);
-    footFront.translate(x, -0.423, 0.165);
-    parts.push(footFront);
+    // Stanchion Penopang Depan Armrest: menyambung miring dari lengkungan kaki depan naik ke bawah armrest depan
+    const armFrontPost = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sign * 0.258, -0.04, -0.02),
+      new THREE.Vector3(sign * 0.265, 0.08, 0.065),
+      new THREE.Vector3(sign * 0.268, 0.205, 0.14),
+    ]);
+    parts.push(new THREE.TubeGeometry(armFrontPost, 6, 0.0125, 6, false));
+
+    // Pelat baut lantai arsitektural menempel presisi di beton y = -0.423 (persegi kokoh + baut)
+    const footPlate = new THREE.BoxGeometry(0.074, 0.016, 0.415);
+    footPlate.translate(x, -0.422, -0.018);
+    parts.push(footPlate);
+
+    const boltRear = new THREE.CylinderGeometry(0.012, 0.012, 0.022, 6);
+    boltRear.translate(x, -0.415, -0.195);
+    parts.push(boltRear);
+
+    const boltFront = new THREE.CylinderGeometry(0.012, 0.012, 0.022, 6);
+    boltFront.translate(x, -0.415, 0.16);
+    parts.push(boltFront);
   }
 
-  // Palang penguat bawah
-  const crossBar = new THREE.CylinderGeometry(0.013, 0.013, sideX * 2, 6);
+  // Palang penguat bawah poros engsel
+  const crossBar = new THREE.CylinderGeometry(0.014, 0.014, sideX * 2, 6);
   crossBar.rotateZ(Math.PI / 2);
   crossBar.translate(0, -0.055, -0.12);
   parts.push(crossBar);
+
+  // Braket tulang punggung belakang (Rear Steel Backrest Spine Bracket) mengikat backrest secara fisik ke kaki belakang
+  const backCross = new THREE.CylinderGeometry(0.012, 0.012, sideX * 1.84, 6);
+  backCross.rotateZ(Math.PI / 2);
+  backCross.translate(0, 0.285, -0.205);
+  parts.push(backCross);
+
+  const spineCenter = new THREE.BoxGeometry(0.056, 0.22, 0.018);
+  spineCenter.rotateX(-0.17);
+  spineCenter.translate(0, 0.24, -0.205);
+  parts.push(spineCenter);
 
   return mergeNonIndexedGeometries(parts);
 }
