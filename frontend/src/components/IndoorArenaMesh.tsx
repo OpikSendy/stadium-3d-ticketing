@@ -536,11 +536,11 @@ export function IndoorArenaMesh({
         const centerEW = innerEW + treadDepth / 2;
         const centerNS = innerNS + treadDepth / 2;
         const stepH = BASE_STEP_H + r * ROW_RISE;
-        // V10-1: Baris 3..6 (r >= 2) pada Timur, Barat & Selatan dibuat plat raker struktural berongga (0.40m tebal)
-        // sehingga membuka Promenade Mall 5.60m + ceruk F&B / Toilet & Mushola tanpa membuang ruang bawah tribun!
+        // V10-1: Baris 3..6 (r >= 2) pada Timur, Barat & Selatan dibuat plat raker struktural berongga (0.56m tebal -> overlap riser 6cm rapat!)
+        // sehingga membuka Promenade Mall 5.60m + ceruk F&B / Toilet & Mushola dengan 0.00m celah antar baris kursi!
         const isHollowRaker = r >= 2;
-        const ewSlabH = isHollowRaker ? 0.4 : stepH;
-        const ewSlabY = isHollowRaker ? stepH - 0.2 : stepH / 2;
+        const ewSlabH = isHollowRaker ? 0.56 : stepH;
+        const ewSlabY = isHollowRaker ? stepH - 0.28 : stepH / 2;
         const stepY = stepH / 2;
 
         return (

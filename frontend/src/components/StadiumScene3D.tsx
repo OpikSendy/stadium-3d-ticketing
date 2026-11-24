@@ -657,7 +657,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.03 : 1.0,
         }}
-        camera={{ position: [0.0, 50.0, 72.0], fov: 45, near: 0.04, far: 340 }}
+        camera={{ position: [0.0, 56.0, 84.0], fov: 45, near: 0.04, far: 360 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} isCutawayOverview={isCutawayOverview} />
         <IndoorArenaMesh

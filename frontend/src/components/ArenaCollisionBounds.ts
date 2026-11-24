@@ -92,7 +92,7 @@ export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   { id: "R20_SECURITY_DOOR", zone: "SECURITY_CENTER", minX: -0.7, maxX: 0.7, minZ: -52.2, maxZ: -50.85 },
   { id: "R21_SECURITY_ROOM", zone: "SECURITY_CENTER", minX: -5.65, maxX: 5.65, minZ: -59.5, maxZ: -52.0 },
   // V10 NEW: NATURAL FORECOURT -> 44m GRAND MALL ATRIUM -> 22m MAIN GATE -> 5.6m UNOBSTRUCTED U-PROMENADE -> 4 GATE FOYERS!
-  { id: "R22_EXTERIOR_FORECOURT", zone: "MAIN_LOBBY", minX: -22.5, maxX: 22.5, minZ: 43.2, maxZ: 49.5 },
+  { id: "R22_EXTERIOR_FORECOURT", zone: "MAIN_LOBBY", minX: -24.0, maxX: 24.0, minZ: 43.2, maxZ: 54.0 },
   { id: "R23_PORTAL_WEST", zone: "MAIN_LOBBY", minX: -15.6, maxX: -12.8, minZ: 42.3, maxZ: 43.6 },
   { id: "R24_PORTAL_CENTER", zone: "MAIN_LOBBY", minX: -4.1, maxX: 4.1, minZ: 42.3, maxZ: 43.6 },
   { id: "R25_PORTAL_EAST", zone: "MAIN_LOBBY", minX: 12.8, maxX: 15.6, minZ: 42.3, maxZ: 43.6 },
@@ -116,11 +116,11 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     id: "MAIN_ARENA",
     label: "Arena Utama",
     shortLabel: "Arena Utama",
-    position: [0.0, 50.0, 72.0],
-    target: [0.0, 0.0, -12.0],
+    position: [0.0, 56.0, 84.0],
+    target: [0.0, 0.0, -4.0],
     fov: 45,
     minDistance: 2.2,
-    maxDistance: 145,
+    maxDistance: 155,
   },
   MAIN_LOBBY: {
     id: "MAIN_LOBBY",
@@ -548,7 +548,7 @@ export function clampCameraToSolidArena(
     pos.y = THREE.MathUtils.clamp(pos.y, 0.85, onCourt ? 6.5 : inLobby ? 4.35 : 3.35);
     if (target) {
       target.x = THREE.MathUtils.clamp(target.x, -23.8, 23.8);
-      target.z = THREE.MathUtils.clamp(target.z, -60.0, 50.0);
+      target.z = THREE.MathUtils.clamp(target.z, -60.0, 54.0);
       target.y = THREE.MathUtils.clamp(target.y, 0.4, 4.8);
     }
     return;

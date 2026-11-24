@@ -599,7 +599,7 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                   {/* Handrail miring Flight Bawah */}
                   <mesh
                     position={[xh, 1.98, g.zSign * 1.17]}
-                    rotation={[g.zSign * 0.87, 0, 0]}
+                    rotation={[-g.zSign * 0.87, 0, 0]}
                   >
                     <cylinderGeometry args={[0.024, 0.024, 2.76, 10]} />
                     <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.16} />
@@ -612,7 +612,7 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                   {/* Handrail miring Flight Atas */}
                   <mesh
                     position={[xh, 4.08, -g.zSign * 1.17]}
-                    rotation={[g.zSign * 0.87, 0, 0]}
+                    rotation={[-g.zSign * 0.87, 0, 0]}
                   >
                     <cylinderGeometry args={[0.024, 0.024, 2.76, 10]} />
                     <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.16} />

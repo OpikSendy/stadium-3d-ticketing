@@ -415,51 +415,49 @@ export function ArenaLobbyAndUnderStandMesh({
         )}
 
         {/* ==================== SAYAP BARAT ATRIUM: PUSAT INFORMASI & TIKET + SELF-KIOSKS ==================== */}
-        <group position={[-16.4, 0, 38.4]}>
-          {/* Backdrop Kayu Slat Akustik di Dinding Barat Daya */}
-          <mesh position={[0, 2.2, -3.55]}>
+        <group position={[-13.6, 0, 38.8]} rotation={[0, 0.24, 0]}>
+          {/* Backdrop Kayu Slat Akustik */}
+          <mesh position={[-1.4, 2.2, -3.65]}>
             <boxGeometry args={[7.4, 4.4, 0.16]} />
             <meshStandardMaterial map={oakTex || undefined} color="#8c5f39" roughness={0.55} />
           </mesh>
           {matchBoardTex && (
-            <mesh position={[0, 2.75, -3.44]}>
-              <planeGeometry args={[5.2, 1.05]} />
+            <mesh position={[-1.2, 2.75, -3.54]}>
+              <planeGeometry args={[5.0, 1.02]} />
               <meshBasicMaterial map={matchBoardTex} />
             </mesh>
           )}
           {/* Meja Konter Panjang PUSAT INFORMASI & TIKET */}
-          <mesh position={[0, 0.54, -1.2]} castShadow receiveShadow>
-            <boxGeometry args={[5.8, 1.08, 0.92]} />
+          <mesh position={[0, 0.54, -0.8]} castShadow receiveShadow>
+            <boxGeometry args={[5.6, 1.08, 0.92]} />
             <meshStandardMaterial color="#334155" roughness={0.44} metalness={0.18} />
           </mesh>
-          <mesh position={[0, 1.11, -1.16]}>
-            <boxGeometry args={[6.0, 0.08, 1.06]} />
+          <mesh position={[0, 1.11, -0.76]}>
+            <boxGeometry args={[5.8, 0.08, 1.06]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.22} />
           </mesh>
-          <mesh position={[0, 0.05, -0.72]}>
-            <boxGeometry args={[5.6, 0.04, 0.04]} />
+          <mesh position={[0, 0.05, -0.32]}>
+            <boxGeometry args={[5.4, 0.04, 0.04]} />
             <meshBasicMaterial color="#fde68a" />
           </mesh>
           {infoDeskTex && (
-            <mesh position={[0, 0.62, -0.72]}>
+            <mesh position={[0, 0.62, -0.32]}>
               <planeGeometry args={[4.4, 0.58]} />
               <meshBasicMaterial map={infoDeskTex} />
             </mesh>
           )}
-          {[-1.6, 0, 1.6].map((mx, mi) => (
-            <mesh key={`imon-${mi}`} position={[mx, 1.36, -1.3]}>
+          {[-1.5, 0, 1.5].map((mx, mi) => (
+            <mesh key={`imon-${mi}`} position={[mx, 1.36, -0.9]}>
               <boxGeometry args={[0.56, 0.34, 0.04]} />
               <meshStandardMaterial color="#0f172a" roughness={0.36} />
             </mesh>
           ))}
-          {/* 2 Bangku Tunggu Kayu Oak + Tanaman Indoor Ficus */}
-          {[-1.8, 1.8].map((bx, bi) => (
-            <mesh key={`wbnc-${bi}`} position={[bx, 0.26, 2.1]} castShadow receiveShadow>
-              <boxGeometry args={[2.1, 0.52, 0.62]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#b48352" roughness={0.5} />
-            </mesh>
-          ))}
-          <group position={[-4.2, 0, 1.8]}>
+          {/* Bangku Tunggu Kayu Oak + Tanaman Indoor Ficus */}
+          <mesh position={[-0.8, 0.26, 2.0]} castShadow receiveShadow>
+            <boxGeometry args={[2.2, 0.52, 0.62]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#b48352" roughness={0.5} />
+          </mesh>
+          <group position={[2.8, 0, 1.4]}>
             <mesh position={[0, 0.38, 0]}>
               <cylinderGeometry args={[0.42, 0.36, 0.76, 14]} />
               <meshStandardMaterial color="#cbd5e1" roughness={0.68} />
@@ -476,34 +474,40 @@ export function ArenaLobbyAndUnderStandMesh({
         </group>
 
         {/* ==================== SAYAP TIMUR ATRIUM: GARUDA STORE & KOPI ARENA ==================== */}
-        <group position={[16.4, 0, 38.4]}>
+        <group position={[13.6, 0, 38.8]} rotation={[0, -0.24, 0]}>
           {/* Storefront Berbingkai Kayu Oak & Etalase Kaca */}
-          <mesh position={[0, 2.2, -3.55]}>
+          <mesh position={[1.4, 2.2, -3.65]}>
             <boxGeometry args={[7.6, 4.4, 0.18]} />
             <meshStandardMaterial map={oakTex || undefined} color="#7c5230" roughness={0.54} />
           </mesh>
           {storeCafeTex && (
-            <mesh position={[0, 3.45, -3.43]}>
-              <planeGeometry args={[6.2, 0.72]} />
+            <mesh position={[0.6, 3.35, -3.52]}>
+              <planeGeometry args={[6.0, 0.72]} />
               <meshBasicMaterial map={storeCafeTex} />
             </mesh>
           )}
           {/* Bar Kopi Arena & Etalase Merchandise */}
-          <mesh position={[-0.6, 0.54, -1.55]} castShadow receiveShadow>
+          <mesh position={[0, 0.54, -0.85]} castShadow receiveShadow>
             <boxGeometry args={[5.4, 1.08, 0.88]} />
             <meshStandardMaterial map={oakTex || undefined} color="#a47449" roughness={0.48} />
           </mesh>
-          <mesh position={[-0.6, 1.11, -1.52]}>
+          <mesh position={[0, 1.11, -0.82]}>
             <boxGeometry args={[5.6, 0.08, 1.0]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.22} />
           </mesh>
+          {storeCafeTex && (
+            <mesh position={[0, 0.62, -0.39]}>
+              <planeGeometry args={[4.4, 0.56]} />
+              <meshBasicMaterial map={storeCafeTex} />
+            </mesh>
+          )}
           {/* Mesin Espresso & Display Jersey */}
-          <mesh position={[-1.8, 1.34, -1.62]}>
+          <mesh position={[-1.6, 1.34, -0.92]}>
             <boxGeometry args={[0.48, 0.38, 0.36]} />
             <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.2} />
           </mesh>
           {[-0.2, 0.8, 1.8].map((jx, ji) => (
-            <mesh key={`jrs-${ji}`} position={[jx, 1.95, -3.3]}>
+            <mesh key={`jrs-${ji}`} position={[jx + 0.8, 1.95, -3.4]}>
               <boxGeometry args={[0.62, 0.82, 0.08]} />
               <meshStandardMaterial
                 color={ji === 0 ? "#dc2626" : ji === 1 ? "#2563eb" : "#f59e0b"}
@@ -511,14 +515,12 @@ export function ArenaLobbyAndUnderStandMesh({
               />
             </mesh>
           ))}
-          {/* 2 Bangku Kayu Santai + Tanaman Indoor */}
-          {[-1.8, 1.8].map((bx, bi) => (
-            <mesh key={`ebnc-${bi}`} position={[bx, 0.26, 2.1]} castShadow receiveShadow>
-              <boxGeometry args={[2.1, 0.52, 0.62]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#b48352" roughness={0.5} />
-            </mesh>
-          ))}
-          <group position={[4.2, 0, 1.8]}>
+          {/* Bangku Kayu Santai + Tanaman Indoor */}
+          <mesh position={[0.8, 0.26, 2.0]} castShadow receiveShadow>
+            <boxGeometry args={[2.2, 0.52, 0.62]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#b48352" roughness={0.5} />
+          </mesh>
+          <group position={[-2.8, 0, 1.4]}>
             <mesh position={[0, 0.38, 0]}>
               <cylinderGeometry args={[0.42, 0.36, 0.76, 14]} />
               <meshStandardMaterial color="#cbd5e1" roughness={0.68} />
@@ -543,34 +545,15 @@ export function ArenaLobbyAndUnderStandMesh({
               <meshStandardMaterial map={oakTex || undefined} color="#8c5f39" roughness={0.48} />
             </mesh>
           ))}
-          <mesh position={[0, 3.72, -1.05]}>
-            <boxGeometry args={[22.06, 0.28, 0.72]} />
+          <mesh position={[0, 3.58, -1.05]}>
+            <boxGeometry args={[22.06, 0.56, 0.72]} />
             <meshStandardMaterial color="#0f172a" metalness={0.58} roughness={0.34} />
           </mesh>
           {checkpointTex && (
-            <mesh position={[0, 3.72, -0.67]}>
-              <planeGeometry args={[10.4, 0.44]} />
+            <mesh position={[0, 3.58, -0.67]}>
+              <planeGeometry args={[12.8, 0.5]} />
               <meshBasicMaterial map={checkpointTex} />
             </mesh>
-          )}
-          {/* Papan Arah Gantung Mall Besar: <- LORONG BARAT (GATE D & A) | LORONG TIMUR (GATE C & B) -> */}
-          {splitDirTex && (
-            <group position={[0, 3.15, 0.85]}>
-              <mesh>
-                <boxGeometry args={[11.8, 0.88, 0.1]} />
-                <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.34} />
-              </mesh>
-              <mesh position={[0, 0, 0.056]}>
-                <planeGeometry args={[11.5, 0.78]} />
-                <meshBasicMaterial map={splitDirTex} />
-              </mesh>
-              {[-4.6, 4.6].map((rx, ri) => (
-                <mesh key={`srod-${ri}`} position={[rx, 0.95, 0]}>
-                  <cylinderGeometry args={[0.02, 0.02, 1.5, 8]} />
-                  <meshStandardMaterial color="#475569" metalness={0.8} roughness={0.25} />
-                </mesh>
-              ))}
-            </group>
           )}
 
           {/* 9 Pedestal Brushed Stainless Membentuk 8 Lajur Aktif QR Flap-Barrier Lebar 2.0m */}
@@ -635,12 +618,12 @@ export function ArenaLobbyAndUnderStandMesh({
             <meshBasicMaterial map={splitDirTex} />
           </mesh>
         )}
-        {/* Plafon Oak Baffle & Lampu Linier Promenade Selatan */}
-        <mesh position={[0, 3.76, 32.75]}>
-          <boxGeometry args={[46.8, 0.08, 3.4]} />
+        {/* Plafon Oak Baffle & Lampu Linier Promenade Selatan (di y = 3.56m -> 100% aman di bawah plat raker!) */}
+        <mesh position={[0, 3.56, 32.72]}>
+          <boxGeometry args={[46.8, 0.07, 3.25]} />
           <meshStandardMaterial map={oakTex || undefined} color="#a9784c" roughness={0.58} />
         </mesh>
-        <mesh position={[0, 3.7, 32.75]}>
+        <mesh position={[0, 3.5, 32.72]}>
           <boxGeometry args={[45.2, 0.04, 0.18]} />
           <meshBasicMaterial color="#fffbeb" />
         </mesh>
@@ -673,18 +656,27 @@ export function ArenaLobbyAndUnderStandMesh({
               <meshBasicMaterial color="#10b981" />
             </mesh>
 
-            {/* Plafon Kayu Acoustic Baffles & Lampu Linier Terang Sepanjang 68m Promenade */}
-            <mesh position={[xSign * 21.35, 3.76, 0]}>
-              <boxGeometry args={[5.1, 0.07, 68.4]} />
+            {/* Plafon Coffered 2-Tingkat: Nave Utama Oak Baffle (|x|=19.95..23.85 di y=3.56m -> 0% tembus kursi & 0% masuk sumur tangga!)
+                + Lower Cove Soffit (|x|=18.35..20.00 di y=2.58m sepanjang z=-21..+21) */}
+            <mesh position={[xSign * 21.9, 3.56, 0]}>
+              <boxGeometry args={[3.9, 0.07, 68.4]} />
               <meshStandardMaterial map={oakTex || undefined} color="#a9784c" roughness={0.58} />
             </mesh>
+            <mesh position={[xSign * 19.18, 2.58, 0]}>
+              <boxGeometry args={[1.66, 0.08, 42.0]} />
+              <meshStandardMaterial color="#f1f5f9" roughness={0.72} />
+            </mesh>
+            <mesh position={[xSign * 19.96, 3.07, 0]}>
+              <boxGeometry args={[0.08, 1.04, 42.0]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.74} />
+            </mesh>
             {promenadeCeilingLightZs.map((zl, li) => (
-              <mesh key={`pcl-${si}-${li}`} position={[xSign * 21.4, 3.7, zl]}>
-                <boxGeometry args={[3.6, 0.04, 0.18]} />
+              <mesh key={`pcl-${si}-${li}`} position={[xSign * 21.9, 3.5, zl]}>
+                <boxGeometry args={[2.8, 0.04, 0.18]} />
                 <meshBasicMaterial color="#fffbeb" />
               </mesh>
             ))}
-            <mesh position={[xSign * 21.95, 3.71, 0]}>
+            <mesh position={[xSign * 21.95, 3.51, 0]}>
               <boxGeometry args={[0.16, 0.04, 66.8]} />
               <meshBasicMaterial color="#fffbeb" />
             </mesh>
@@ -752,7 +744,7 @@ export function ArenaLobbyAndUnderStandMesh({
               </group>
             ))}
 
-            {/* 4. DINDING DALAM UTAMA BENTANG TENGAH 42m (|x| = 18.35, z = -21.00..+21.00, y = 0..3.85m)
+            {/* 4. DINDING DALAM UTAMA BENTANG TENGAH 42m (|x| = 18.35, z = -21.00..+21.00, y = 0..2.62m rapat ke Lower Cove Soffit!)
                    Terbagi rapi mengelilingi Ceruk F&B (z = +7..+13) & Ceruk Toilet/Mushola (z = -12..-7) */}
             {[
               { zc: -16.5, len: 9.0 },
@@ -761,29 +753,29 @@ export function ArenaLobbyAndUnderStandMesh({
             ].map((wseg, wi) => (
               <mesh
                 key={`mwall-${si}-${wi}`}
-                position={[xSign * 18.35, 1.925, wseg.zc]}
+                position={[xSign * 18.35, 1.32, wseg.zc]}
                 receiveShadow
               >
-                <boxGeometry args={[0.24, 3.85, wseg.len]} />
+                <boxGeometry args={[0.24, 2.64, wseg.len]} />
                 <meshStandardMaterial color="#e2e8f0" roughness={0.74} />
               </mesh>
             ))}
-            {/* Header Dinding di Atas Ceruk F&B & Ceruk Toilet/Mushola (y = 2.55..3.85m) + Dinding Belakang Ceruk (|x| = 17.32) */}
-            <mesh position={[xSign * 18.35, 3.2, 10.0]}>
-              <boxGeometry args={[0.24, 1.3, 6.0]} />
+            {/* Header Dinding di Atas Ceruk F&B & Ceruk Toilet/Mushola (y = 2.15..2.64m) + Dinding Belakang Ceruk (|x| = 17.32) */}
+            <mesh position={[xSign * 18.35, 2.38, 10.0]}>
+              <boxGeometry args={[0.24, 0.52, 6.0]} />
               <meshStandardMaterial map={oakTex || undefined} color="#8c5f39" roughness={0.54} />
             </mesh>
-            <mesh position={[xSign * 17.32, 1.4, 10.0]}>
-              <boxGeometry args={[0.2, 2.8, 6.2]} />
+            <mesh position={[xSign * 17.32, 1.25, 10.0]}>
+              <boxGeometry args={[0.2, 2.5, 6.2]} />
               <meshStandardMaterial color="#f8fafc" roughness={0.65} />
             </mesh>
-            <mesh position={[xSign * 17.85, 2.58, 10.0]}>
-              <boxGeometry args={[1.1, 0.12, 6.0]} />
+            <mesh position={[xSign * 17.85, 2.18, 10.0]}>
+              <boxGeometry args={[1.1, 0.1, 6.0]} />
               <meshStandardMaterial color="#fef3c7" roughness={0.5} />
             </mesh>
             {[7.0, 13.0].map((zw, zwi) => (
-              <mesh key={`fnb-sw-${zwi}`} position={[xSign * 17.85, 1.35, zw]}>
-                <boxGeometry args={[1.1, 2.7, 0.16]} />
+              <mesh key={`fnb-sw-${zwi}`} position={[xSign * 17.85, 1.15, zw]}>
+                <boxGeometry args={[1.1, 2.3, 0.16]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#8c5f39" roughness={0.54} />
               </mesh>
             ))}
@@ -804,10 +796,10 @@ export function ArenaLobbyAndUnderStandMesh({
               </mesh>
               {snackCoffeeTex && (
                 <mesh
-                  position={[xSign * 0.28, 3.05, 0]}
+                  position={[xSign * 0.28, 2.38, 0]}
                   rotation={[0, xSign > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
                 >
-                  <planeGeometry args={[4.8, 0.64]} />
+                  <planeGeometry args={[4.6, 0.52]} />
                   <meshBasicMaterial map={snackCoffeeTex} />
                 </mesh>
               )}
@@ -815,43 +807,43 @@ export function ArenaLobbyAndUnderStandMesh({
 
             {/* Ceruk Recessed: TOILET PRIA · WANITA & MUSHOLA (z = -12.0..-7.0, tertutup Baffle Wall Privasi -> 0% tembus!) */}
             <group position={[xSign * 18.35, 0, -9.5]}>
-              <mesh position={[0, 3.2, 0]}>
-                <boxGeometry args={[0.24, 1.3, 5.0]} />
+              <mesh position={[0, 2.38, 0]}>
+                <boxGeometry args={[0.24, 0.52, 5.0]} />
                 <meshStandardMaterial color="#1e293b" roughness={0.48} />
               </mesh>
-              <mesh position={[-xSign * 1.02, 1.4, 0]}>
-                <boxGeometry args={[0.2, 2.8, 5.2]} />
+              <mesh position={[-xSign * 1.02, 1.25, 0]}>
+                <boxGeometry args={[0.2, 2.5, 5.2]} />
                 <meshStandardMaterial color="#cbd5e1" roughness={0.72} />
               </mesh>
-              <mesh position={[-xSign * 0.52, 1.28, 0]}>
-                <boxGeometry args={[0.16, 2.56, 2.6]} />
+              <mesh position={[-xSign * 0.52, 1.12, 0]}>
+                <boxGeometry args={[0.16, 2.24, 2.6]} />
                 <meshStandardMaterial color="#e2e8f0" roughness={0.68} />
               </mesh>
-              <mesh position={[-xSign * 0.52, 2.58, 0]}>
-                <boxGeometry args={[1.1, 0.12, 5.0]} />
+              <mesh position={[-xSign * 0.52, 2.18, 0]}>
+                <boxGeometry args={[1.1, 0.1, 5.0]} />
                 <meshStandardMaterial color="#f1f5f9" roughness={0.6} />
               </mesh>
               {[-2.45, 2.45].map((zp, pi) => (
-                <mesh key={`tmp-${pi}`} position={[0, 1.28, zp]}>
-                  <boxGeometry args={[0.28, 2.56, 0.22]} />
+                <mesh key={`tmp-${pi}`} position={[0, 1.12, zp]}>
+                  <boxGeometry args={[0.28, 2.24, 0.22]} />
                   <meshStandardMaterial color="#1e293b" roughness={0.45} />
                 </mesh>
               ))}
               {toiletMusholaTex && (
                 <mesh
-                  position={[xSign * 0.15, 3.02, 0]}
+                  position={[xSign * 0.15, 2.38, 0]}
                   rotation={[0, xSign > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
                 >
-                  <planeGeometry args={[4.5, 0.56]} />
+                  <planeGeometry args={[4.4, 0.48]} />
                   <meshBasicMaterial map={toiletMusholaTex} />
                 </mesh>
               )}
             </group>
 
-            {/* Panel Slat Kayu Oak, 3 Bangku Tunggu Kayu + Planter Hijau, & Totem Digital Gate di Promenade */}
+            {/* Panel Slat Kayu Oak, Bangku Tunggu Kayu + Planter Hijau, & Totem Digital Gate di Promenade */}
             {[-18.0, -3.2, 3.2, 18.0].map((zs, sli) => (
-              <mesh key={`pslat-${si}-${sli}`} position={[xSign * 18.5, 1.92, zs]}>
-                <boxGeometry args={[0.06, 3.75, 1.8]} />
+              <mesh key={`pslat-${si}-${sli}`} position={[xSign * 18.5, 1.28, zs]}>
+                <boxGeometry args={[0.06, 2.54, 1.8]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#9e7047" roughness={0.55} />
               </mesh>
             ))}
