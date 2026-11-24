@@ -42,8 +42,18 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · 780 Kursi Ergonomis +1.70m",
+    subtitle: "Indonesia Futsal Arena · 780 Kursi Ergonomis + 4 Corner VIP Boxes",
     querySlug: "",
+  },
+  MAIN_LOBBY: {
+    title: "Main Entrance Lobby & Ticket Checkpoint",
+    subtitle: "6× E-Ticket QR Speed-Gates, Reception Desk, Arena Café & Akses Lorong Tribun",
+    querySlug: "lobby",
+  },
+  UNDERSTAND_CORRIDOR: {
+    title: "Lorong Bawah Tribun · Menuju Gate A–D",
+    subtitle: "Koridor Bawah Tribun 3.75m terhubung fisik ke 4 Tangga Gate 32° Double-Flight",
+    querySlug: "understand",
   },
   COMMENTATOR_BOOTH: {
     title: "Broadcast & Commentator Skybox · Tribun Barat",
@@ -212,6 +222,12 @@ export default function GarudaFutsalSportPage() {
 
           if (qZone === "tunnel") {
             setActiveZone("PLAYER_TUNNEL");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "lobby") {
+            setActiveZone("MAIN_LOBBY");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "understand") {
+            setActiveZone("UNDERSTAND_CORRIDOR");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "commentator") {
             setActiveZone("COMMENTATOR_BOOTH");

@@ -55,6 +55,8 @@ export function ArenaMiniMap({
     activeZone === "HOME_LOCKER" || activeZone === "HOME_GYM" || activeZone === "HOME_SPA";
   const isAwayActive =
     activeZone === "AWAY_LOCKER" || activeZone === "AWAY_GYM" || activeZone === "AWAY_SPA";
+  const isLobbyActive =
+    activeZone === "MAIN_LOBBY" || activeZone === "UNDERSTAND_CORRIDOR";
   const isHubActive =
     activeZone === "PLAYER_TUNNEL" ||
     activeZone === "VIP_WEST" ||
@@ -267,8 +269,28 @@ export function ArenaMiniMap({
               <line x1="187" y1="88" x2="187" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
               <line x1="169" y1="114" x2="193" y2="114" stroke="#0f172a" strokeWidth="1.1" />
               <line x1="169" y1="140" x2="193" y2="140" stroke="#0f172a" strokeWidth="1.1" />
-              {/* Main Spectator Entrance Lobby Selatan */}
-              <line x1="94" y1="190" x2="126" y2="190" stroke="#059669" strokeWidth="3.2" />
+              {/* Main Spectator Entrance Lobby Selatan (Klik Langsung!) */}
+              <rect
+                x="78"
+                y="186"
+                width="64"
+                height="11"
+                rx="3"
+                data-testid="minimap-svg-lobby"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectZone("MAIN_LOBBY");
+                }}
+                className="cursor-pointer"
+                fill={activeZone === "MAIN_LOBBY" ? "#10b981" : "#d1fae5"}
+                stroke="#059669"
+                strokeWidth="1.2"
+              />
+              {/* 4 Corner Pitchside VIP Boxes (+1.70m) */}
+              <rect x="52" y="88" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
+              <rect x="156" y="88" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
+              <rect x="52" y="152" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
+              <rect x="156" y="152" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
               {/* Tribun Selatan */}
               <rect x="58" y="164" width="104" height="14" fill="none" stroke="#334155" strokeWidth="0.9" />
               {/* Lapangan Futsal FIFA CAD Line-Art */}
@@ -357,6 +379,47 @@ export function ArenaMiniMap({
           >
             Arena Utama
           </button>
+
+          <button
+            type="button"
+            data-testid="zone-nav-main_lobby"
+            onClick={() => onSelectZone("MAIN_LOBBY")}
+            className={`w-full rounded-full px-3 py-1.5 text-[11.5px] font-bold transition cursor-pointer ${
+              isLobbyActive
+                ? "bg-[#0f172a] text-white shadow-sm"
+                : "bg-white/90 text-slate-800 border border-slate-200/90 hover:border-slate-400"
+            }`}
+          >
+            Lobby &amp; Lorong Tribun
+          </button>
+          {isLobbyActive && (
+            <div className="grid grid-cols-2 gap-1 px-0.5">
+              <button
+                type="button"
+                data-testid="zone-nav-lobby_desk"
+                onClick={() => onSelectZone("MAIN_LOBBY")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "MAIN_LOBBY"
+                    ? "bg-[#059669] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                Main Lobby
+              </button>
+              <button
+                type="button"
+                data-testid="zone-nav-understand"
+                onClick={() => onSelectZone("UNDERSTAND_CORRIDOR")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "UNDERSTAND_CORRIDOR"
+                    ? "bg-[#059669] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                Lorong Gate
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

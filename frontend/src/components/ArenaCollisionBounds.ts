@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 export type ArenaZoneId =
   | "MAIN_ARENA"
+  | "MAIN_LOBBY"
+  | "UNDERSTAND_CORRIDOR"
   | "COMMENTATOR_BOOTH"
   | "PLAYER_TUNNEL"
   | "VIP_WEST"
@@ -87,6 +89,14 @@ export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   // SECURITY & CCTV COMMAND CENTER (x = -0.95..+0.95, z = -51.45)
   { id: "R20_SECURITY_DOOR", zone: "SECURITY_CENTER", minX: -0.7, maxX: 0.7, minZ: -52.2, maxZ: -50.85 },
   { id: "R21_SECURITY_ROOM", zone: "SECURITY_CENTER", minX: -5.65, maxX: 5.65, minZ: -59.5, maxZ: -52.0 },
+  // V9 NEW: SOUTH MAIN ENTRANCE LOBBY -> OPEN 12m PORTAL -> U-SHAPE UNDER-STAND CORRIDORS -> 4 GATE STAIR FEET!
+  { id: "R22_MAIN_LOBBY", zone: "MAIN_LOBBY", minX: -13.2, maxX: 13.2, minZ: 34.4, maxZ: 40.2 },
+  { id: "R23_LOBBY_PORTAL", zone: "UNDERSTAND_CORRIDOR", minX: -5.5, maxX: 5.5, minZ: 32.0, maxZ: 35.2 },
+  { id: "R24_UNDERSTAND_SOUTH", zone: "UNDERSTAND_CORRIDOR", minX: -23.3, maxX: 23.3, minZ: 31.3, maxZ: 33.9 },
+  { id: "R25_UNDERSTAND_WEST", zone: "UNDERSTAND_CORRIDOR", minX: -23.3, maxX: -21.0, minZ: -30.5, maxZ: 33.9 },
+  { id: "R26_UNDERSTAND_EAST", zone: "UNDERSTAND_CORRIDOR", minX: 21.0, maxX: 23.3, minZ: -30.5, maxZ: 33.9 },
+  { id: "R27_GATE_NW_FOOT", zone: "UNDERSTAND_CORRIDOR", minX: -23.2, maxX: -21.1, minZ: -31.8, maxZ: -29.8 },
+  { id: "R28_GATE_NE_FOOT", zone: "UNDERSTAND_CORRIDOR", minX: 21.1, maxX: 23.2, minZ: -31.8, maxZ: -29.8 },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
@@ -99,6 +109,26 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     fov: 45,
     minDistance: 2.2,
     maxDistance: 145,
+  },
+  MAIN_LOBBY: {
+    id: "MAIN_LOBBY",
+    label: "Main Entrance Lobby & 6× QR Checkpoint",
+    shortLabel: "Lobby Utama",
+    position: [-2.6, 1.9, 39.8],
+    target: [0.2, 1.55, 31.8],
+    fov: 66,
+    minDistance: 1.0,
+    maxDistance: 14.0,
+  },
+  UNDERSTAND_CORRIDOR: {
+    id: "UNDERSTAND_CORRIDOR",
+    label: "Lorong Bawah Tribun → Tangga Gate 32°",
+    shortLabel: "Lorong Tribun",
+    position: [22.2, 1.72, -16.8],
+    target: [22.2, 1.85, -31.5],
+    fov: 64,
+    minDistance: 1.0,
+    maxDistance: 14.0,
   },
   COMMENTATOR_BOOTH: {
     id: "COMMENTATOR_BOOTH",
@@ -214,7 +244,9 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
 
 // Graf konektivitas nyata untuk Smooth Waypoint Corridor Glide antar-ruangan
 const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
-  MAIN_ARENA: ["PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
+  MAIN_ARENA: ["MAIN_LOBBY", "PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
+  MAIN_LOBBY: ["MAIN_ARENA", "UNDERSTAND_CORRIDOR"],
+  UNDERSTAND_CORRIDOR: ["MAIN_LOBBY", "MAIN_ARENA"],
   COMMENTATOR_BOOTH: ["MAIN_ARENA"],
   PLAYER_TUNNEL: ["MAIN_ARENA", "VIP_WEST", "VIP_EAST", "SECURITY_CENTER", "HOME_LOCKER", "AWAY_LOCKER"],
   VIP_WEST: ["PLAYER_TUNNEL"],
@@ -250,6 +282,8 @@ const DOOR_WAYPOINTS: Record<string, [number, number, number]> = {
   "AWAY_SPA->AWAY_LOCKER": [15.8, 1.6, -52.2],
   "PLAYER_TUNNEL->MAIN_ARENA": [0.0, 2.2, -26.0],
   "MAIN_ARENA->PLAYER_TUNNEL": [0.0, 2.2, -26.0],
+  "MAIN_LOBBY->UNDERSTAND_CORRIDOR": [0.0, 1.75, 34.6],
+  "UNDERSTAND_CORRIDOR->MAIN_LOBBY": [0.0, 1.75, 34.6],
 };
 
 /**
@@ -457,15 +491,15 @@ export function clampCameraToSolidArena(
     return;
   }
 
-  // 2. Zona Interior BOH / Mix Zone / Lorong Pemain -> 11-Rect Walkable Portal Collision Graph!
+  // 2. Zona Interior BOH / Mix Zone / Lorong Pemain / Main Lobby & Under-Stand -> 28-Rect Walkable Portal Graph!
   if (activeZone !== "MAIN_ARENA") {
     clampToWalkablePortalGraph(pos);
-    // Jika user berjalan keluar melewati pintu kaca ke lapangan utama, izinkan ketinggian lebih leluasa
-    const onCourt = pos.z > -24.8;
-    pos.y = THREE.MathUtils.clamp(pos.y, 0.75, onCourt ? 6.5 : 3.08);
+    const onCourt = pos.z > -24.8 && pos.z < 24.8 && Math.abs(pos.x) < 15.0;
+    const inLobby = pos.z > 34.2;
+    pos.y = THREE.MathUtils.clamp(pos.y, 0.75, onCourt ? 6.5 : inLobby ? 3.55 : 3.18);
     if (target) {
       target.x = THREE.MathUtils.clamp(target.x, -23.6, 23.6);
-      target.z = THREE.MathUtils.clamp(target.z, -60.0, 12.0);
+      target.z = THREE.MathUtils.clamp(target.z, -60.0, 42.0);
       target.y = THREE.MathUtils.clamp(target.y, 0.4, 4.5);
     }
     return;
