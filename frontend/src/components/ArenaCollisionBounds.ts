@@ -3,7 +3,9 @@ import * as THREE from "three";
 export type ArenaZoneId =
   | "MAIN_ARENA"
   | "MAIN_LOBBY"
+  | "WEST_PROMENADE"
   | "UNDERSTAND_CORRIDOR"
+  | "CORNER_VIP"
   | "COMMENTATOR_BOOTH"
   | "PLAYER_TUNNEL"
   | "VIP_WEST"
@@ -89,14 +91,24 @@ export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   // SECURITY & CCTV COMMAND CENTER (x = -0.95..+0.95, z = -51.45)
   { id: "R20_SECURITY_DOOR", zone: "SECURITY_CENTER", minX: -0.7, maxX: 0.7, minZ: -52.2, maxZ: -50.85 },
   { id: "R21_SECURITY_ROOM", zone: "SECURITY_CENTER", minX: -5.65, maxX: 5.65, minZ: -59.5, maxZ: -52.0 },
-  // V9 NEW: SOUTH MAIN ENTRANCE LOBBY -> OPEN 12m PORTAL -> U-SHAPE UNDER-STAND CORRIDORS -> 4 GATE STAIR FEET!
-  { id: "R22_MAIN_LOBBY", zone: "MAIN_LOBBY", minX: -13.2, maxX: 13.2, minZ: 34.4, maxZ: 40.2 },
-  { id: "R23_LOBBY_PORTAL", zone: "UNDERSTAND_CORRIDOR", minX: -5.5, maxX: 5.5, minZ: 32.0, maxZ: 35.2 },
-  { id: "R24_UNDERSTAND_SOUTH", zone: "UNDERSTAND_CORRIDOR", minX: -23.3, maxX: 23.3, minZ: 31.3, maxZ: 33.9 },
-  { id: "R25_UNDERSTAND_WEST", zone: "UNDERSTAND_CORRIDOR", minX: -23.3, maxX: -21.0, minZ: -30.5, maxZ: 33.9 },
-  { id: "R26_UNDERSTAND_EAST", zone: "UNDERSTAND_CORRIDOR", minX: 21.0, maxX: 23.3, minZ: -30.5, maxZ: 33.9 },
-  { id: "R27_GATE_NW_FOOT", zone: "UNDERSTAND_CORRIDOR", minX: -23.2, maxX: -21.1, minZ: -31.8, maxZ: -29.8 },
-  { id: "R28_GATE_NE_FOOT", zone: "UNDERSTAND_CORRIDOR", minX: 21.1, maxX: 23.2, minZ: -31.8, maxZ: -29.8 },
+  // V10 NEW: NATURAL FORECOURT -> 44m GRAND MALL ATRIUM -> 22m MAIN GATE -> 5.6m UNOBSTRUCTED U-PROMENADE -> 4 GATE FOYERS!
+  { id: "R22_EXTERIOR_FORECOURT", zone: "MAIN_LOBBY", minX: -22.5, maxX: 22.5, minZ: 43.2, maxZ: 49.5 },
+  { id: "R23_PORTAL_WEST", zone: "MAIN_LOBBY", minX: -15.6, maxX: -12.8, minZ: 42.3, maxZ: 43.6 },
+  { id: "R24_PORTAL_CENTER", zone: "MAIN_LOBBY", minX: -4.1, maxX: 4.1, minZ: 42.3, maxZ: 43.6 },
+  { id: "R25_PORTAL_EAST", zone: "MAIN_LOBBY", minX: 12.8, maxX: 15.6, minZ: 42.3, maxZ: 43.6 },
+  { id: "R26_MALL_ATRIUM", zone: "MAIN_LOBBY", minX: -21.4, maxX: 21.4, minZ: 34.8, maxZ: 42.6 },
+  { id: "R27_MAIN_GATE_PORTAL_22M", zone: "MAIN_LOBBY", minX: -10.2, maxX: 10.2, minZ: 33.4, maxZ: 35.2 },
+  { id: "R28_SOUTH_PROMENADE", zone: "MAIN_LOBBY", minX: -23.4, maxX: 23.4, minZ: 31.35, maxZ: 34.1 },
+  { id: "R29_WEST_CORNER_SOUTH", zone: "WEST_PROMENADE", minX: -23.4, maxX: -20.2, minZ: 20.6, maxZ: 34.1 },
+  { id: "R30_WEST_MAIN_PROMENADE", zone: "WEST_PROMENADE", minX: -23.4, maxX: -18.85, minZ: -20.6, maxZ: 20.8 },
+  { id: "R31_WEST_CORNER_NORTH", zone: "WEST_PROMENADE", minX: -23.4, maxX: -20.2, minZ: -33.9, maxZ: -20.6 },
+  { id: "R32_GATE_A_PLAZA", zone: "WEST_PROMENADE", minX: -20.4, maxX: -16.65, minZ: -33.9, maxZ: -30.85 },
+  { id: "R33_EAST_CORNER_SOUTH", zone: "UNDERSTAND_CORRIDOR", minX: 20.2, maxX: 23.4, minZ: 20.6, maxZ: 34.1 },
+  { id: "R34_EAST_MAIN_PROMENADE", zone: "UNDERSTAND_CORRIDOR", minX: 18.85, maxX: 23.4, minZ: -20.6, maxZ: 20.8 },
+  { id: "R35_EAST_CORNER_NORTH", zone: "UNDERSTAND_CORRIDOR", minX: 20.2, maxX: 23.4, minZ: -33.9, maxZ: -20.6 },
+  { id: "R36_GATE_B_PLAZA", zone: "UNDERSTAND_CORRIDOR", minX: 16.65, maxX: 20.4, minZ: -33.9, maxZ: -30.85 },
+  { id: "R37_GATE_D_FOYER", zone: "WEST_PROMENADE", minX: -19.5, maxX: -16.65, minZ: 30.85, maxZ: 32.2 },
+  { id: "R38_GATE_C_FOYER", zone: "UNDERSTAND_CORRIDOR", minX: 16.65, maxX: 19.5, minZ: 30.85, maxZ: 32.2 },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
@@ -112,23 +124,43 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
   },
   MAIN_LOBBY: {
     id: "MAIN_LOBBY",
-    label: "Main Entrance Lobby & 6× QR Checkpoint",
-    shortLabel: "Lobby Utama",
-    position: [-2.6, 1.9, 39.8],
-    target: [0.2, 1.55, 31.8],
+    label: "Grand Mall Atrium · Main Entrance & 8× QR Gates",
+    shortLabel: "Main Lobby",
+    position: [-2.4, 2.05, 42.1],
+    target: [0.2, 1.85, 33.2],
     fov: 66,
     minDistance: 1.0,
-    maxDistance: 14.0,
+    maxDistance: 18.0,
+  },
+  WEST_PROMENADE: {
+    id: "WEST_PROMENADE",
+    label: "Lorong Utama Barat (5.6m) · Menuju Gate D & Gate A",
+    shortLabel: "Lorong Barat",
+    position: [-21.6, 1.75, 16.5],
+    target: [-20.8, 1.82, -18.0],
+    fov: 64,
+    minDistance: 1.0,
+    maxDistance: 16.0,
   },
   UNDERSTAND_CORRIDOR: {
     id: "UNDERSTAND_CORRIDOR",
-    label: "Lorong Bawah Tribun → Tangga Gate 32°",
-    shortLabel: "Lorong Tribun",
-    position: [22.2, 1.72, -16.8],
-    target: [22.2, 1.85, -31.5],
+    label: "Lorong Utama Timur (5.6m) · Menuju Gate C & Gate B",
+    shortLabel: "Lorong Timur",
+    position: [21.6, 1.75, 16.5],
+    target: [20.8, 1.82, -18.0],
     fov: 64,
     minDistance: 1.0,
-    maxDistance: 14.0,
+    maxDistance: 16.0,
+  },
+  CORNER_VIP: {
+    id: "CORNER_VIP",
+    label: "VIP Corner Suite · Pitchside Box NE (+1.70m)",
+    shortLabel: "VIP Corner",
+    position: [19.85, 3.12, -21.85],
+    target: [16.25, 2.75, -24.55],
+    fov: 68,
+    minDistance: 0.7,
+    maxDistance: 8.0,
   },
   COMMENTATOR_BOOTH: {
     id: "COMMENTATOR_BOOTH",
@@ -244,9 +276,11 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
 
 // Graf konektivitas nyata untuk Smooth Waypoint Corridor Glide antar-ruangan
 const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
-  MAIN_ARENA: ["MAIN_LOBBY", "PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
-  MAIN_LOBBY: ["MAIN_ARENA", "UNDERSTAND_CORRIDOR"],
+  MAIN_ARENA: ["MAIN_LOBBY", "CORNER_VIP", "PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
+  MAIN_LOBBY: ["MAIN_ARENA", "WEST_PROMENADE", "UNDERSTAND_CORRIDOR"],
+  WEST_PROMENADE: ["MAIN_LOBBY", "MAIN_ARENA"],
   UNDERSTAND_CORRIDOR: ["MAIN_LOBBY", "MAIN_ARENA"],
+  CORNER_VIP: ["MAIN_ARENA"],
   COMMENTATOR_BOOTH: ["MAIN_ARENA"],
   PLAYER_TUNNEL: ["MAIN_ARENA", "VIP_WEST", "VIP_EAST", "SECURITY_CENTER", "HOME_LOCKER", "AWAY_LOCKER"],
   VIP_WEST: ["PLAYER_TUNNEL"],
@@ -282,8 +316,10 @@ const DOOR_WAYPOINTS: Record<string, [number, number, number]> = {
   "AWAY_SPA->AWAY_LOCKER": [15.8, 1.6, -52.2],
   "PLAYER_TUNNEL->MAIN_ARENA": [0.0, 2.2, -26.0],
   "MAIN_ARENA->PLAYER_TUNNEL": [0.0, 2.2, -26.0],
-  "MAIN_LOBBY->UNDERSTAND_CORRIDOR": [0.0, 1.75, 34.6],
-  "UNDERSTAND_CORRIDOR->MAIN_LOBBY": [0.0, 1.75, 34.6],
+  "MAIN_LOBBY->WEST_PROMENADE": [-8.0, 1.8, 33.0],
+  "WEST_PROMENADE->MAIN_LOBBY": [-8.0, 1.8, 33.0],
+  "MAIN_LOBBY->UNDERSTAND_CORRIDOR": [8.0, 1.8, 33.0],
+  "UNDERSTAND_CORRIDOR->MAIN_LOBBY": [8.0, 1.8, 33.0],
 };
 
 /**
@@ -297,12 +333,12 @@ export function buildCorridorGlideWaypoints(
   const dest = new THREE.Vector3(...ZONE_CAMERA_PRESETS[toZone].position);
   if (fromZone === toZone) return [fromPos.clone(), dest];
 
-  // Jika salah satu sisi adalah Overview aerial (y > 10m) atau Commentator Skybox (+8.08m), transisi arsitektural mulus!
-  if (toZone === "COMMENTATOR_BOOTH") {
+  // Jika salah satu sisi adalah Overview aerial (y > 10m), Commentator Skybox, atau Corner VIP Suite
+  if (toZone === "COMMENTATOR_BOOTH" || fromZone === "COMMENTATOR_BOOTH") {
     return [fromPos.clone(), new THREE.Vector3(-12.0, 8.9, 0.0), dest];
   }
-  if (fromZone === "COMMENTATOR_BOOTH") {
-    return [fromPos.clone(), new THREE.Vector3(-12.0, 8.9, 0.0), dest];
+  if (toZone === "CORNER_VIP" || fromZone === "CORNER_VIP") {
+    return [fromPos.clone(), new THREE.Vector3(14.0, 4.2, -20.0), dest];
   }
   if (fromZone === "MAIN_ARENA" && fromPos.y > 10) {
     return [fromPos.clone(), new THREE.Vector3(0, 12, -28), new THREE.Vector3(0, 2.2, -36), dest];
@@ -491,16 +527,29 @@ export function clampCameraToSolidArena(
     return;
   }
 
-  // 2. Zona Interior BOH / Mix Zone / Lorong Pemain / Main Lobby & Under-Stand -> 28-Rect Walkable Portal Graph!
+  // 1c. Corner Pitchside VIP Suite (+1.70m .. +4.10m, Mentok Tembok di |x|=16.05..20.55, |z|=21.32..25.38)
+  if (activeZone === "CORNER_VIP") {
+    pos.x = THREE.MathUtils.clamp(pos.x, 16.35, 20.18);
+    pos.z = THREE.MathUtils.clamp(pos.z, -25.08, -21.62);
+    pos.y = THREE.MathUtils.clamp(pos.y, 2.48, 3.65);
+    if (target) {
+      target.x = THREE.MathUtils.clamp(target.x, -6.0, 20.5);
+      target.z = THREE.MathUtils.clamp(target.z, -25.3, 6.0);
+      target.y = THREE.MathUtils.clamp(target.y, 0.2, 4.0);
+    }
+    return;
+  }
+
+  // 2. Zona Interior BOH / Mix Zone / Lorong Pemain / Grand Mall Atrium & 5.6m Promenade -> 38-Rect Walkable Portal Graph!
   if (activeZone !== "MAIN_ARENA") {
     clampToWalkablePortalGraph(pos);
     const onCourt = pos.z > -24.8 && pos.z < 24.8 && Math.abs(pos.x) < 15.0;
     const inLobby = pos.z > 34.2;
-    pos.y = THREE.MathUtils.clamp(pos.y, 0.75, onCourt ? 6.5 : inLobby ? 3.55 : 3.18);
+    pos.y = THREE.MathUtils.clamp(pos.y, 0.85, onCourt ? 6.5 : inLobby ? 4.35 : 3.35);
     if (target) {
-      target.x = THREE.MathUtils.clamp(target.x, -23.6, 23.6);
-      target.z = THREE.MathUtils.clamp(target.z, -60.0, 42.0);
-      target.y = THREE.MathUtils.clamp(target.y, 0.4, 4.5);
+      target.x = THREE.MathUtils.clamp(target.x, -23.8, 23.8);
+      target.z = THREE.MathUtils.clamp(target.z, -60.0, 50.0);
+      target.y = THREE.MathUtils.clamp(target.y, 0.4, 4.8);
     }
     return;
   }

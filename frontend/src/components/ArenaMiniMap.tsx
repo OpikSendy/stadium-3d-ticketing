@@ -11,13 +11,13 @@ interface ArenaMiniMapProps {
   hidden?: boolean;
 }
 
-// Proyeksi linier 1:1 koordinat kompleks terpadu v6 (X: -24.2..+24.2m, Z: -60.4..+34.6m) -> SVG 220x200
+// Proyeksi linier 1:1 kompleks V10 (X: -24.2..+24.2m, Z: -60.4..+48.0m) -> SVG 220x208
 function worldToSvg(x: number, z: number): { sx: number; sy: number } {
   const sx = 14 + ((x - -24.2) / 48.4) * 192;
-  const sy = 10 + ((z - -60.4) / 95.0) * 180;
+  const sy = 10 + ((z - -60.4) / 108.4) * 188;
   return {
     sx: Math.max(10, Math.min(210, sx)),
-    sy: Math.max(8, Math.min(192, sy)),
+    sy: Math.max(8, Math.min(198, sy)),
   };
 }
 
@@ -56,7 +56,9 @@ export function ArenaMiniMap({
   const isAwayActive =
     activeZone === "AWAY_LOCKER" || activeZone === "AWAY_GYM" || activeZone === "AWAY_SPA";
   const isLobbyActive =
-    activeZone === "MAIN_LOBBY" || activeZone === "UNDERSTAND_CORRIDOR";
+    activeZone === "MAIN_LOBBY" ||
+    activeZone === "WEST_PROMENADE" ||
+    activeZone === "UNDERSTAND_CORRIDOR";
   const isHubActive =
     activeZone === "PLAYER_TUNNEL" ||
     activeZone === "VIP_WEST" ||
@@ -103,7 +105,7 @@ export function ArenaMiniMap({
       <div className="grid grid-cols-[148px_1fr] gap-3 items-center">
         {/* KIRI: Sketsa CAD Monokrom Bersih (Klik Ruangan Langsung!) */}
         <div className="rounded-2xl bg-slate-50/90 border border-slate-200/90 p-1.5 overflow-hidden">
-          <svg viewBox="0 0 220 200" className="w-full h-[146px] block select-none">
+          <svg viewBox="0 0 220 208" className="w-full h-[154px] block select-none">
             {/* Sayap Utara Terpadu (48.4m x 25.8m: z = -60.4 .. -34.6) */}
             <rect x="14" y="10" width="192" height="54" rx="4" fill="#ffffff" stroke="#0f172a" strokeWidth="1.4" />
 
@@ -250,31 +252,31 @@ export function ArenaMiniMap({
                 stroke="#0f172a"
                 strokeWidth="1.6"
               />
-              {/* Ring Concourse 360° & 4 Sumur Tangga Vomitory Sudut (GATE A..D) */}
-              <rect x="21" y="73" width="178" height="110" rx="12" fill="none" stroke="#94a3b8" strokeWidth="0.85" />
-              <rect x="17" y="69" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
-              <rect x="193" y="69" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
-              <rect x="17" y="177" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
-              <rect x="193" y="177" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
+              {/* Promenade Mall 5.6m & 4 Kantong Tangga Gate Recessed (GATE A..D) */}
+              <rect x="21" y="73" width="178" height="106" rx="10" fill="none" stroke="#10b981" strokeWidth="1.0" strokeDasharray="3 2" />
+              <rect x="37" y="73" width="11" height="9" rx="1.5" fill="#d1fae5" stroke="#059669" strokeWidth="0.95" />
+              <rect x="172" y="73" width="11" height="9" rx="1.5" fill="#d1fae5" stroke="#059669" strokeWidth="0.95" />
+              <rect x="37" y="168" width="11" height="9" rx="1.5" fill="#d1fae5" stroke="#059669" strokeWidth="0.95" />
+              <rect x="172" y="168" width="11" height="9" rx="1.5" fill="#d1fae5" stroke="#059669" strokeWidth="0.95" />
               {/* Garis Undakan Tribun Timur & Barat (3 Blok B1-B3 & T1-T3 + 2 Tangga Aisle!) */}
-              <rect x="27" y="88" width="24" height="78" fill="none" stroke="#334155" strokeWidth="0.9" />
-              <line x1="33" y1="88" x2="33" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
-              <line x1="39" y1="88" x2="39" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
-              <line x1="45" y1="88" x2="45" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
-              <line x1="27" y1="114" x2="51" y2="114" stroke="#0f172a" strokeWidth="1.1" />
-              <line x1="27" y1="140" x2="51" y2="140" stroke="#0f172a" strokeWidth="1.1" />
-              <rect x="169" y="88" width="24" height="78" fill="none" stroke="#334155" strokeWidth="0.9" />
-              <line x1="175" y1="88" x2="175" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
-              <line x1="181" y1="88" x2="181" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
-              <line x1="187" y1="88" x2="187" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
-              <line x1="169" y1="114" x2="193" y2="114" stroke="#0f172a" strokeWidth="1.1" />
-              <line x1="169" y1="140" x2="193" y2="140" stroke="#0f172a" strokeWidth="1.1" />
-              {/* Main Spectator Entrance Lobby Selatan (Klik Langsung!) */}
+              <rect x="27" y="88" width="24" height="76" fill="none" stroke="#334155" strokeWidth="0.9" />
+              <line x1="33" y1="88" x2="33" y2="164" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="39" y1="88" x2="39" y2="164" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="45" y1="88" x2="45" y2="164" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="27" y1="113" x2="51" y2="113" stroke="#0f172a" strokeWidth="1.1" />
+              <line x1="27" y1="139" x2="51" y2="139" stroke="#0f172a" strokeWidth="1.1" />
+              <rect x="169" y="88" width="24" height="76" fill="none" stroke="#334155" strokeWidth="0.9" />
+              <line x1="175" y1="88" x2="175" y2="164" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="181" y1="88" x2="181" y2="164" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="187" y1="88" x2="187" y2="164" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="169" y1="113" x2="193" y2="113" stroke="#0f172a" strokeWidth="1.1" />
+              <line x1="169" y1="139" x2="193" y2="139" stroke="#0f172a" strokeWidth="1.1" />
+              {/* Grand Mall Main Entrance Atrium 44m + Natural Drop-Off Forecourt (Klik Langsung!) */}
               <rect
-                x="78"
-                y="186"
-                width="64"
-                height="11"
+                x="26"
+                y="184"
+                width="168"
+                height="13"
                 rx="3"
                 data-testid="minimap-svg-lobby"
                 onClick={(e) => {
@@ -284,13 +286,34 @@ export function ArenaMiniMap({
                 className="cursor-pointer"
                 fill={activeZone === "MAIN_LOBBY" ? "#10b981" : "#d1fae5"}
                 stroke="#059669"
-                strokeWidth="1.2"
+                strokeWidth="1.25"
               />
-              {/* 4 Corner Pitchside VIP Boxes (+1.70m) */}
-              <rect x="52" y="88" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
-              <rect x="156" y="88" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
-              <rect x="52" y="152" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
-              <rect x="156" y="152" width="12" height="10" rx="2" fill="#fef3c7" stroke="#d97706" strokeWidth="0.9" />
+              <path d="M 48 202 Q 110 196 172 202" fill="none" stroke="#64748b" strokeWidth="1.1" />
+              {/* 4 Flush Corner Pitchside VIP Suites (+1.70m, Klik Langsung!) */}
+              {[
+                [51, 86],
+                [155, 86],
+                [51, 152],
+                [155, 152],
+              ].map(([vx, vy], vi) => (
+                <rect
+                  key={`mvip-${vi}`}
+                  x={vx}
+                  y={vy}
+                  width="14"
+                  height="11"
+                  rx="2"
+                  data-testid={vi === 1 ? "minimap-svg-corner-vip" : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectZone("CORNER_VIP");
+                  }}
+                  className="cursor-pointer"
+                  fill={activeZone === "CORNER_VIP" ? "#f59e0b" : "#fef3c7"}
+                  stroke="#d97706"
+                  strokeWidth="1.1"
+                />
+              ))}
               {/* Tribun Selatan */}
               <rect x="58" y="164" width="104" height="14" fill="none" stroke="#334155" strokeWidth="0.9" />
               {/* Lapangan Futsal FIFA CAD Line-Art */}
@@ -390,15 +413,15 @@ export function ArenaMiniMap({
                 : "bg-white/90 text-slate-800 border border-slate-200/90 hover:border-slate-400"
             }`}
           >
-            Lobby &amp; Lorong Tribun
+            Lobby &amp; Lorong Utama
           </button>
           {isLobbyActive && (
-            <div className="grid grid-cols-2 gap-1 px-0.5">
+            <div className="grid grid-cols-3 gap-1 px-0.5">
               <button
                 type="button"
                 data-testid="zone-nav-lobby_desk"
                 onClick={() => onSelectZone("MAIN_LOBBY")}
-                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[9px] font-bold transition cursor-pointer ${
                   activeZone === "MAIN_LOBBY"
                     ? "bg-[#059669] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -408,18 +431,43 @@ export function ArenaMiniMap({
               </button>
               <button
                 type="button"
+                data-testid="zone-nav-west_promenade"
+                onClick={() => onSelectZone("WEST_PROMENADE")}
+                className={`rounded-full py-1 text-[9px] font-bold transition cursor-pointer ${
+                  activeZone === "WEST_PROMENADE"
+                    ? "bg-[#059669] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                Lorong B
+              </button>
+              <button
+                type="button"
                 data-testid="zone-nav-understand"
                 onClick={() => onSelectZone("UNDERSTAND_CORRIDOR")}
-                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[9px] font-bold transition cursor-pointer ${
                   activeZone === "UNDERSTAND_CORRIDOR"
                     ? "bg-[#059669] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                Lorong Gate
+                Lorong T
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            data-testid="zone-nav-corner_vip"
+            onClick={() => onSelectZone("CORNER_VIP")}
+            className={`w-full rounded-full px-3 py-1.5 text-[11.5px] font-bold transition cursor-pointer ${
+              activeZone === "CORNER_VIP"
+                ? "bg-[#d97706] text-white shadow-sm"
+                : "bg-amber-50/85 text-amber-950 border border-amber-200/90 hover:border-amber-400"
+            }`}
+          >
+            VIP Corner Suite
+          </button>
 
           <button
             type="button"

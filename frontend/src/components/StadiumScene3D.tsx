@@ -673,7 +673,11 @@ export function StadiumScene3D(props: StadiumSceneProps) {
         <ArenaBackOfHouseMesh activeZone={activeZone} isCutawayOverview={isCutawayOverview} />
         <ArenaLobbyAndUnderStandMesh
           isCutawayOverview={isCutawayOverview}
-          lightsActive={String(activeZone) === "MAIN_LOBBY" || String(activeZone) === "UNDERSTAND_CORRIDOR"}
+          lightsActive={
+            activeZone === "MAIN_LOBBY" ||
+            activeZone === "WEST_PROMENADE" ||
+            activeZone === "UNDERSTAND_CORRIDOR"
+          }
         />
         <FoldingChairsMesh
           seats={props.seats}

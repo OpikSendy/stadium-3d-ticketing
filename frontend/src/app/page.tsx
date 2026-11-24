@@ -42,18 +42,28 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · 780 Kursi Ergonomis + 4 Corner VIP Boxes",
+    subtitle: "Indonesia Futsal Arena · 780 Kursi Ergonomis + 4 Flush Corner VIP Suites",
     querySlug: "",
   },
   MAIN_LOBBY: {
-    title: "Main Entrance Lobby & Ticket Checkpoint",
-    subtitle: "6× E-Ticket QR Speed-Gates, Reception Desk, Arena Café & Akses Lorong Tribun",
+    title: "Grand Mall Atrium · Main Entrance & Ticket Checkpoint",
+    subtitle: "Drop-Off Forecourt, Pusat Informasi & Tiket, Garuda Store & Kopi Arena, 8× QR Flap-Gates",
     querySlug: "lobby",
   },
+  WEST_PROMENADE: {
+    title: "Lorong Utama Barat (5.6m) · Menuju Gate D & Gate A",
+    subtitle: "Promenade Mall Bebas Halangan, Dinding Solid Rapat, Snack & Coffee Bar, Toilet & Mushola",
+    querySlug: "west-promenade",
+  },
   UNDERSTAND_CORRIDOR: {
-    title: "Lorong Bawah Tribun · Menuju Gate A–D",
-    subtitle: "Koridor Bawah Tribun 3.75m terhubung fisik ke 4 Tangga Gate 32° Double-Flight",
+    title: "Lorong Utama Timur (5.6m) · Menuju Gate C & Gate B",
+    subtitle: "Promenade Mall Bebas Halangan, Dinding Solid Rapat, Snack & Coffee Bar, Toilet & Mushola",
     querySlug: "understand",
+  },
+  CORNER_VIP: {
+    title: "VIP Corner Suite · Pitchside Box NE (+1.70m)",
+    subtitle: "Mentok Tembok 0.00m · Sofa 2-Seater -> TV 55\", 2 Kursi Comfort -> Arena, Kulkas Kaca & Espresso",
+    querySlug: "vip-corner",
   },
   COMMENTATOR_BOOTH: {
     title: "Broadcast & Commentator Skybox · Tribun Barat",
@@ -118,6 +128,40 @@ const STAND_SUBTITLE: Record<string, string> = {
   NORTH: "Belakang Gawang Utara",
   SOUTH: "Belakang Gawang Selatan",
 };
+
+function getBlockGateWayfinding(blockCode?: string | null): {
+  routeText: string;
+  gateLabel: string;
+  targetZone: ArenaZoneId;
+} {
+  const code = (blockCode || "").toUpperCase();
+  if (code === "T-1" || code === "T-2" || code === "U-2") {
+    return {
+      routeText: "Main Entrance → Checkpoint QR → Lorong Timur → Tangga Gate B (+4.2m)",
+      gateLabel: "Gate B",
+      targetZone: "UNDERSTAND_CORRIDOR",
+    };
+  }
+  if (code === "T-3" || code === "S-2") {
+    return {
+      routeText: "Main Entrance → Checkpoint QR → Lorong Timur → Tangga Gate C (+4.2m)",
+      gateLabel: "Gate C",
+      targetZone: "UNDERSTAND_CORRIDOR",
+    };
+  }
+  if (code === "B-1" || code === "B-2" || code === "U-1") {
+    return {
+      routeText: "Main Entrance → Checkpoint QR → Lorong Barat → Tangga Gate A (+4.2m)",
+      gateLabel: "Gate A",
+      targetZone: "WEST_PROMENADE",
+    };
+  }
+  return {
+    routeText: "Main Entrance → Checkpoint QR → Lorong Barat → Tangga Gate D (+4.2m)",
+    gateLabel: "Gate D",
+    targetZone: "WEST_PROMENADE",
+  };
+}
 
 const STAGE_ORDER: StageMode[] = ["OVERVIEW", "STAND", "BLOCK", "POV"];
 
@@ -226,8 +270,14 @@ export default function GarudaFutsalSportPage() {
           } else if (qZone === "lobby") {
             setActiveZone("MAIN_LOBBY");
             setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "west-promenade") {
+            setActiveZone("WEST_PROMENADE");
+            setCameraSnapTick((t) => t + 1);
           } else if (qZone === "understand") {
             setActiveZone("UNDERSTAND_CORRIDOR");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "vip-corner") {
+            setActiveZone("CORNER_VIP");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "commentator") {
             setActiveZone("COMMENTATOR_BOOTH");
@@ -1408,6 +1458,25 @@ export default function GarudaFutsalSportPage() {
                       {activeBlockObj ? `Blok ${activeBlockObj.blockCode}` : "Arena Futsal"}
                     </span>
                   </div>
+                  {activeBlockObj && (
+                    <div
+                      data-testid="smart-gate-wayfinding"
+                      className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-100/90 border border-slate-200/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 mt-0.5"
+                    >
+                      <span className="text-emerald-700 font-extrabold">Rute Masuk:</span>
+                      <span>{getBlockGateWayfinding(activeBlockObj.blockCode).routeText}</span>
+                      <button
+                        type="button"
+                        data-testid="btn-simulate-gate-route"
+                        onClick={() =>
+                          handleSelectZone(getBlockGateWayfinding(activeBlockObj.blockCode).targetZone)
+                        }
+                        className="ml-1 rounded-full bg-white hover:bg-[#0f172a] hover:text-white border border-slate-300 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 transition cursor-pointer"
+                      >
+                        Lihat Lorong {getBlockGateWayfinding(activeBlockObj.blockCode).gateLabel}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
