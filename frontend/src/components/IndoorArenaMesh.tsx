@@ -235,8 +235,8 @@ function RoundedStadiumFacade({
     };
   }, [outerRimGeom, baseDeckGeom]);
 
-  // Lewati mullion di x = -4, 0, +4 agar Bukaan Portal Main Entrance Lobby Selatan (x: -6.0..+6.0) 100% tembus fisik!
-  const southMullionXs = [-20, -16, -12, -8, -6, 6, 8, 12, 16, 20];
+  // Bukaan penuh x = -22.0 .. +22.0 di lantai dasar Selatan menyatu 100% dengan Grand Mall Main Entrance Atrium (44m)!
+  const southMullionXs = [-22.2, 22.2];
   const sideMullionZs = [-28, -22, -16, -10, -4, 2, 8, 14, 20, 26];
 
   return (
@@ -250,17 +250,17 @@ function RoundedStadiumFacade({
         <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#334155"} roughness={0.85} />
       </mesh>
 
-      {/* Fasad Kaca Lantai Dasar Selatan (z = +34.85) — TERBUKA 12m DI TENGAH (x: -6.0..+6.0) TEMBUS MAIN LOBBY -> LORONG BAWAH! */}
-      <mesh position={[-13.4, 2.15, OUTER_WALL_Z + 0.26]}>
-        <boxGeometry args={[14.8, 3.7, 0.14]} />
+      {/* Fasad Kaca Sudut Selatan Luar Atrium (|x| = 22.0 .. 24.4, terbuka penuh 44m di tengah untuk Grand Mall Atrium!) */}
+      <mesh position={[-23.2, 2.15, OUTER_WALL_Z + 0.26]}>
+        <boxGeometry args={[2.4, 3.7, 0.14]} />
         <meshStandardMaterial
           color={isDaylight ? "#64748b" : "#1e293b"}
           roughness={0.14}
           metalness={0.55}
         />
       </mesh>
-      <mesh position={[13.4, 2.15, OUTER_WALL_Z + 0.26]}>
-        <boxGeometry args={[14.8, 3.7, 0.14]} />
+      <mesh position={[23.2, 2.15, OUTER_WALL_Z + 0.26]}>
+        <boxGeometry args={[2.4, 3.7, 0.14]} />
         <meshStandardMaterial
           color={isDaylight ? "#64748b" : "#1e293b"}
           roughness={0.14}
@@ -294,7 +294,7 @@ function RoundedStadiumFacade({
         </group>
       ))}
 
-      {/* 4 Menara Akses Corner Vomitory Arsitektural Mengelilingi Lubang Tangga Nyata (Hanya di Cutaway Overview) */}
+      {/* 4 Kantong Tangga Gate Recessed di Stage 1 Cutaway Overview (Sinkron 1:1 dengan posisi baru |x|=18.1, |z|=28.95) */}
       {isCutawayOverview &&
         [
           [-1, -1],
@@ -304,24 +304,18 @@ function RoundedStadiumFacade({
         ].map(([xSign, zSign], idx) => (
           <group
             key={`ctower-${idx}`}
-            position={[xSign * 22.25, 4.95, zSign * 32.25]}
+            position={[xSign * 18.1, 4.62, zSign * 28.95]}
           >
-            {/* 4 Dinding Parapet Menara Tangga Berongga Terbuka Atas -> Tangga Vomitory 16 Anak Terlihat Nyata! */}
-            <mesh position={[0, 0.85, zSign * 2.0]} castShadow>
-              <boxGeometry args={[3.5, 1.9, 0.28]} />
+            <mesh position={[0, 0.32, zSign * 2.08]} castShadow>
+              <boxGeometry args={[3.56, 0.92, 0.22]} />
               <meshStandardMaterial {...wallMatProps} />
             </mesh>
-            <mesh position={[xSign * 1.68, 0.85, 0]} castShadow>
-              <boxGeometry args={[0.28, 1.9, 4.1]} />
+            <mesh position={[xSign * 1.72, 0.32, 0]} castShadow>
+              <boxGeometry args={[0.22, 0.92, 4.2]} />
               <meshStandardMaterial {...wallMatProps} />
             </mesh>
-            <mesh position={[-xSign * 1.68, 0.85, 0]} castShadow>
-              <boxGeometry args={[0.24, 1.9, 4.1]} />
-              <meshStandardMaterial {...wallMatProps} />
-            </mesh>
-            {/* Lintel Portal Depan Menara di Sisi Concourse */}
-            <mesh position={[0, 1.48, -zSign * 2.0]} castShadow>
-              <boxGeometry args={[3.5, 0.64, 0.28]} />
+            <mesh position={[-xSign * 1.72, 0.32, 0]} castShadow>
+              <boxGeometry args={[0.22, 0.92, 4.2]} />
               <meshStandardMaterial {...wallMatProps} />
             </mesh>
           </group>
@@ -331,9 +325,10 @@ function RoundedStadiumFacade({
 }
 
 /**
- * Sudut Terbuka 360° Concourse (v8-3):
- * - Menyisakan Lubang Sumur Tangga Vomitory Terbuka nyata (|x|=20.6..23.9, |z|=30.2..34.3) turun hingga lantai dasar y=0m!
- * - Membuka jalur Baris 1 (+1.70m) menuju Pintu Kaca & Tangga Servis Staff/Security/Wasit turun ke lapangan!
+ * Sudut Terbuka 360° Concourse (V10-1):
+ * - Fondasi Corner VIP Box presisi 1:1 (|x|=16.05..20.55, |z|=21.32..25.50 -> 0.00m celah kosong & nol beton sisa di depan VIP!)
+ * - Pijakan akses datar Baris 1 (|x|=14.80..16.05, |z|=21.00..22.15) langsung menuju Tangga Servis Staff
+ * - Lubang Tangga Gate Recessed di sisi dalam (|x|=16.40..19.80, |z|=26.90..31.00) sehingga Lorong Bawah 5.6m 100% bebas halangan!
  */
 function OpenCornerConcourseSection({
   xSign,
@@ -348,59 +343,84 @@ function OpenCornerConcourseSection({
 }) {
   return (
     <group>
-      {/* Blok Lantai Retaining Corner +1.70m (hanya di bawah VIP Box |x|=14.8..20.6, |z|=20.9..30.8 -> bebas Lorong Bawah Tribun!) */}
-      <mesh position={[xSign * 17.7, BASE_STEP_H / 2, zSign * (zSign > 0 ? 25.85 : 27.6)]} receiveShadow>
-        <boxGeometry args={[5.8, BASE_STEP_H, zSign > 0 ? 9.9 : 13.4]} />
+      {/* 1. Fondasi Beton Presisi 1:1 di Bawah Corner VIP Room (+1.70m: |x|=16.05..20.55, |z|=21.15..25.50 -> NOL sisa beton depan!) */}
+      <mesh position={[xSign * 18.3, BASE_STEP_H / 2, zSign * 23.325]} receiveShadow>
+        <boxGeometry args={[4.5, BASE_STEP_H, 4.35]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      {/* Bordes Akses Baris 1 ke Tangga Servis Staff (+1.70m: |x|=14.80..16.05, |z|=20.95..22.15) */}
+      <mesh position={[xSign * 15.425, BASE_STEP_H / 2, zSign * 21.55]} receiveShadow>
+        <boxGeometry args={[1.25, BASE_STEP_H, 1.2]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      {/* Struktur Penahan Sudut Sisi Lapangan Utara/Selatan (|x|=14.80..16.35, |z|=25.20..31.90, y=0..1.70m) */}
+      <mesh position={[xSign * 15.575, BASE_STEP_H / 2, zSign * 28.55]} receiveShadow>
+        <boxGeometry args={[1.55, BASE_STEP_H, 6.7]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Dek Ring Concourse Sudut (+4.20m) — Plat Struktural Berongga (0.45m tebal di y=3.75..4.20) agar Lorong Bawah Tribun 3.75m Tembus! */}
-      <mesh position={[xSign * 17.9, TOP_CONCOURSE_H - 0.225, zSign * 29.8]} receiveShadow>
-        <boxGeometry args={[5.4, 0.45, 9.0]} />
+      {/* 2. Dek Concourse Sudut (+4.20m, tebal raker 0.40m di y=3.80..4.20m) Mengelilingi Lubang Tangga Gate Recessed (|x|=16.40..19.80, |z|=26.90..31.00)! */}
+      {/* 2a. Apron Kedatangan Depan Puncak Tangga Gate (|x|=15.20..23.90, |z|=25.38..26.90 -> lebar 8.70m x 1.52m!) */}
+      <mesh position={[xSign * 19.55, TOP_CONCOURSE_H - 0.2, zSign * 26.14]} receiveShadow>
+        <boxGeometry args={[8.7, 0.4, 1.52]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      {/* Dinding Penutup Vertikal di bawah Dek Concourse sisi Lapangan (menutup rapi belakang VIP Box & tangga!) */}
-      <mesh position={[xSign * 17.9, 2.75, zSign * 25.4]} receiveShadow>
-        <boxGeometry args={[5.4, 2.4, 0.24]} />
+      {/* 2b. Jalur Tepi Dalam Sisi Lapangan (|x|=15.20..16.40, |z|=26.90..31.90) */}
+      <mesh position={[xSign * 15.8, TOP_CONCOURSE_H - 0.2, zSign * 29.4]} receiveShadow>
+        <boxGeometry args={[1.2, 0.4, 5.0]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      <mesh position={[xSign * 15.32, 2.75, zSign * 28.1]} receiveShadow>
-        <boxGeometry args={[0.24, 2.4, 5.4]} />
+      {/* 2c. Boulevard Concourse Atas Sisi Luar (|x|=19.80..23.90, |z|=25.50..34.30 -> lebar lega 4.10m!) */}
+      <mesh position={[xSign * 21.85, TOP_CONCOURSE_H - 0.2, zSign * 29.9]} receiveShadow>
+        <boxGeometry args={[4.1, 0.4, 8.8]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      {/* Plat Struktural EW Concourse Link (+4.20m, berongga di bawah y=0..3.75 untuk Lorong Bawah Tribun!) */}
-      <mesh position={[xSign * 22.25, TOP_CONCOURSE_H - 0.225, zSign * 27.75]} receiveShadow>
-        <boxGeometry args={[3.3, 0.45, 4.9]} />
+      {/* 2d. Penghubung Belakang Concourse Utara/Selatan (|x|=14.80..19.80, |z|=31.00..34.30) */}
+      <mesh position={[xSign * 17.3, TOP_CONCOURSE_H - 0.2, zSign * 32.65]} receiveShadow>
+        <boxGeometry args={[5.0, 0.4, 3.3]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Cheek Wall Rendah pembatas kursi (dimulai di Baris 2 |x|=16.25 & |z|=26.65 -> semua jalur Baris 1 terhubung mulus ke Tangga Staff!) */}
-      <mesh position={[xSign * 18.875, 2.95, zSign * 21.15]} receiveShadow>
-        <boxGeometry args={[5.25, 2.5, 0.34]} />
+      {/* 3. Dinding Rapat Pengapit Corner VIP Room & Spandrel Sudut (+1.70m .. +4.20m -> 0.00m Celah ke VIP!) */}
+      {/* Dinding Concourse Sisi |z| = 25.50 (permukaan dalam tepat di |z| = 25.38, tinggi penuh sampai +4.20m!) */}
+      <mesh position={[xSign * 18.3, 2.95, zSign * 25.5]} receiveShadow>
+        <boxGeometry args={[4.54, 2.5, 0.24]} />
         <meshStandardMaterial {...wallMatProps} />
       </mesh>
+      {/* Dinding Spandrel Vertikal Sisi Lapangan di bawah Dek Concourse (|x| = 15.32, |z| = 25.38..31.90) */}
+      <mesh position={[xSign * 15.32, 2.95, zSign * 28.64]} receiveShadow>
+        <boxGeometry args={[0.24, 2.5, 6.52]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      {/* Cheek Wall Tribun Timur/Barat (|z| = 21.15, permukaan dalam |z| = 21.32, tinggi penuh +4.20m mentok atap VIP!) */}
+      <mesh position={[xSign * 18.8, 2.95, zSign * 21.15]} receiveShadow>
+        <boxGeometry args={[5.5, 2.5, 0.34]} />
+        <meshStandardMaterial {...wallMatProps} />
+      </mesh>
+      {/* Cheek Wall Tribun Utara/Selatan (dimulai dari Baris 2 |z| = 26.65..31.90) */}
       <mesh position={[xSign * 14.95, 2.95, zSign * 29.275]} receiveShadow>
         <boxGeometry args={[0.34, 2.5, 5.25]} />
         <meshStandardMaterial {...wallMatProps} />
       </mesh>
 
-      {/* Balustrade Kaca Teras +1.70m (terbuka rapi di |z|=21.15..22.15 untuk Upper Landing Tangga Servis Staff!) */}
+      {/* Balustrade Pengaman Pendek Tepi Selatan/Utara Bordes Tangga Servis (+1.70m, |x|=14.86..16.05 di |z|=22.14) */}
       <GlassBalustradeRun
-        position={[xSign * 14.86, BASE_STEP_H, zSign * 23.68]}
-        length={3.02}
-        rotationY={Math.PI / 2}
+        position={[xSign * 15.45, BASE_STEP_H, zSign * 22.14]}
+        length={1.18}
+        rotationY={0}
+        height={0.88}
       />
 
-      {/* BALUSTRADE KACA 90° ORTOGONAL RAPI DI TEPI DEK GATE ATAS (+4.20m — HAPUS TOTAL KACA DIAGONAL 45° ACAK-ACAKAN!) */}
+      {/* BALUSTRADE KACA 90° ORTOGONAL RAPI DI TEPI DEK CONCOURSE ATAS (+4.20m) */}
       <GlassBalustradeRun
-        position={[xSign * 18.36, TOP_CONCOURSE_H, zSign * 25.32]}
+        position={[xSign * 18.36, TOP_CONCOURSE_H, zSign * 25.38]}
         length={6.32}
         rotationY={0}
         height={0.9}
       />
       <GlassBalustradeRun
-        position={[xSign * 15.22, TOP_CONCOURSE_H, zSign * 28.62]}
-        length={6.6}
+        position={[xSign * 15.22, TOP_CONCOURSE_H, zSign * 28.65]}
+        length={6.54}
         rotationY={Math.PI / 2}
         height={0.9}
       />
@@ -516,10 +536,11 @@ export function IndoorArenaMesh({
         const centerEW = innerEW + treadDepth / 2;
         const centerNS = innerNS + treadDepth / 2;
         const stepH = BASE_STEP_H + r * ROW_RISE;
-        // Baris 6 (r=5, y=4.20m) pada Timur, Barat & Selatan dibuat plat raker 0.45m (y=3.75..4.20) agar Lorong Bawah Tribun 3.75m berongga nyata!
-        const isHollowRow6 = r === 5;
-        const ewSlabH = isHollowRow6 ? 0.45 : stepH;
-        const ewSlabY = isHollowRow6 ? stepH - 0.225 : stepH / 2;
+        // V10-1: Baris 3..6 (r >= 2) pada Timur, Barat & Selatan dibuat plat raker struktural berongga (0.40m tebal)
+        // sehingga membuka Promenade Mall 5.60m + ceruk F&B / Toilet & Mushola tanpa membuang ruang bawah tribun!
+        const isHollowRaker = r >= 2;
+        const ewSlabH = isHollowRaker ? 0.4 : stepH;
+        const ewSlabY = isHollowRaker ? stepH - 0.2 : stepH / 2;
         const stepY = stepH / 2;
 
         return (
@@ -789,17 +810,17 @@ export function IndoorArenaMesh({
             <meshBasicMaterial color="#fde68a" />
           </mesh>
 
-          {/* Dinding Selatan Atas — TERBUKA 12m di Lantai Dasar (x:-6..+6, y:0..3.75m) TEMBUS MAIN LOBBY <-> LORONG BAWAH! */}
-          <mesh position={[-15.25, 10.2, OUTER_WALL_Z]} receiveShadow>
-            <boxGeometry args={[18.5, 20.4, 0.6]} />
+          {/* Dinding Selatan Atas — TERBUKA 22.0m di Lantai Dasar (x: -11.0..+11.0, y: 0..3.80m) TEMBUS GRAND MALL ATRIUM <-> PROMENADE! */}
+          <mesh position={[-17.75, 10.2, OUTER_WALL_Z]} receiveShadow>
+            <boxGeometry args={[13.5, 20.4, 0.6]} />
             <meshStandardMaterial {...wallMatProps} />
           </mesh>
-          <mesh position={[15.25, 10.2, OUTER_WALL_Z]} receiveShadow>
-            <boxGeometry args={[18.5, 20.4, 0.6]} />
+          <mesh position={[17.75, 10.2, OUTER_WALL_Z]} receiveShadow>
+            <boxGeometry args={[13.5, 20.4, 0.6]} />
             <meshStandardMaterial {...wallMatProps} />
           </mesh>
-          <mesh position={[0, 12.075, OUTER_WALL_Z]} receiveShadow>
-            <boxGeometry args={[12.0, 16.65, 0.6]} />
+          <mesh position={[0, 12.1, OUTER_WALL_Z]} receiveShadow>
+            <boxGeometry args={[22.0, 16.6, 0.6]} />
             <meshStandardMaterial {...wallMatProps} />
           </mesh>
           <mesh position={[OUTER_WALL_X, 10.2, 0]} receiveShadow>
