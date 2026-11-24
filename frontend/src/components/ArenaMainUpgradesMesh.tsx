@@ -471,27 +471,26 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
     };
   }, [gateSpecs, arrowFloorTex]);
 
-  const stairSteps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+  const halfFlightSteps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
   return (
     <group>
       {gateSpecs.map((g, idx) => {
         const cx = g.xSign * 22.25;
         const portalZ = g.zSign * 30.2;
-        // Menghadap lurus sepanjang Concourse Timur/Barat menuju kepala tangga blok penonton!
         const faceYaw = g.zSign > 0 ? Math.PI : 0;
         const dirSignZ = -g.zSign; // Arah keluar dari gate ke tengah lapangan
 
         return (
-          <group key={`vomp-v8-${idx}`}>
-            {/* ==================== SUMUR & TANGGA MASUK NYATA (16 ANAK TANGGA: y = 0.0m -> +4.20m!) ==================== */}
+          <group key={`vomp-v9-${idx}`}>
+            {/* ==================== DOUBLE-FLIGHT SWITCHBACK GATE STAIRCASE (y = 0.0m -> +2.10m -> +4.20m, ZERO WALL COLLISION!) ==================== */}
             <group position={[cx, 0, g.zSign * 32.2]}>
-              {/* Lantai Dasar Lobby Masuk di Kaki Tangga (y = 0.02m) */}
+              {/* Lantai Dasar Kaki Tangga Terhubung Langsung ke Lorong Bawah Tribun (y = 0.02m) */}
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
                 <planeGeometry args={[3.26, 4.0]} />
-                <meshStandardMaterial color="#334155" roughness={0.65} />
+                <meshStandardMaterial color="#2e3746" roughness={0.55} />
               </mesh>
-              {/* Dinding Samping Bagian Bawah Sumur Tangga + Strip LED Penerangan Tangga */}
+              {/* Dinding Samping Sumur Tangga */}
               <mesh position={[-g.xSign * 1.62, 2.1, 0]}>
                 <boxGeometry args={[0.1, 4.2, 4.0]} />
                 <meshStandardMaterial color="#cbd5e1" roughness={0.76} />
@@ -500,37 +499,93 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                 <boxGeometry args={[0.1, 4.2, 4.0]} />
                 <meshStandardMaterial color="#cbd5e1" roughness={0.76} />
               </mesh>
-              {/* 16 Anak Tangga Beton Naik dari Ujung Luar (zSign * +1.9) ke Landing Concourse (zSign * -1.9, y = 4.20m!) */}
-              {stairSteps.map((k) => {
-                const rise = TOP_CONCOURSE_H / stairSteps.length;
-                const run = 3.76 / stairSteps.length;
+
+              {/* FLIGHT 1 (Sisi Luar x = +xSign * 0.76, lebar 1.32m -> gap bersih 16cm dari dinding!): y = 0.0m -> +2.10m */}
+              {halfFlightSteps.map((k) => {
+                const rise = 2.1 / halfFlightSteps.length;
+                const run = 2.7 / halfFlightSteps.length;
                 const h = (k + 1) * rise;
-                const localZ = g.zSign * (1.88 - (k + 0.5) * run);
+                const localZ = -g.zSign * 1.9 + g.zSign * ((k + 0.5) * run);
                 return (
-                  <group key={`vst-${k}`}>
-                    <mesh position={[0, h / 2, localZ]} receiveShadow>
-                      <boxGeometry args={[3.12, h, run + 0.02]} />
-                      <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bfc9d6"} roughness={0.82} />
+                  <group key={`f1-${k}`}>
+                    <mesh position={[g.xSign * 0.76, h - 0.1, localZ]} receiveShadow>
+                      <boxGeometry args={[1.32, 0.2, run + 0.02]} />
+                      <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bfc9d6"} roughness={0.8} />
                     </mesh>
-                    {/* Strip Nosing Anti-Selip Emerald LED di Bibir Tiap Anak Tangga */}
-                    <mesh position={[0, h + 0.008, localZ + g.zSign * (run * 0.44)]}>
-                      <boxGeometry args={[2.94, 0.018, 0.035]} />
-                      <meshBasicMaterial color="#10b981" />
+                    {/* Fancy Under-Tread Warm LED + Emerald Nosing */}
+                    <mesh position={[g.xSign * 0.76, h - 0.03, localZ - g.zSign * (run * 0.52)]}>
+                      <boxGeometry args={[1.22, 0.02, 0.025]} />
+                      <meshBasicMaterial color="#fef3c7" />
                     </mesh>
                   </group>
                 );
               })}
-              {/* Dual Handrail Stainless Miring Kiri-Kanan Sumur Tangga (silinder +Y -> rotX = -zSign * 0.730 rad!) */}
-              {[-1.42, 1.42].map((xh, hi) => (
-                <mesh
-                  key={`vhr-${hi}`}
-                  position={[xh, 2.95, 0]}
-                  rotation={[-g.zSign * 0.73, 0, 0]}
-                >
-                  <cylinderGeometry args={[0.024, 0.024, 5.6, 8]} />
-                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
-                </mesh>
-              ))}
+
+              {/* MID-LEVEL FLAT REST LANDING (+2.10m, kedalaman lega 1.18m x lebar 2.94m -> NOL TABRAKAN TEMBOK!) */}
+              <mesh position={[0, 2.02, g.zSign * 1.38]} receiveShadow>
+                <boxGeometry args={[2.94, 0.18, 1.16]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+              </mesh>
+              <mesh position={[0, 2.38, g.zSign * 1.92]}>
+                <boxGeometry args={[2.6, 0.05, 0.05]} />
+                <meshBasicMaterial color="#fef3c7" />
+              </mesh>
+
+              {/* FLIGHT 2 (Sisi Dalam x = -xSign * 0.76, lebar 1.32m): y = +2.10m -> +4.20m keluar mulus ke Gate Portal! */}
+              {halfFlightSteps.map((k) => {
+                const rise = 2.1 / halfFlightSteps.length;
+                const run = 2.7 / halfFlightSteps.length;
+                const h = 2.1 + (k + 1) * rise;
+                const localZ = g.zSign * 0.8 - g.zSign * ((k + 0.5) * run);
+                return (
+                  <group key={`f2-${k}`}>
+                    <mesh position={[-g.xSign * 0.76, h - 0.1, localZ]} receiveShadow>
+                      <boxGeometry args={[1.32, 0.2, run + 0.02]} />
+                      <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bfc9d6"} roughness={0.8} />
+                    </mesh>
+                    <mesh position={[-g.xSign * 0.76, h - 0.03, localZ + g.zSign * (run * 0.52)]}>
+                      <boxGeometry args={[1.22, 0.02, 0.025]} />
+                      <meshBasicMaterial color="#fef3c7" />
+                    </mesh>
+                  </group>
+                );
+              })}
+
+              {/* Kaca Pemisah Tengah antara Flight 1 (Naik) & Flight 2 (Atas) + Handrail Stainless */}
+              <mesh position={[0, 2.4, -g.zSign * 0.55]}>
+                <boxGeometry args={[0.04, 3.8, 2.74]} />
+                <meshStandardMaterial
+                  color="#bae6fd"
+                  transparent
+                  opacity={0.22}
+                  roughness={0.06}
+                  depthWrite={false}
+                />
+              </mesh>
+              <mesh
+                position={[g.xSign * 1.44, 1.92, -g.zSign * 0.55]}
+                rotation={[g.zSign * 0.91, 0, 0]}
+              >
+                <cylinderGeometry args={[0.022, 0.022, 3.45, 8]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+              </mesh>
+              <mesh
+                position={[-g.xSign * 1.44, 4.02, -g.zSign * 0.55]}
+                rotation={[-g.zSign * 0.91, 0, 0]}
+              >
+                <cylinderGeometry args={[0.022, 0.022, 3.45, 8]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+              </mesh>
+
+              {/* Papan Penunjuk GATE Menyala di Lantai Dasar Lorong Bawah Tribun (y = 3.22m menghadap Lorong!) */}
+              <mesh
+                position={[0, 3.22, -g.zSign * 2.02]}
+                rotation={[0, faceYaw, 0]}
+              >
+                <planeGeometry args={[2.85, 0.48]} />
+                <meshBasicMaterial map={g.tex} />
+              </mesh>
+
               {/* Balustrade Kaca Pengaman Tepi Dalam Sumur Tangga (+4.20m) agar Penonton Concourse Aman */}
               <mesh position={[-g.xSign * 1.62, TOP_CONCOURSE_H + 0.48, 0]}>
                 <boxGeometry args={[0.04, 0.92, 3.92]} />
