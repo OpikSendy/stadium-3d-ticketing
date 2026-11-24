@@ -5,10 +5,19 @@ import * as THREE from "three";
 import {
   createBroadcastMonitorTexture,
   createBrushedHeaderTexture,
+  createLiveBroadcastTvTexture,
   createSignTexture,
   createWasteBinLabelTexture,
+  createWoodPlankTexture,
 } from "./ArenaTextures";
-import { DualStreamWasteBin, SwivelOperatorChair } from "./OrganicFurnitureGeometry";
+import {
+  CognacCurvedArmchair,
+  DualStreamWasteBin,
+  IlluminatedGlassFridge,
+  OrganicIkeaSofa2Seater,
+  OvalWalnutCoffeeTable,
+  SwivelOperatorChair,
+} from "./OrganicFurnitureGeometry";
 
 const TOP_CONCOURSE_H = 4.2;
 const SKYBOX_ELEVATION_Y = 6.55; // 2.35m clear headroom di atas Ring Concourse +4.20m & 1.50m bersih di atas Baris 6!
@@ -812,7 +821,219 @@ function PitchsideServiceStaircases() {
 }
 
 /**
- * 3. MAIN SPECTATOR ENTRANCE LOBBY + CANOPY + 4 E-TICKET QR TURNSTILES (Fasad Selatan z = +34.85)
+ * 2C. EMPAT PRIVATE ROOFED CORNER PITCHSIDE VIP SKY-TERRACE BOXES (VIP BOX NW / NE / SE / SW — Elevasi +1.70m, V9-2)
+ * Memanfaatkan 4 sudut kosong samping tribun menjadi ruang VIP privat beratap akustik lengkap:
+ * - Atap Kanopi Privat (y = +4.16m) + Slat Kayu Oak Plafon + 4 Warm LED Downlights (Privasi 100% dari Concourse Atas!)
+ * - Furnitur Ultra-Comfort Non-Boxy: OrganicIkeaSofa2Seater + CognacCurvedArmchair + OvalWalnutCoffeeTable
+ * - Minibar Hospitality Lengkap: IlluminatedGlassFridge Berisi Minuman, Mesin Espresso, Gelas Kristal & Smart TV 43"!
+ */
+function CornerPitchsideVipBoxes() {
+  const oakTex = useMemo(
+    () => (typeof document !== "undefined" ? createWoodPlankTexture("oak", 2, 2) : null),
+    [],
+  );
+  const tvTex = useMemo(
+    () => (typeof document !== "undefined" ? createLiveBroadcastTvTexture() : null),
+    [],
+  );
+  const boxPlaques = useMemo(() => {
+    if (typeof document === "undefined") return [];
+    const specs: Array<{ label: string; xSign: -1 | 1; zSign: -1 | 1 }> = [
+      { label: "VIP BOX NW · PITCHSIDE", xSign: -1, zSign: -1 },
+      { label: "VIP BOX NE · PITCHSIDE", xSign: 1, zSign: -1 },
+      { label: "VIP BOX SE · PITCHSIDE", xSign: 1, zSign: 1 },
+      { label: "VIP BOX SW · PITCHSIDE", xSign: -1, zSign: 1 },
+    ];
+    return specs.map((sp) => ({
+      ...sp,
+      tex: createSignTexture(sp.label, {
+        width: 640,
+        height: 112,
+        bg: "#0f172a",
+        fg: "#fde68a",
+        fontSize: 44,
+        border: "#f59e0b",
+      }),
+    }));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      oakTex?.dispose();
+      tvTex?.dispose();
+      boxPlaques.forEach((b) => b.tex.dispose());
+    };
+  }, [oakTex, tvTex, boxPlaques]);
+
+  return (
+    <group>
+      {boxPlaques.map((b, idx) => {
+        const cx = b.xSign * 18.2;
+        const cz = b.zSign * 23.3;
+        // Arah diagonal menghadap titik tengah lapangan (0, 0)
+        const faceCourtYaw = Math.atan2(-cx, -cz);
+
+        return (
+          <group key={`cvip-${idx}`} position={[cx, 1.7, cz]}>
+            {/* 1. RAISED OAK DECKING (+0.08m) + WARM PERIMETER LED UNDER-GLOW */}
+            <mesh position={[0, 0.04, 0]} receiveShadow>
+              <boxGeometry args={[4.6, 0.08, 3.62]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#c89762" roughness={0.46} />
+            </mesh>
+            <mesh position={[-b.xSign * 2.28, 0.02, 0]}>
+              <boxGeometry args={[0.04, 0.03, 3.55]} />
+              <meshBasicMaterial color="#fde68a" />
+            </mesh>
+            <mesh position={[0, 0.02, -b.zSign * 1.79]}>
+              <boxGeometry args={[4.52, 0.03, 0.04]} />
+              <meshBasicMaterial color="#fde68a" />
+            </mesh>
+
+            {/* 2. ATAP KANOPI PRIVASI VIP (y = +2.44 relatif -> +4.14m world, rapat di bawah concourse +4.20m!) */}
+            <mesh position={[0, 2.42, 0]} receiveShadow>
+              <boxGeometry args={[4.74, 0.14, 3.74]} />
+              <meshStandardMaterial color="#181e28" metalness={0.48} roughness={0.38} />
+            </mesh>
+            {/* Plafon Akustik Kayu Hangat + 4 Warm LED Downlights di Bawah Atap VIP */}
+            <mesh position={[0, 2.33, 0]}>
+              <boxGeometry args={[4.5, 0.04, 3.5]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#8f633b" roughness={0.62} />
+            </mesh>
+            {[-1.35, 1.35].map((dx, di) =>
+              [-0.95, 0.95].map((dz, dj) => (
+                <mesh key={`vdl-${di}-${dj}`} position={[dx, 2.3, dz]} rotation={[Math.PI / 2, 0, 0]}>
+                  <circleGeometry args={[0.1, 12]} />
+                  <meshBasicMaterial color="#fef3c7" />
+                </mesh>
+              )),
+            )}
+            {/* 4 Tiang Sudut Matte-Black Menopang Atap Privasi VIP */}
+            {[
+              [-2.24, -1.74],
+              [2.24, -1.74],
+              [-2.24, 1.74],
+              [2.24, 1.74],
+            ].map(([px, pz], pi) => (
+              <mesh key={`vcol-${pi}`} position={[px, 1.24, pz]}>
+                <boxGeometry args={[0.1, 2.36, 0.1]} />
+                <meshStandardMaterial color="#141820" metalness={0.72} roughness={0.3} />
+              </mesh>
+            ))}
+
+            {/* 3. DINDING BACKDROP SLAT KAYU WALNUT AKUSTIK + PLAKAT VIP BOX + SMART TV 43" LIVE MATCH */}
+            {[-1.8, -1.4, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0, 1.4, 1.8].map((sx, si) => (
+              <mesh key={`vsl-${si}`} position={[sx, 1.22, b.zSign * 1.72]}>
+                <boxGeometry args={[0.16, 2.24, 0.06]} />
+                <meshStandardMaterial color="#6e4729" roughness={0.58} />
+              </mesh>
+            ))}
+            <mesh
+              position={[-b.xSign * 0.65, 2.02, b.zSign * 1.66]}
+              rotation={[0, b.zSign > 0 ? Math.PI : 0, 0]}
+            >
+              <planeGeometry args={[1.95, 0.34]} />
+              <meshBasicMaterial map={b.tex} />
+            </mesh>
+            {/* Wall-Mounted 43" Live Match Broadcast Monitor */}
+            <group
+              position={[b.xSign * 1.15, 1.56, b.zSign * 1.66]}
+              rotation={[0, b.zSign > 0 ? Math.PI : 0, 0]}
+            >
+              <mesh>
+                <boxGeometry args={[1.28, 0.76, 0.06]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.3} />
+              </mesh>
+              {tvTex && (
+                <mesh position={[0, 0, 0.036]}>
+                  <planeGeometry args={[1.2, 0.68]} />
+                  <meshBasicMaterial map={tvTex} />
+                </mesh>
+              )}
+            </group>
+
+            {/* 4. KACA VIEWING DEPAN RENDAH + WALNUT DRINK RAIL MENGHADAP LAPANGAN */}
+            <mesh position={[-b.xSign * 2.26, 0.52, 0]}>
+              <boxGeometry args={[0.035, 0.88, 3.5]} />
+              <meshStandardMaterial
+                color="#dbeafe"
+                transparent
+                opacity={0.22}
+                roughness={0.06}
+                metalness={0.22}
+                depthWrite={false}
+              />
+            </mesh>
+            <mesh position={[-b.xSign * 2.22, 0.98, 0]}>
+              <boxGeometry args={[0.24, 0.055, 3.56]} />
+              <meshStandardMaterial color="#5c3c24" roughness={0.36} />
+            </mesh>
+            <mesh position={[0, 0.52, -b.zSign * 1.76]}>
+              <boxGeometry args={[4.48, 0.88, 0.035]} />
+              <meshStandardMaterial
+                color="#dbeafe"
+                transparent
+                opacity={0.22}
+                roughness={0.06}
+                metalness={0.22}
+                depthWrite={false}
+              />
+            </mesh>
+            <mesh position={[0, 0.98, -b.zSign * 1.72]}>
+              <boxGeometry args={[4.54, 0.055, 0.24]} />
+              <meshStandardMaterial color="#5c3c24" roughness={0.36} />
+            </mesh>
+
+            {/* 5. FURNITUR ULTRA-COMFORT: ORGANIC IKEA SOFA 2-SEATER + COGNAC CURVED ARMCHAIR + WALNUT COFFEE TABLE */}
+            <OrganicIkeaSofa2Seater
+              position={[b.xSign * 0.28, 0.08, b.zSign * 0.62]}
+              rotationY={faceCourtYaw}
+              fabricColor="#ded6ca"
+              pillowColors={["#475569", "#738c7c"]}
+            />
+            <CognacCurvedArmchair
+              position={[-b.xSign * 1.25, 0.08, b.zSign * 0.72]}
+              rotationY={faceCourtYaw + b.xSign * b.zSign * 0.42}
+            />
+            <OvalWalnutCoffeeTable
+              position={[-b.xSign * 0.55, 0.08, -b.zSign * 0.42]}
+              rotationY={faceCourtYaw}
+              rx={0.62}
+              rz={0.38}
+            />
+
+            {/* 6. MINIBAR HOSPITALITY KOMPLEKS: KULKAS KACA MENYALA + MESIN ESPRESSO + GELAS KRISTAL */}
+            <group
+              position={[b.xSign * 1.82, 0.08, -b.zSign * 0.18]}
+              rotation={[0, b.xSign > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+            >
+              <IlluminatedGlassFridge position={[-0.75, 0, 0]} rotationY={0} height={1.06} />
+              <mesh position={[0.45, 0.52, 0]}>
+                <boxGeometry args={[1.45, 1.02, 0.64]} />
+                <meshStandardMaterial color="#3b281c" roughness={0.48} />
+              </mesh>
+              <mesh position={[0.08, 1.06, 0.02]}>
+                <boxGeometry args={[2.55, 0.06, 0.74]} />
+                <meshStandardMaterial color="#f1f5f9" roughness={0.24} />
+              </mesh>
+              {/* Mesin Espresso Chrome */}
+              <mesh position={[0.25, 1.27, -0.04]}>
+                <boxGeometry args={[0.38, 0.36, 0.32]} />
+                <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.2} />
+              </mesh>
+              {/* 4 Gelas Kristal */}
+              {[0.65, 0.8, 0.95, 1.1].map((xg, gi) => (
+                <mesh key={`vgls-${gi}`} position={[xg, 1.16, 0.02]}>
+                  <cylinderGeometry args={[0.032, 0.026, 0.14, 10]} />
+                  <meshStandardMaterial color="#e0f2fe" transparent opacity={0.55} roughness={0.08} />
+                </mesh>
+              ))}
+            </group>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
  * Memberikan pintu masuk pengunjung utama yang jelas terlihat di Cutaway Overview maupun eksterior selatan!
  */
 function MainSpectatorEntranceSouth() {
@@ -956,6 +1177,7 @@ export function ArenaMainUpgradesMesh({
       <BroadcastCommentatorBooth isCutawayOverview={isCutawayOverview} />
       <SpectatorVomitoryPortals isCutawayOverview={isCutawayOverview} />
       <PitchsideServiceStaircases />
+      <CornerPitchsideVipBoxes />
       <MainSpectatorEntranceSouth />
       <StadiumConcourseWasteBins />
     </group>
