@@ -295,14 +295,14 @@ function VipLoungeWing({
         rz={0.46}
       />
 
-      {/* 2 Accent Armchair Kulit Cognac Melengkung */}
+      {/* 2 Accent Armchair Kulit Cognac Melengkung — menghadap meja kopi & sofa (sandaran di belakang!) */}
       <CognacCurvedArmchair
         position={[xSide * 7.65, 0.03, -42.15]}
-        rotationY={xSide > 0 ? -0.42 : 0.42}
+        rotationY={xSide > 0 ? -0.38 : 0.38}
       />
       <CognacCurvedArmchair
         position={[xSide * 7.55, 0.03, -38.35]}
-        rotationY={xSide > 0 ? Math.PI + 0.55 : Math.PI - 0.55}
+        rotationY={xSide > 0 ? Math.PI + 0.42 : Math.PI - 0.42}
       />
 
       {/* Brass Arc Floor Lamp (di sudut belakang sofa bebas jalur kamera pintu!) + Tanaman Monstera */}

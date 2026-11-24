@@ -158,13 +158,20 @@ function DenseProLockerBay({
 
 /**
  * Kursi Briefing Taktik Organik Melengkung (Cangkang Melengkung Ergonomis + Dudukan Bevel Empuk).
+ * Default rotationY = Math.PI agar bukaan kursi menghadap Utara (-Z, tepat ke Layar Taktik 75") dan sandaran di belakang (+Z)!
  */
-function OrganicTacticalChair({ position }: { position: [number, number, number] }) {
+function OrganicTacticalChair({
+  position,
+  rotationY = Math.PI,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+}) {
   const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.075, 0.46, 0.12, 0.024), []);
   const backShell = useMemo(() => getCurvedBackShellGeometry(0.28, 0.045, 0.36, Math.PI * 0.85), []);
 
   return (
-    <group position={position}>
+    <group position={position} rotation={[0, rotationY, 0]}>
       {/* Kaki Cantilever Baja Matte Black */}
       {[-0.21, 0.21].map((lx, i) => (
         <React.Fragment key={`clg-${i}`}>
@@ -178,10 +185,10 @@ function OrganicTacticalChair({ position }: { position: [number, number, number]
           </mesh>
         </React.Fragment>
       ))}
-      <mesh geometry={seatGeom} position={[0, 0.45, 0]} castShadow>
+      <mesh geometry={seatGeom} position={[0, 0.45, 0.02]} castShadow>
         <meshStandardMaterial color="#1d222b" roughness={0.44} />
       </mesh>
-      <mesh geometry={backShell} position={[0, 0.72, 0.04]} rotation={[0.14, Math.PI / 2, 0]} castShadow>
+      <mesh geometry={backShell} position={[0, 0.72, -0.1]} rotation={[-0.12, 0, 0]} castShadow>
         <meshStandardMaterial color="#151921" roughness={0.42} />
       </mesh>
     </group>

@@ -58,6 +58,8 @@ export function getBeveledPadGeometry(
 
 /**
  * Cangkang sandaran punggung melengkung ergonomis (U-Curve Extrude) untuk Armchair & Kursi Taktik/Broadcast.
+ * Orientasi native v8: sandaran punggung di `-Z` (belakang) dan bukaan duduk menghadap `+Z` (depan),
+ * selaras dengan seluruh sofa & kursi lain agar tidak pernah terbalik!
  */
 export function getCurvedBackShellGeometry(
   radius = 0.34,
@@ -65,12 +67,13 @@ export function getCurvedBackShellGeometry(
   height = 0.48,
   arcSpan = Math.PI * 0.92,
 ): THREE.BufferGeometry {
-  const key = `shell_${radius.toFixed(3)}_${thickness.toFixed(3)}_${height.toFixed(3)}_${arcSpan.toFixed(2)}`;
+  const key = `shell_v8_${radius.toFixed(3)}_${thickness.toFixed(3)}_${height.toFixed(3)}_${arcSpan.toFixed(2)}`;
   const cached = padCache.get(key);
   if (cached) return cached;
 
-  const start = -arcSpan / 2;
-  const end = arcSpan / 2;
+  // Pusat busur di +PI/2 pada Shape 2D (y = +R) -> setelah rotateX(-PI/2) menjadi z = -R (belakang) & terbuka ke +Z (depan)
+  const start = Math.PI / 2 - arcSpan / 2;
+  const end = Math.PI / 2 + arcSpan / 2;
   const s = new THREE.Shape();
   s.absarc(0, 0, radius, start, end, false);
   s.absarc(0, 0, Math.max(0.05, radius - thickness), end, start, true);
@@ -86,6 +89,90 @@ export function getCurvedBackShellGeometry(
   });
   g.rotateX(-Math.PI / 2);
   g.center();
+  padCache.set(key, g);
+  return g;
+}
+
+/**
+ * Bingkai persegi membulat berongga (ExtrudeGeometry + Path hole) untuk bodi & bibir bullnose Bak Mandi Hydrotherapy.
+ */
+export function getHollowRoundedFrameGeometry(
+  outerW: number,
+  outerD: number,
+  innerW: number,
+  innerD: number,
+  height: number,
+  outerR = 0.14,
+  innerR = 0.08,
+  bevel = 0.028,
+): THREE.BufferGeometry {
+  const key = `hframe_${outerW.toFixed(2)}_${outerD.toFixed(2)}_${innerW.toFixed(2)}_${innerD.toFixed(2)}_${height.toFixed(2)}_${bevel.toFixed(3)}`;
+  const cached = padCache.get(key);
+  if (cached) return cached;
+
+  const makeRoundedRect = (w: number, d: number, r: number, isHole: boolean) => {
+    const rr = Math.min(r, w * 0.42, d * 0.42);
+    const hw = w / 2;
+    const hd = d / 2;
+    const p = isHole ? new THREE.Path() : new THREE.Shape();
+    p.moveTo(-hw + rr, -hd);
+    p.lineTo(hw - rr, -hd);
+    p.quadraticCurveTo(hw, -hd, hw, -hd + rr);
+    p.lineTo(hw, hd - rr);
+    p.quadraticCurveTo(hw, hd, hw - rr, hd);
+    p.lineTo(-hw + rr, hd);
+    p.quadraticCurveTo(-hw, hd, -hw, hd - rr);
+    p.lineTo(-hw, -hd + rr);
+    p.quadraticCurveTo(-hw, -hd, -hw + rr, -hd);
+    return p;
+  };
+
+  const outer = makeRoundedRect(outerW, outerD, outerR, false) as THREE.Shape;
+  const hole = makeRoundedRect(innerW, innerD, innerR, true) as THREE.Path;
+  outer.holes.push(hole);
+
+  const g = new THREE.ExtrudeGeometry(outer, {
+    depth: Math.max(0.02, height - bevel * 2),
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel * 0.85,
+    bevelSegments: 3,
+    curveSegments: 10,
+  });
+  g.rotateX(-Math.PI / 2);
+  g.center();
+  padCache.set(key, g);
+  return g;
+}
+
+/**
+ * Geometri kursi santai spa berkontur gelombang ergonomis (Bezier Wave Chaise Longue) untuk Zona Cool-Down.
+ */
+export function getWaveLoungerGeometry(width = 0.68): THREE.BufferGeometry {
+  const key = `wavelounger_${width.toFixed(2)}`;
+  const cached = padCache.get(key);
+  if (cached) return cached;
+
+  const s = new THREE.Shape();
+  s.moveTo(-0.92, 0.86);
+  s.bezierCurveTo(-0.74, 0.82, -0.52, 0.34, -0.18, 0.32);
+  s.bezierCurveTo(0.14, 0.3, 0.34, 0.56, 0.62, 0.5);
+  s.bezierCurveTo(0.8, 0.46, 0.92, 0.36, 0.96, 0.32);
+  s.lineTo(0.96, 0.21);
+  s.bezierCurveTo(0.86, 0.24, 0.72, 0.37, 0.58, 0.38);
+  s.bezierCurveTo(0.32, 0.42, 0.14, 0.18, -0.18, 0.2);
+  s.bezierCurveTo(-0.56, 0.22, -0.78, 0.68, -0.96, 0.74);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: width,
+    bevelEnabled: true,
+    bevelThickness: 0.028,
+    bevelSize: 0.024,
+    bevelSegments: 3,
+    curveSegments: 18,
+  });
+  g.translate(0, 0, -width / 2);
   padCache.set(key, g);
   return g;
 }
@@ -438,11 +525,11 @@ export function CognacCurvedArmchair({
       <mesh geometry={seatGeom} position={[0, 0.41, 0.02]} castShadow receiveShadow>
         <meshStandardMaterial color={leatherColor} roughness={0.44} metalness={0.05} />
       </mesh>
-      {/* Cangkang Sandaran & Lengan Melengkung Organik */}
+      {/* Cangkang Sandaran & Lengan Melengkung Organik (sandaran di -Z, bukaan duduk menghadap +Z!) */}
       <mesh
         geometry={shellGeom}
-        position={[0, 0.65, -0.02]}
-        rotation={[0.14, -Math.PI / 2, 0]}
+        position={[0, 0.65, -0.1]}
+        rotation={[-0.12, 0, 0]}
         castShadow
       >
         <meshStandardMaterial color={leatherColor} roughness={0.46} metalness={0.05} />

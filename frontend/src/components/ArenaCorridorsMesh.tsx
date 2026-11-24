@@ -343,8 +343,9 @@ export function ArenaCorridorsMesh({
         )}
 
         {/* --- PORTAL BARAT TERBUKA: HOME · BINTANG TIMUR (x = -6.40, Bukaan Pintu z = -48.0..-45.6!) --- */}
-        <mesh position={[-6.4, 1.82, -49.75]}>
-          <boxGeometry args={[0.26, 3.64, 3.5]} />
+        {/* Memanjang kontinyu z = -48.0 .. -52.35 (overlap 15cm ke dinding Spa z = -52.20 -> NOL CELAH ke CCTV!) */}
+        <mesh position={[-6.4, 1.82, -50.175]} receiveShadow>
+          <boxGeometry args={[0.28, 3.64, 4.35]} />
           <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
         </mesh>
         <mesh position={[-6.4, 1.82, -44.9]}>
@@ -382,8 +383,9 @@ export function ArenaCorridorsMesh({
         </mesh>
 
         {/* --- PORTAL TIMUR TERBUKA: AWAY · BLACK STEEL (x = +6.40, Bukaan Pintu z = -48.0..-45.6!) --- */}
-        <mesh position={[6.4, 1.82, -49.75]}>
-          <boxGeometry args={[0.26, 3.64, 3.5]} />
+        {/* Memanjang kontinyu z = -48.0 .. -52.35 (overlap 15cm ke dinding Spa z = -52.20 -> NOL CELAH ke CCTV!) */}
+        <mesh position={[6.4, 1.82, -50.175]} receiveShadow>
+          <boxGeometry args={[0.28, 3.64, 4.35]} />
           <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
         </mesh>
         <mesh position={[6.4, 1.82, -44.9]}>
