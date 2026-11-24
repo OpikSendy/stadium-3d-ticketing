@@ -617,31 +617,26 @@ export function IndoorArenaMesh({
       <GlassBalustradeRun position={[-2.54, TOP_CONCOURSE_H, -28.55]} length={6.6} rotationY={Math.PI / 2} height={0.95} />
       <GlassBalustradeRun position={[2.54, TOP_CONCOURSE_H, -28.55]} length={6.6} rotationY={Math.PI / 2} height={0.95} />
 
-      {/* Rear Safety Glass Parapet di Belakang Baris 6 (Terbuka di 2 tangga aisle z = ±6.60m & Commentator Booth Barat!) */}
+      {/* Rear Safety Glass Parapet di Belakang Baris 6 — Penuh & Simetris Timur + Barat (Skybox Barat melayang di +6.55m!) */}
       {[
         { zc: -14.2, len: 12.6 },
         { zc: 0.0, len: 10.6 },
         { zc: 14.2, len: 12.6 },
       ].map((seg, i) => (
-        <GlassBalustradeRun
-          key={`rpar-e-${i}`}
-          position={[21.52, TOP_CONCOURSE_H, seg.zc]}
-          length={seg.len}
-          rotationY={Math.PI / 2}
-          height={0.86}
-        />
-      ))}
-      {[
-        { zc: -14.2, len: 12.6 },
-        { zc: 14.2, len: 12.6 },
-      ].map((seg, i) => (
-        <GlassBalustradeRun
-          key={`rpar-w-${i}`}
-          position={[-21.52, TOP_CONCOURSE_H, seg.zc]}
-          length={seg.len}
-          rotationY={Math.PI / 2}
-          height={0.86}
-        />
+        <React.Fragment key={`rpar-ew-${i}`}>
+          <GlassBalustradeRun
+            position={[21.52, TOP_CONCOURSE_H, seg.zc]}
+            length={seg.len}
+            rotationY={Math.PI / 2}
+            height={0.86}
+          />
+          <GlassBalustradeRun
+            position={[-21.52, TOP_CONCOURSE_H, seg.zc]}
+            length={seg.len}
+            rotationY={Math.PI / 2}
+            height={0.86}
+          />
+        </React.Fragment>
       ))}
       {[-8.2, 8.2].map((xc, i) => (
         <GlassBalustradeRun key={`rpar-s-${i}`} position={[xc, TOP_CONCOURSE_H, 31.92]} length={13.0} height={0.86} />
@@ -756,7 +751,7 @@ export function IndoorArenaMesh({
               />
               <WallLabel
                 text={`BLOK B-${idx + 1}`}
-                position={[-OUTER_WALL_X + 0.36, idx === 1 ? 7.65 : 6.35, zCenter]}
+                position={[-OUTER_WALL_X + 0.36, idx === 1 ? 5.65 : 6.35, zCenter]}
                 rotation={[0, Math.PI / 2, 0]}
                 size={[3.8, 0.82]}
                 fg={wallSignColor}
@@ -790,7 +785,7 @@ export function IndoorArenaMesh({
           <WallLabel text="UTARA" position={[0, 11.45, -OUTER_WALL_Z + 0.36]} rotation={[0, 0, 0]} size={[6.2, 1.45]} fg={wallSignColor} fontSize={92} />
           <WallLabel text="SELATAN" position={[0, 11.45, OUTER_WALL_Z - 0.36]} rotation={[0, Math.PI, 0]} size={[7.4, 1.45]} fg={wallSignColor} fontSize={92} />
           <WallLabel text="TIMUR" position={[OUTER_WALL_X - 0.36, 9.8, 0]} rotation={[0, -Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
-          <WallLabel text="BARAT" position={[-OUTER_WALL_X + 0.36, 9.8, 0]} rotation={[0, Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
+          <WallLabel text="BARAT" position={[-OUTER_WALL_X + 0.36, 10.65, 0]} rotation={[0, Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
 
           {/* Pilar Kolom & Jendela Clerestory */}
           {[-18.5, -9.5, 9.5, 18.5].map((xCol, idx) => (
