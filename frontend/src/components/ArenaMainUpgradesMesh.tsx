@@ -318,17 +318,23 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
           <boxGeometry args={[1.18, 0.14, 1.26]} />
           <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.42} />
         </mesh>
-        {/* 12 Anak Tangga Baja Anti-Slip Naik dari Concourse Selatan (z = +8.45 -> +5.45) */}
+        {/* 12 Anak Tangga Baja Anti-Slip + Under-Tread LED Hangat Naik dari Concourse Selatan (z = +8.45 -> +5.45) */}
         {accessSteps.map((stepIdx) => {
           const rise = 2.35 / accessSteps.length;
           const run = 3.0 / accessSteps.length;
           const sy = (stepIdx + 0.5) * rise;
           const sz = 8.45 - (stepIdx + 0.5) * run;
           return (
-            <mesh key={`bst-${stepIdx}`} position={[0, sy, sz]} receiveShadow>
-              <boxGeometry args={[1.08, 0.08, run + 0.04]} />
-              <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.45} />
-            </mesh>
+            <group key={`bst-${stepIdx}`}>
+              <mesh position={[0, sy, sz]} receiveShadow>
+                <boxGeometry args={[1.08, 0.08, run + 0.04]} />
+                <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.45} />
+              </mesh>
+              <mesh position={[0, sy - 0.045, sz + run * 0.45]}>
+                <boxGeometry args={[0.98, 0.016, 0.02]} />
+                <meshBasicMaterial color="#fef3c7" />
+              </mesh>
+            </group>
           );
         })}
         {/* 2 Stringer Baja Miring Menopang Anak Tangga (panjang di sumbu Z -> rotX = +0.665 agar naik ke -Z!) */}

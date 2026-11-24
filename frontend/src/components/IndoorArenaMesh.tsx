@@ -511,10 +511,21 @@ export function IndoorArenaMesh({
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
             {[-6.6, 6.6].map((za, ai) => (
-              <mesh key={`ae-${ai}`} position={[centerEW - 0.02, stepY + 0.014, za]} receiveShadow>
-                <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
-                <meshStandardMaterial color={aisleColor} roughness={0.82} />
-              </mesh>
+              <React.Fragment key={`ae-${ai}`}>
+                <mesh position={[centerEW - 0.02, stepY + 0.014, za]} receiveShadow>
+                  <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
+                  <meshStandardMaterial color={aisleColor} roughness={0.82} />
+                </mesh>
+                {/* Fancy Under-Tread Recessed Warm LED Lighting di Bawah Bibir Pijakan Tangga Blok Timur */}
+                <mesh position={[innerEW - 0.025, stepH - 0.032, za]}>
+                  <boxGeometry args={[0.024, 0.026, 2.02]} />
+                  <meshBasicMaterial color="#fef3c7" />
+                </mesh>
+                <mesh position={[innerEW + treadDepth * 0.48, stepH + 0.22, za]}>
+                  <boxGeometry args={[0.022, 0.024, 2.02]} />
+                  <meshBasicMaterial color="#fef3c7" />
+                </mesh>
+              </React.Fragment>
             ))}
             {stairAoTex && (
               <mesh
@@ -532,10 +543,21 @@ export function IndoorArenaMesh({
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
             {[-6.6, 6.6].map((za, ai) => (
-              <mesh key={`aw-${ai}`} position={[-centerEW + 0.02, stepY + 0.014, za]} receiveShadow>
-                <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
-                <meshStandardMaterial color={aisleColor} roughness={0.82} />
-              </mesh>
+              <React.Fragment key={`aw-${ai}`}>
+                <mesh position={[-centerEW + 0.02, stepY + 0.014, za]} receiveShadow>
+                  <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
+                  <meshStandardMaterial color={aisleColor} roughness={0.82} />
+                </mesh>
+                {/* Fancy Under-Tread Recessed Warm LED Lighting di Bawah Bibir Pijakan Tangga Blok Barat */}
+                <mesh position={[-innerEW + 0.025, stepH - 0.032, za]}>
+                  <boxGeometry args={[0.024, 0.026, 2.02]} />
+                  <meshBasicMaterial color="#fef3c7" />
+                </mesh>
+                <mesh position={[-innerEW - treadDepth * 0.48, stepH + 0.22, za]}>
+                  <boxGeometry args={[0.022, 0.024, 2.02]} />
+                  <meshBasicMaterial color="#fef3c7" />
+                </mesh>
+              </React.Fragment>
             ))}
             {stairAoTex && (
               <mesh
@@ -556,6 +578,10 @@ export function IndoorArenaMesh({
               <boxGeometry args={[1.1, stepH + 0.014, treadDepth + 0.02]} />
               <meshStandardMaterial color={aisleColor} roughness={0.82} />
             </mesh>
+            <mesh position={[-3.05, stepH - 0.032, -innerNS + 0.025]}>
+              <boxGeometry args={[0.96, 0.026, 0.024]} />
+              <meshBasicMaterial color="#fef3c7" />
+            </mesh>
 
             {/* UTARA KANAN (BLOK U-2: x = +2.50..+14.80, tangga samping aman 1.17m di tepi lorong!) */}
             <mesh position={[8.65, stepY, -centerNS]} receiveShadow>
@@ -566,8 +592,12 @@ export function IndoorArenaMesh({
               <boxGeometry args={[1.1, stepH + 0.014, treadDepth + 0.02]} />
               <meshStandardMaterial color={aisleColor} roughness={0.82} />
             </mesh>
+            <mesh position={[3.05, stepH - 0.032, -innerNS + 0.025]}>
+              <boxGeometry args={[0.96, 0.026, 0.024]} />
+              <meshBasicMaterial color="#fef3c7" />
+            </mesh>
 
-            {/* SELATAN (x = -14.80..+14.80, lebar 29.60m + tangga tengah 2.8m) */}
+            {/* SELATAN (x = -14.80..+14.80, lebar 29.60m + tangga tengah 2.8m + Fancy Under-Tread LEDs!) */}
             <mesh position={[0, stepY, centerNS]} receiveShadow>
               <boxGeometry args={[29.6, stepH, treadDepth]} />
               <meshStandardMaterial {...stepMatProps} />
@@ -575,6 +605,10 @@ export function IndoorArenaMesh({
             <mesh position={[0, stepY + 0.014, centerNS - 0.02]} receiveShadow>
               <boxGeometry args={[2.8, stepH + 0.014, treadDepth + 0.02]} />
               <meshStandardMaterial color={aisleColor} roughness={0.82} />
+            </mesh>
+            <mesh position={[0, stepH - 0.032, innerNS - 0.025]}>
+              <boxGeometry args={[2.58, 0.026, 0.024]} />
+              <meshBasicMaterial color="#fef3c7" />
             </mesh>
             {stairAoTex && (
               <mesh

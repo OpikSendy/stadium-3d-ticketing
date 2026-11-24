@@ -55,12 +55,63 @@ export function ArenaCorridorsMesh({
     });
   }, []);
 
-  // Kubah Atap Putih Ikonik di Atas Lorong GARUDA ARENA (Terlihat di Cutaway Overview seperti target render!)
-  const whiteVaultGeom = useMemo(() => {
-    const geom = new THREE.CylinderGeometry(2.65, 2.65, 19.2, 20, 1, true, 0, Math.PI);
+  // Kubah Atap Putih Ikonik di Atas Lorong GARUDA ARENA + Sculpted Semicircular Arch Tympanum (Zero Hollow Gap!)
+  const { whiteVaultGeom, archLunetteGeom, garudaCrestTex } = useMemo(() => {
+    const geom = new THREE.CylinderGeometry(2.65, 2.65, 19.2, 24, 1, true, 0, Math.PI);
     geom.rotateZ(Math.PI / 2);
     geom.rotateY(Math.PI / 2);
-    return geom;
+
+    // Panel setengah lingkaran penuh menutup 100% rongga tepat di atas fascia GARUDA ARENA!
+    const lShape = new THREE.Shape();
+    lShape.absarc(0, 0, 2.52, 0, Math.PI, false);
+    lShape.closePath();
+    const lunette = new THREE.ShapeGeometry(lShape, 28);
+
+    let crestTex: THREE.CanvasTexture | null = null;
+    if (typeof document !== "undefined") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext("2d");
+      if (g) {
+        g.clearRect(0, 0, 512, 512);
+        g.fillStyle = "#0f172a";
+        g.beginPath();
+        g.arc(256, 256, 236, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "#f59e0b";
+        g.lineWidth = 18;
+        g.beginPath();
+        g.arc(256, 256, 222, 0, Math.PI * 2);
+        g.stroke();
+        g.strokeStyle = "#10b981";
+        g.lineWidth = 6;
+        g.beginPath();
+        g.arc(256, 256, 196, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = "#fbbf24";
+        g.beginPath();
+        g.moveTo(256, 112);
+        g.lineTo(368, 198);
+        g.lineTo(318, 218);
+        g.lineTo(256, 170);
+        g.lineTo(194, 218);
+        g.lineTo(144, 198);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "#f8fafc";
+        g.font = '900 58px "Barlow Condensed", system-ui, sans-serif';
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText("GARUDA", 256, 286);
+        g.fillStyle = "#6ee7b7";
+        g.font = '700 28px "Barlow Condensed", system-ui, sans-serif';
+        g.fillText("FUTSAL ARENA", 256, 342);
+        crestTex = new THREE.CanvasTexture(c);
+        crestTex.colorSpace = THREE.SRGBColorSpace;
+      }
+    }
+    return { whiteVaultGeom: geom, archLunetteGeom: lunette, garudaCrestTex: crestTex };
   }, []);
 
   useEffect(() => {
@@ -72,6 +123,8 @@ export function ArenaCorridorsMesh({
       securityHeaderTex?.dispose();
       wallEmblemTex?.dispose();
       whiteVaultGeom.dispose();
+      archLunetteGeom.dispose();
+      garudaCrestTex?.dispose();
     };
   }, [
     concretePbr,
@@ -81,6 +134,8 @@ export function ArenaCorridorsMesh({
     securityHeaderTex,
     wallEmblemTex,
     whiteVaultGeom,
+    archLunetteGeom,
+    garudaCrestTex,
   ]);
 
   const inTunnelOrMix = activeZone === "PLAYER_TUNNEL";
@@ -95,17 +150,67 @@ export function ArenaCorridorsMesh({
     <group>
       {/* ==================== 1. LORONG PEMAIN UTAMA "GARUDA ARENA" (z: -44.2..-25.2) ==================== */}
       <group>
-        {/* Kubah Atap Putih Melengkung Eksterior Lorong (Persis Cutaway Render Target!) */}
-        <mesh geometry={whiteVaultGeom} position={[0, 3.68, -34.7]} castShadow receiveShadow>
+        {/* Kubah Atap Putih Melengkung Eksterior Lorong (Naik ke y=4.15 -> apex 6.80m!) */}
+        <mesh geometry={whiteVaultGeom} position={[0, 4.15, -34.7]} receiveShadow>
           <meshStandardMaterial color="#f8fafc" roughness={0.35} metalness={0.08} side={THREE.DoubleSide} />
         </mesh>
-        {/* Facia Depan Kubah Putih menghadap Lapangan */}
+        {/* Facia Depan Kubah Putih "GARUDA ARENA" tepat di bawah setengah lingkaran (y = 3.84 -> 3.48..4.20m!) */}
         {garudaHeaderTex && (
-          <mesh position={[0, 3.75, -25.05]}>
-            <planeGeometry args={[4.8, 0.72]} />
+          <mesh position={[0, 3.84, -25.05]}>
+            <planeGeometry args={[5.15, 0.72]} />
             <meshBasicMaterial map={garudaHeaderTex} />
           </mesh>
         )}
+
+        {/* SCULPTED ARCHITECTURAL SEMICIRCULAR ARCH TYMPANUM (y = 4.18..6.78m — NOL RONGGA KOSONG DI ATAS GARUDA ARENA!) */}
+        <group position={[0, 4.18, -25.1]}>
+          {/* Ring Busur Matte-Charcoal + Warm Inner LED Arch Halo */}
+          <mesh position={[0, 0, 0.04]}>
+            <torusGeometry args={[2.6, 0.075, 10, 32, Math.PI]} />
+            <meshStandardMaterial color="#181c24" metalness={0.68} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0, 0.05]}>
+            <torusGeometry args={[2.48, 0.03, 8, 32, Math.PI]} />
+            <meshBasicMaterial color="#fef3c7" />
+          </mesh>
+          {/* Kaca Gelap Arsitektural Menutup Penuh Setengah Lingkaran (Rapat ke Fascia GARUDA ARENA!) */}
+          <mesh geometry={archLunetteGeom} position={[0, 0, -0.02]}>
+            <meshStandardMaterial
+              color="#1e293b"
+              transparent
+              opacity={0.86}
+              roughness={0.26}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          {/* Sirip Vertikal Kayu Oak/Emas Simetris di Dalam Busur */}
+          {[-2.1, -1.8, -1.5, -1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1].map((lx, li) => {
+            const finH = Math.sqrt(Math.max(0, 2.46 * 2.46 - lx * lx)) - 0.08;
+            if (finH <= 0.12) return null;
+            return (
+              <mesh key={`afin-${li}`} position={[lx, finH / 2 + 0.02, 0.02]}>
+                <boxGeometry args={[0.06, finH, 0.1]} />
+                <meshStandardMaterial color="#c89558" roughness={0.48} />
+              </mesh>
+            );
+          })}
+          {/* Transom Bawah Rapat di Atas GARUDA ARENA */}
+          <mesh position={[0, 0.04, 0.04]}>
+            <boxGeometry args={[5.2, 0.08, 0.14]} />
+            <meshStandardMaterial color="#181c24" metalness={0.68} roughness={0.28} />
+          </mesh>
+          {/* Medali Emblem GARUDA FUTSAL ARENA Bercahaya di Pusat Setengah Lingkaran */}
+          <mesh position={[0, 1.38, 0.06]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.68, 0.68, 0.1, 24]} />
+            <meshStandardMaterial color="#0f172a" metalness={0.65} roughness={0.28} />
+          </mesh>
+          {garudaCrestTex && (
+            <mesh position={[0, 1.38, 0.12]}>
+              <circleGeometry args={[0.66, 24]} />
+              <meshBasicMaterial map={garudaCrestTex} transparent />
+            </mesh>
+          )}
+        </group>
 
         {/* Lantai Karet Sport Arang Gelap + Garis Pandu Tengah Emerald-Putih */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, -34.7]} receiveShadow>
