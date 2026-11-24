@@ -125,9 +125,9 @@ export function ArenaBackOfHouseMesh({
       />
       {homeLightsActive && (
         <>
-          <pointLight position={[-17.2, 3.1, -48.2]} intensity={42} distance={20} color="#fff6e6" />
-          <pointLight position={[-19.8, 3.1, -56.4]} intensity={44} distance={18} color="#f8fafc" />
-          <pointLight position={[-13.4, 2.35, -57.2]} intensity={32} distance={13} color="#fbbf24" />
+          <pointLight position={[-14.8, 3.1, -48.2]} intensity={42} distance={22} color="#fff6e6" />
+          <pointLight position={[-20.8, 3.1, -55.4]} intensity={42} distance={20} color="#f8fafc" />
+          <pointLight position={[-11.2, 2.65, -56.4]} intensity={36} distance={18} color="#fde68a" />
         </>
       )}
 
@@ -149,9 +149,9 @@ export function ArenaBackOfHouseMesh({
       />
       {awayLightsActive && (
         <>
-          <pointLight position={[17.2, 3.1, -48.2]} intensity={42} distance={20} color="#fff6e6" />
-          <pointLight position={[19.8, 3.1, -56.4]} intensity={44} distance={18} color="#f8fafc" />
-          <pointLight position={[13.4, 2.35, -57.2]} intensity={32} distance={13} color="#fbbf24" />
+          <pointLight position={[14.8, 3.1, -48.2]} intensity={42} distance={22} color="#fff6e6" />
+          <pointLight position={[20.8, 3.1, -55.4]} intensity={42} distance={20} color="#f8fafc" />
+          <pointLight position={[11.2, 2.65, -56.4]} intensity={36} distance={18} color="#fde68a" />
         </>
       )}
     </group>
