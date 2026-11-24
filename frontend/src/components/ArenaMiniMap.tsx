@@ -209,15 +209,21 @@ export function ArenaMiniMap({
               />
               {/* Ring Concourse 360° */}
               <rect x="21" y="73" width="178" height="110" rx="12" fill="none" stroke="#94a3b8" strokeWidth="0.85" />
-              {/* Garis Undakan Tribun Timur & Barat */}
+              {/* Garis Undakan Tribun Timur & Barat (3 Blok B1-B3 & T1-T3 + 2 Tangga Aisle!) */}
               <rect x="27" y="88" width="24" height="78" fill="none" stroke="#334155" strokeWidth="0.9" />
               <line x1="33" y1="88" x2="33" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
               <line x1="39" y1="88" x2="39" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
               <line x1="45" y1="88" x2="45" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="27" y1="114" x2="51" y2="114" stroke="#0f172a" strokeWidth="1.1" />
+              <line x1="27" y1="140" x2="51" y2="140" stroke="#0f172a" strokeWidth="1.1" />
               <rect x="169" y="88" width="24" height="78" fill="none" stroke="#334155" strokeWidth="0.9" />
               <line x1="175" y1="88" x2="175" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
               <line x1="181" y1="88" x2="181" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
               <line x1="187" y1="88" x2="187" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
+              <line x1="169" y1="114" x2="193" y2="114" stroke="#0f172a" strokeWidth="1.1" />
+              <line x1="169" y1="140" x2="193" y2="140" stroke="#0f172a" strokeWidth="1.1" />
+              {/* Main Spectator Entrance Lobby Selatan */}
+              <line x1="94" y1="190" x2="126" y2="190" stroke="#059669" strokeWidth="3.2" />
               {/* Tribun Selatan */}
               <rect x="58" y="164" width="104" height="14" fill="none" stroke="#334155" strokeWidth="0.9" />
               {/* Lapangan Futsal FIFA CAD Line-Art */}
@@ -227,6 +233,21 @@ export function ArenaMiniMap({
               <path d="M 94 90 A 14 14 0 0 0 126 90" fill="none" stroke="#0f172a" strokeWidth="0.85" />
               <path d="M 94 158 A 14 14 0 0 1 126 158" fill="none" stroke="#0f172a" strokeWidth="0.85" />
             </g>
+
+            {/* Hotspot Klik Langsung: Broadcast & Commentator Booth (Concourse Barat +4.20m) */}
+            <rect
+              x="16"
+              y="113"
+              width="9"
+              height="28"
+              rx="2"
+              data-testid="minimap-svg-commentator"
+              onClick={() => onSelectZone("COMMENTATOR_BOOTH")}
+              className="cursor-pointer"
+              fill={activeZone === "COMMENTATOR_BOOTH" ? "#dc2626" : "#fee2e2"}
+              stroke="#b91c1c"
+              strokeWidth="1.2"
+            />
 
             {/* Indikator Kamera Real-Time + FOV Cone (RAF Ref -> 0 React re-render) */}
             <g ref={markerGroupRef} transform="translate(110 176) rotate(180)">

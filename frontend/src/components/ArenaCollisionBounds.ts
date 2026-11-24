@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 export type ArenaZoneId =
   | "MAIN_ARENA"
+  | "COMMENTATOR_BOOTH"
   | "PLAYER_TUNNEL"
   | "HOME_LOCKER"
   | "HOME_SPA"
@@ -79,6 +80,16 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     minDistance: 2.2,
     maxDistance: 145,
   },
+  COMMENTATOR_BOOTH: {
+    id: "COMMENTATOR_BOOTH",
+    label: "Ruang Komentator · Tribun Barat",
+    shortLabel: "Komentator",
+    position: [-23.1, 5.72, 0.0],
+    target: [4.0, 2.2, 0.0],
+    fov: 66,
+    minDistance: 0.6,
+    maxDistance: 8.0,
+  },
   PLAYER_TUNNEL: {
     id: "PLAYER_TUNNEL",
     label: "Lorong & Mix Zone",
@@ -133,7 +144,8 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
 
 // Graf konektivitas nyata untuk Smooth Waypoint Corridor Glide antar-ruangan
 const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
-  MAIN_ARENA: ["PLAYER_TUNNEL"],
+  MAIN_ARENA: ["PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
+  COMMENTATOR_BOOTH: ["MAIN_ARENA"],
   PLAYER_TUNNEL: ["MAIN_ARENA", "HOME_LOCKER", "AWAY_LOCKER"],
   HOME_LOCKER: ["PLAYER_TUNNEL", "HOME_SPA"],
   HOME_SPA: ["HOME_LOCKER"],
@@ -166,7 +178,13 @@ export function buildCorridorGlideWaypoints(
   const dest = new THREE.Vector3(...ZONE_CAMERA_PRESETS[toZone].position);
   if (fromZone === toZone) return [fromPos.clone(), dest];
 
-  // Jika salah satu sisi adalah Overview aerial (y > 10m), lakukan transisi arsitektural mulus langsung
+  // Jika salah satu sisi adalah Overview aerial (y > 10m) atau Commentator Booth (+5.7m), transisi arsitektural mulus!
+  if (toZone === "COMMENTATOR_BOOTH") {
+    return [fromPos.clone(), new THREE.Vector3(-12.0, 7.2, 0.0), dest];
+  }
+  if (fromZone === "COMMENTATOR_BOOTH") {
+    return [fromPos.clone(), new THREE.Vector3(-12.0, 7.2, 0.0), dest];
+  }
   if (fromZone === "MAIN_ARENA" && fromPos.y > 10) {
     return [fromPos.clone(), new THREE.Vector3(0, 12, -28), new THREE.Vector3(0, 2.2, -36), dest];
   }
@@ -337,6 +355,19 @@ export function clampCameraToSolidArena(
       target.x = THREE.MathUtils.clamp(target.x, -26, 26);
       target.z = THREE.MathUtils.clamp(target.z, -62, 36);
       target.y = THREE.MathUtils.clamp(target.y, 0.0, 12.0);
+    }
+    return;
+  }
+
+  // 1b. Ruang Komentator & Siaran TV (Elevasi +4.20..+6.88m di atas Baris 6 Tribun Barat)
+  if (activeZone === "COMMENTATOR_BOOTH") {
+    pos.x = THREE.MathUtils.clamp(pos.x, -23.5, -21.55);
+    pos.z = THREE.MathUtils.clamp(pos.z, -3.7, 3.7);
+    pos.y = THREE.MathUtils.clamp(pos.y, 5.15, 6.38);
+    if (target) {
+      target.x = THREE.MathUtils.clamp(target.x, -22.5, 22.0);
+      target.z = THREE.MathUtils.clamp(target.z, -24.0, 24.0);
+      target.y = THREE.MathUtils.clamp(target.y, 0.2, 9.0);
     }
     return;
   }

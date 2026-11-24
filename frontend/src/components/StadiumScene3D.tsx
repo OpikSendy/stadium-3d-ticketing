@@ -366,22 +366,25 @@ function SpatialCameraRig({
     }
 
     if (stageMode === "STAND" && selectedStand) {
-      desiredFov.current = 52;
       if (selectedStand === "EAST") {
-        desiredPos.current.set(-6.4, 4.75, 0.0);
-        desiredTarget.current.set(18.5, 3.45, 0.0);
+        desiredFov.current = 58;
+        desiredPos.current.set(-10.2, 5.45, 0.0);
+        desiredTarget.current.set(18.5, 3.65, 0.0);
       } else if (selectedStand === "WEST") {
-        desiredPos.current.set(6.4, 4.75, 0.0);
-        desiredTarget.current.set(-18.5, 3.45, 0.0);
+        desiredFov.current = 58;
+        desiredPos.current.set(10.2, 5.45, 0.0);
+        desiredTarget.current.set(-18.5, 4.1, 0.0);
       } else if (selectedStand === "NORTH") {
-        desiredPos.current.set(0.0, 4.75, -4.6);
-        desiredTarget.current.set(0.0, 3.45, -28.8);
+        desiredFov.current = 54;
+        desiredPos.current.set(0.0, 5.1, -3.2);
+        desiredTarget.current.set(0.0, 3.85, -29.2);
       } else {
-        desiredPos.current.set(0.0, 4.75, 4.6);
-        desiredTarget.current.set(0.0, 3.45, 28.8);
+        desiredFov.current = 54;
+        desiredPos.current.set(0.0, 5.1, 3.2);
+        desiredTarget.current.set(0.0, 3.85, 29.2);
       }
       transitioning.current = true;
-      applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, 52);
+      applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, desiredFov.current);
       return;
     }
 
@@ -571,18 +574,24 @@ function SpatialCameraRig({
           const prevZ = camera.position.z;
           camera.position.x += walkDeltaVec.current.x;
           camera.position.z += walkDeltaVec.current.z;
-          clampToWalkablePortalGraph(camera.position);
+          if (activeZone === "COMMENTATOR_BOOTH") {
+            clampCameraToSolidArena(camera.position, null, "COMMENTATOR_BOOTH", false, false);
+          } else {
+            clampToWalkablePortalGraph(camera.position);
+          }
           const movedX = camera.position.x - prevX;
           const movedZ = camera.position.z - prevZ;
           controlsRef.current.target.x += movedX;
           controlsRef.current.target.z += movedZ;
           controlsRef.current.update();
 
-          const detected = detectWalkableZone(camera.position.x, camera.position.z, activeZone);
-          if (detected !== walkedZoneRef.current && detected !== "MAIN_ARENA") {
-            walkedZoneRef.current = detected;
-            walkTriggeredRef.current = true;
-            onZoneWalkChange?.(detected);
+          if (activeZone !== "COMMENTATOR_BOOTH") {
+            const detected = detectWalkableZone(camera.position.x, camera.position.z, activeZone);
+            if (detected !== walkedZoneRef.current && detected !== "MAIN_ARENA") {
+              walkedZoneRef.current = detected;
+              walkTriggeredRef.current = true;
+              onZoneWalkChange?.(detected);
+            }
           }
         }
       }

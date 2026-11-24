@@ -10,38 +10,6 @@ import {
 } from "./ArenaTextures";
 import type { ArenaZoneId } from "./ArenaCollisionBounds";
 
-function GateBadge({
-  text,
-  position,
-  rotation,
-}: {
-  text: string;
-  position: [number, number, number];
-  rotation: [number, number, number];
-}) {
-  const tex = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    return createSignTexture(text, {
-      width: 512,
-      height: 112,
-      bg: "#0f172a",
-      fg: "#f8fafc",
-      fontSize: 54,
-      border: "#10b981",
-    });
-  }, [text]);
-
-  useEffect(() => () => tex?.dispose(), [tex]);
-  if (!tex) return null;
-
-  return (
-    <mesh position={position} rotation={rotation}>
-      <planeGeometry args={[2.35, 0.52]} />
-      <meshBasicMaterial map={tex} />
-    </mesh>
-  );
-}
-
 /**
  * 1 Unit VIP Hospitality Lounge Berkaca (mengapit kedua sisi Lorong GARUDA ARENA: z = -44.0 .. -34.8).
  * Terlihat dramatis di Stage 1 Cutaway Overview DAN terlihat nyata lewat kaca dari dalam Lorong!
@@ -242,13 +210,6 @@ export function ArenaCorridorsMesh({
   for (let z = -43.8; z <= -25.6; z += 0.36) {
     slatZs.push(Number(z.toFixed(2)));
   }
-
-  const vomitories: Array<{ label: string; xSign: -1 | 1; zSign: -1 | 1 }> = [
-    { label: "PINTU VIP-A", xSign: -1, zSign: -1 },
-    { label: "PINTU TIMUR-B", xSign: 1, zSign: -1 },
-    { label: "PINTU SELATAN-C", xSign: 1, zSign: 1 },
-    { label: "PINTU BARAT-D", xSign: -1, zSign: 1 },
-  ];
 
   return (
     <group>
@@ -540,22 +501,6 @@ export function ArenaCorridorsMesh({
           </>
         )}
       </group>
-
-      {/* ==================== 4. EMPAT SIGNAGE VOMITORY PENONTON ELEGAN ==================== */}
-      {!isCutawayOverview &&
-        vomitories.map((v, idx) => (
-          <group
-            key={`vom-${idx}`}
-            position={[v.xSign * 21.8, 5.45, v.zSign * 31.8]}
-            rotation={[0, v.xSign * v.zSign * (Math.PI / 4), 0]}
-          >
-            <GateBadge
-              text={v.label}
-              position={[0, 0.4, 0]}
-              rotation={[0, v.zSign < 0 ? 0 : Math.PI, 0]}
-            />
-          </group>
-        ))}
     </group>
   );
 }

@@ -5,12 +5,13 @@ import * as THREE from "three";
 import {
   ScoreboardInfo,
   createConcretePbrSet,
-  createScoreboardTexture,
+  createFutsalWallScoreboardTexture,
   createSignTexture,
   createStairAoTexture,
 } from "./ArenaTextures";
 import { ArenaRoofTruss } from "./ArenaRoofTruss";
 import { ArenaCourtAndDugout } from "./ArenaCourtAndDugout";
+import { ArenaMainUpgradesMesh } from "./ArenaMainUpgradesMesh";
 
 // Konstanta Geometri Ergonomis v6 (576 kursi, 68cm legroom Baris 1, tread 1.05m, rise 0.50m, ring concourse 360°)
 // Sinkron presisi 1:1 dengan backend/src/stadium/geometry.ts & ArenaCollisionBounds.ts
@@ -398,7 +399,7 @@ export function IndoorArenaMesh({
     [isDaylight],
   );
   const scoreboardTex = useMemo(
-    () => (typeof document !== "undefined" ? createScoreboardTexture(scoreboard) : null),
+    () => (typeof document !== "undefined" ? createFutsalWallScoreboardTexture(scoreboard) : null),
     [scoreboard],
   );
   const stairAoTex = useMemo(
@@ -492,15 +493,17 @@ export function IndoorArenaMesh({
 
         return (
           <group key={`tier-${r}`}>
-            {/* TIMUR (z: -21.0 .. +21.0, panjang 42.0m) */}
+            {/* TIMUR (z: -21.0 .. +21.0, panjang 42.0m — 3 Blok T-1..T-3 dipisahkan 2 tangga aisle 2.20m di z = ±6.60!) */}
             <mesh position={[centerEW, stepY, 0]} receiveShadow>
               <boxGeometry args={[treadDepth, stepH, 42.0]} />
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
-            <mesh position={[centerEW - 0.02, stepY + 0.014, 0]} receiveShadow>
-              <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.6]} />
-              <meshStandardMaterial color={aisleColor} roughness={0.82} />
-            </mesh>
+            {[-6.6, 6.6].map((za, ai) => (
+              <mesh key={`ae-${ai}`} position={[centerEW - 0.02, stepY + 0.014, za]} receiveShadow>
+                <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
+                <meshStandardMaterial color={aisleColor} roughness={0.82} />
+              </mesh>
+            ))}
             {stairAoTex && (
               <mesh
                 position={[innerEW + 0.16, stepH + 0.004, 0]}
@@ -511,15 +514,17 @@ export function IndoorArenaMesh({
               </mesh>
             )}
 
-            {/* BARAT (z: -21.0 .. +21.0, panjang 42.0m) */}
+            {/* BARAT (z: -21.0 .. +21.0, panjang 42.0m — 3 Blok B-1..B-3 dipisahkan 2 tangga aisle 2.20m di z = ±6.60!) */}
             <mesh position={[-centerEW, stepY, 0]} receiveShadow>
               <boxGeometry args={[treadDepth, stepH, 42.0]} />
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
-            <mesh position={[-centerEW + 0.02, stepY + 0.014, 0]} receiveShadow>
-              <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.6]} />
-              <meshStandardMaterial color={aisleColor} roughness={0.82} />
-            </mesh>
+            {[-6.6, 6.6].map((za, ai) => (
+              <mesh key={`aw-${ai}`} position={[-centerEW + 0.02, stepY + 0.014, za]} receiveShadow>
+                <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
+                <meshStandardMaterial color={aisleColor} roughness={0.82} />
+              </mesh>
+            ))}
             {stairAoTex && (
               <mesh
                 position={[-innerEW - 0.16, stepH + 0.004, 0]}
@@ -612,20 +617,43 @@ export function IndoorArenaMesh({
       <GlassBalustradeRun position={[-2.54, TOP_CONCOURSE_H, -28.55]} length={6.6} rotationY={Math.PI / 2} height={0.95} />
       <GlassBalustradeRun position={[2.54, TOP_CONCOURSE_H, -28.55]} length={6.6} rotationY={Math.PI / 2} height={0.95} />
 
-      {/* Rear Safety Glass Parapet di Belakang Baris 6 (memisahkan kursi dari Ring Concourse 360°, terbuka di tangga tengah!) */}
-      {[-11.0, 11.0].map((zc, i) => (
-        <React.Fragment key={`rpar-ew-${i}`}>
-          <GlassBalustradeRun position={[21.52, TOP_CONCOURSE_H, zc]} length={18.8} rotationY={Math.PI / 2} height={0.86} />
-          <GlassBalustradeRun position={[-21.52, TOP_CONCOURSE_H, zc]} length={18.8} rotationY={Math.PI / 2} height={0.86} />
-        </React.Fragment>
+      {/* Rear Safety Glass Parapet di Belakang Baris 6 (Terbuka di 2 tangga aisle z = ±6.60m & Commentator Booth Barat!) */}
+      {[
+        { zc: -14.2, len: 12.6 },
+        { zc: 0.0, len: 10.6 },
+        { zc: 14.2, len: 12.6 },
+      ].map((seg, i) => (
+        <GlassBalustradeRun
+          key={`rpar-e-${i}`}
+          position={[21.52, TOP_CONCOURSE_H, seg.zc]}
+          length={seg.len}
+          rotationY={Math.PI / 2}
+          height={0.86}
+        />
+      ))}
+      {[
+        { zc: -14.2, len: 12.6 },
+        { zc: 14.2, len: 12.6 },
+      ].map((seg, i) => (
+        <GlassBalustradeRun
+          key={`rpar-w-${i}`}
+          position={[-21.52, TOP_CONCOURSE_H, seg.zc]}
+          length={seg.len}
+          rotationY={Math.PI / 2}
+          height={0.86}
+        />
       ))}
       {[-8.2, 8.2].map((xc, i) => (
         <GlassBalustradeRun key={`rpar-s-${i}`} position={[xc, TOP_CONCOURSE_H, 31.92]} length={13.0} height={0.86} />
       ))}
 
-      {/* Stainless Steel Center Stair Handrails di Semua Tangga Blok (Timur, Barat, Selatan, & Samping Utara) */}
-      <InclinedStairHandrail start={[PIT_WALL_X + 0.4, BASE_STEP_H, 0]} end={[21.4, TOP_CONCOURSE_H, 0]} />
-      <InclinedStairHandrail start={[-PIT_WALL_X - 0.4, BASE_STEP_H, 0]} end={[-21.4, TOP_CONCOURSE_H, 0]} />
+      {/* Stainless Steel Center Stair Handrails di Semua Tangga Blok (2 Tangga Timur & Barat z=±6.6, Selatan, & Samping Utara) */}
+      {[-6.6, 6.6].map((za, i) => (
+        <React.Fragment key={`hr-ew-${i}`}>
+          <InclinedStairHandrail start={[PIT_WALL_X + 0.4, BASE_STEP_H, za]} end={[21.4, TOP_CONCOURSE_H, za]} />
+          <InclinedStairHandrail start={[-PIT_WALL_X - 0.4, BASE_STEP_H, za]} end={[-21.4, TOP_CONCOURSE_H, za]} />
+        </React.Fragment>
+      ))}
       <InclinedStairHandrail start={[0, BASE_STEP_H, PIT_WALL_Z + 0.4]} end={[0, TOP_CONCOURSE_H, 31.8]} />
       <InclinedStairHandrail start={[-3.05, BASE_STEP_H, -PIT_WALL_Z - 0.4]} end={[-3.05, TOP_CONCOURSE_H, -31.8]} />
       <InclinedStairHandrail start={[3.05, BASE_STEP_H, -PIT_WALL_Z - 0.4]} end={[3.05, TOP_CONCOURSE_H, -31.8]} />
@@ -636,53 +664,40 @@ export function IndoorArenaMesh({
       <OpenCornerConcourseSection xSign={1} zSign={1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} />
       <OpenCornerConcourseSection xSign={-1} zSign={1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} />
 
-      {/* Plakat Nomor Baris Tangga (B1 - B6) di Tepi Tangga Tengah Timur & Barat */}
+      {/* Upgrade Arena Utama v7: Commentator Booth (Barat +4.20m), 4 Vomitory Gates, South Main Lobby & 12 Waste Bins */}
+      <ArenaMainUpgradesMesh isCutawayOverview={isCutawayOverview} />
+
+      {/* Plakat Nomor Baris Tangga (B1 - B6) mengapit 2 tangga aisle z = ±6.60m Timur & Barat */}
       {rows.map((r) => {
         const innerEW = r === 0 ? PIT_WALL_X : PIT_WALL_X + FRONT_TREAD + (r - 1) * ROW_DEPTH;
         const stepH = BASE_STEP_H + r * ROW_RISE;
         const label = `B${r + 1}`;
         return (
           <React.Fragment key={label}>
-            <WallLabel
-              text={label}
-              position={[innerEW - 0.015, stepH - 0.14, -1.52]}
-              rotation={[0, -Math.PI / 2, 0]}
-              size={[0.36, 0.2]}
-              bg="#f8fafc"
-              fg="#0f172a"
-              border="#cbd5e1"
-              fontSize={68}
-            />
-            <WallLabel
-              text={label}
-              position={[innerEW - 0.015, stepH - 0.14, 1.52]}
-              rotation={[0, -Math.PI / 2, 0]}
-              size={[0.36, 0.2]}
-              bg="#f8fafc"
-              fg="#0f172a"
-              border="#cbd5e1"
-              fontSize={68}
-            />
-            <WallLabel
-              text={label}
-              position={[-innerEW + 0.015, stepH - 0.14, -1.52]}
-              rotation={[0, Math.PI / 2, 0]}
-              size={[0.36, 0.2]}
-              bg="#f8fafc"
-              fg="#0f172a"
-              border="#cbd5e1"
-              fontSize={68}
-            />
-            <WallLabel
-              text={label}
-              position={[-innerEW + 0.015, stepH - 0.14, 1.52]}
-              rotation={[0, Math.PI / 2, 0]}
-              size={[0.36, 0.2]}
-              bg="#f8fafc"
-              fg="#0f172a"
-              border="#cbd5e1"
-              fontSize={68}
-            />
+            {[-7.82, -5.38, 5.38, 7.82].map((zp, pi) => (
+              <React.Fragment key={`plq-${label}-${pi}`}>
+                <WallLabel
+                  text={label}
+                  position={[innerEW - 0.015, stepH - 0.14, zp]}
+                  rotation={[0, -Math.PI / 2, 0]}
+                  size={[0.34, 0.2]}
+                  bg="#f8fafc"
+                  fg="#0f172a"
+                  border="#cbd5e1"
+                  fontSize={64}
+                />
+                <WallLabel
+                  text={label}
+                  position={[-innerEW + 0.015, stepH - 0.14, zp]}
+                  rotation={[0, Math.PI / 2, 0]}
+                  size={[0.34, 0.2]}
+                  bg="#f8fafc"
+                  fg="#0f172a"
+                  border="#cbd5e1"
+                  fontSize={64}
+                />
+              </React.Fragment>
+            ))}
           </React.Fragment>
         );
       })}
@@ -728,8 +743,8 @@ export function IndoorArenaMesh({
             <meshStandardMaterial {...wallMatProps} />
           </mesh>
 
-          {/* Label Blok & 4 Tribun */}
-          {[-6.35, 6.35].map((zCenter, idx) => (
+          {/* Label 10 Blok (3 Timur, 3 Barat, 2 Utara, 2 Selatan) & 4 Tribun */}
+          {[-13.2, 0.0, 13.2].map((zCenter, idx) => (
             <React.Fragment key={`blk-ew-${idx}`}>
               <WallLabel
                 text={`BLOK T-${idx + 1}`}
@@ -741,7 +756,7 @@ export function IndoorArenaMesh({
               />
               <WallLabel
                 text={`BLOK B-${idx + 1}`}
-                position={[-OUTER_WALL_X + 0.36, 6.35, zCenter]}
+                position={[-OUTER_WALL_X + 0.36, idx === 1 ? 7.65 : 6.35, zCenter]}
                 rotation={[0, Math.PI / 2, 0]}
                 size={[3.8, 0.82]}
                 fg={wallSignColor}
@@ -749,7 +764,7 @@ export function IndoorArenaMesh({
               />
             </React.Fragment>
           ))}
-          {[-7.85, 7.85].map((xCenter, idx) => (
+          {[-8.45, 8.45].map((xCenter, idx) => (
             <WallLabel
               key={`blk-u-${idx}`}
               text={`BLOK U-${idx + 1}`}
@@ -760,7 +775,7 @@ export function IndoorArenaMesh({
               fontSize={82}
             />
           ))}
-          {[-6.2, 6.2].map((xCenter, idx) => (
+          {[-7.0, 7.0].map((xCenter, idx) => (
             <WallLabel
               key={`blk-s-${idx}`}
               text={`BLOK S-${idx + 1}`}
@@ -772,10 +787,10 @@ export function IndoorArenaMesh({
             />
           ))}
 
-          <WallLabel text="UTARA" position={[0, 9.6, -OUTER_WALL_Z + 0.36]} rotation={[0, 0, 0]} size={[6.8, 1.8]} fg={wallSignColor} fontSize={100} />
-          <WallLabel text="SELATAN" position={[0, 9.6, OUTER_WALL_Z - 0.36]} rotation={[0, Math.PI, 0]} size={[8.0, 1.8]} fg={wallSignColor} fontSize={100} />
-          <WallLabel text="TIMUR" position={[OUTER_WALL_X - 0.36, 9.6, 0]} rotation={[0, -Math.PI / 2, 0]} size={[6.8, 1.8]} fg={wallSignColor} fontSize={100} />
-          <WallLabel text="BARAT" position={[-OUTER_WALL_X + 0.36, 9.6, 0]} rotation={[0, Math.PI / 2, 0]} size={[6.8, 1.8]} fg={wallSignColor} fontSize={100} />
+          <WallLabel text="UTARA" position={[0, 11.45, -OUTER_WALL_Z + 0.36]} rotation={[0, 0, 0]} size={[6.2, 1.45]} fg={wallSignColor} fontSize={92} />
+          <WallLabel text="SELATAN" position={[0, 11.45, OUTER_WALL_Z - 0.36]} rotation={[0, Math.PI, 0]} size={[7.4, 1.45]} fg={wallSignColor} fontSize={92} />
+          <WallLabel text="TIMUR" position={[OUTER_WALL_X - 0.36, 9.8, 0]} rotation={[0, -Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
+          <WallLabel text="BARAT" position={[-OUTER_WALL_X + 0.36, 9.8, 0]} rotation={[0, Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
 
           {/* Pilar Kolom & Jendela Clerestory */}
           {[-18.5, -9.5, 9.5, 18.5].map((xCol, idx) => (
@@ -828,33 +843,24 @@ export function IndoorArenaMesh({
             </React.Fragment>
           ))}
 
-          {/* Jumbotron Gantung 4 Sisi (Hadir Saat Masuk ke Tribun/Blok/POV/Lorong) */}
-          <group position={[0, 9.6, 0]}>
-            {[-1.95, 1.95].map((xCab, ci) =>
-              [-1.95, 1.95].map((zCab, zi) => (
-                <mesh key={`cab-${ci}-${zi}`} position={[xCab, 5.2, zCab]}>
-                  <cylinderGeometry args={[0.035, 0.035, 9.4, 8]} />
-                  <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
-                </mesh>
-              )),
-            )}
-            <mesh>
-              <boxGeometry args={[4.7, 2.1, 4.7]} />
-              <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.38} />
-            </mesh>
-            {scoreboardTex &&
-              [
-                { pos: [0, 0, 2.37] as [number, number, number], rot: [0, 0, 0] as [number, number, number] },
-                { pos: [0, 0, -2.37] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number] },
-                { pos: [2.37, 0, 0] as [number, number, number], rot: [0, Math.PI / 2, 0] as [number, number, number] },
-                { pos: [-2.37, 0, 0] as [number, number, number], rot: [0, -Math.PI / 2, 0] as [number, number, number] },
-              ].map((face, fi) => (
-                <mesh key={`jb-${fi}`} position={face.pos} rotation={face.rot}>
-                  <planeGeometry args={[4.42, 1.86]} />
+          {/* 2 Papan Skor LED Futsal Wall-Mounted Ultrathin di Dinding Ujung Utara & Selatan (NOL Jumbotron Gantung Basket!) */}
+          {[
+            { pos: [0, 9.35, -OUTER_WALL_Z + 0.42] as [number, number, number], rotY: 0 },
+            { pos: [0, 9.35, OUTER_WALL_Z - 0.42] as [number, number, number], rotY: Math.PI },
+          ].map((sb, si) => (
+            <group key={`wsb-${si}`} position={sb.pos} rotation={[0, sb.rotY, 0]}>
+              <mesh>
+                <boxGeometry args={[7.0, 1.62, 0.16]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.35} />
+              </mesh>
+              {scoreboardTex && (
+                <mesh position={[0, 0, 0.088]}>
+                  <planeGeometry args={[6.76, 1.48]} />
                   <meshBasicMaterial map={scoreboardTex} />
                 </mesh>
-              ))}
-          </group>
+              )}
+            </group>
+          ))}
         </group>
       )}
     </group>

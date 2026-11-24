@@ -39,7 +39,7 @@ export const VENUE_SUGBK = {
   slug: "indonesia-futsal-arena",
   name: "Indonesia Futsal Arena",
   city: "Jakarta",
-  capacity: 576,
+  capacity: 780,
 };
 
 export const SEED_MATCHES: MatchSpec[] = [
@@ -67,15 +67,17 @@ export const SEED_MATCHES: MatchSpec[] = [
   },
 ];
 
-// Geometri Lapangan Futsal Indoor v6 (20m x 40m) dengan 576 Kursi Lipat Ergonomis (6 Baris x 12 Kursi per Blok)
-// Sinkron presisi 1:1 dengan IndoorArenaMesh.tsx v6:
+// Geometri Lapangan Futsal Indoor v7 (20m x 40m) dengan 780 Kursi Lipat Ergonomis:
+// - Timur & Barat (42m): 3 Blok x 6 Baris x 13 Kursi (T-1..T-3, B-1..B-3) + 2 tangga aisle 2.20m (z = ±6.60m)
+// - Selatan (29.6m): 2 Blok x 6 Baris x 14 Kursi (S-1..S-2) + tangga tengah 2.40m
+// - Utara (mengapit Lorong 5m): 2 Blok x 6 Baris x 12 Kursi (U-1..U-2) + tangga samping 1.17m
+// Sinkron presisi 1:1 dengan IndoorArenaMesh.tsx v7:
 // BASE_STEP_H=1.70, FRONT_TREAD=1.45 (68cm legroom Baris 1!), ROW_DEPTH=1.05, ROW_RISE=0.50
 export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[] } {
   const blocks: BlockSpec[] = [];
   const seats: SeatSpec[] = [];
 
   const ROWS = 6;
-  const COLS = 12;
   const ROW_DEPTH = 1.05;
   const ROW_RISE = 0.5;
   const BASE_SEAT_Y = 2.13; // 1.70m top dinding retaining pit tribun + 0.43m tinggi kaki kursi lipat
@@ -87,36 +89,67 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
     gate: string;
     tier: string;
     price: number;
+    cols: number;
+    seatSpacing: number;
+    alongCenters: number[];
   }> = [
-    { standCode: "EAST", standLabel: "Tribun Timur", prefix: "T", gate: "PINTU TIMUR-B", tier: "Kursi Lipat Ergonomis", price: 85_000 },
-    { standCode: "WEST", standLabel: "Tribun Barat", prefix: "B", gate: "PINTU VIP-A", tier: "Kursi Lipat VIP", price: 95_000 },
-    { standCode: "NORTH", standLabel: "Tribun Utara", prefix: "U", gate: "PINTU UTARA-C", tier: "Kursi Lipat Gawang", price: 65_000 },
-    { standCode: "SOUTH", standLabel: "Tribun Selatan", prefix: "S", gate: "PINTU SELATAN-D", tier: "Kursi Lipat Gawang", price: 65_000 },
+    {
+      standCode: "EAST",
+      standLabel: "Tribun Timur",
+      prefix: "T",
+      gate: "GATE B · TIMUR",
+      tier: "Kursi Lipat Ergonomis",
+      price: 85_000,
+      cols: 13,
+      seatSpacing: 0.82,
+      alongCenters: [-13.2, 0.0, 13.2],
+    },
+    {
+      standCode: "WEST",
+      standLabel: "Tribun Barat",
+      prefix: "B",
+      gate: "GATE A · VIP BARAT",
+      tier: "Kursi Lipat VIP",
+      price: 95_000,
+      cols: 13,
+      seatSpacing: 0.82,
+      alongCenters: [-13.2, 0.0, 13.2],
+    },
+    {
+      standCode: "NORTH",
+      standLabel: "Tribun Utara",
+      prefix: "U",
+      gate: "GATE D · UTARA",
+      tier: "Kursi Lipat Gawang",
+      price: 65_000,
+      cols: 12,
+      seatSpacing: 0.76,
+      alongCenters: [-8.45, 8.45],
+    },
+    {
+      standCode: "SOUTH",
+      standLabel: "Tribun Selatan",
+      prefix: "S",
+      gate: "GATE C · SELATAN",
+      tier: "Kursi Lipat Gawang",
+      price: 65_000,
+      cols: 14,
+      seatSpacing: 0.78,
+      alongCenters: [-7.0, 7.0],
+    },
   ];
 
   for (const cfg of standConfigs) {
     const isEastWest = cfg.standCode === "EAST" || cfg.standCode === "WEST";
-    const blockCount = 2;
-    const seatSpacing = isEastWest ? 0.78 : 0.76;
+    const COLS = cfg.cols;
+    const seatSpacing = cfg.seatSpacing;
     // Baris 1 mundur ke 15.88m / 26.28m -> ruang jalan & legroom depan bersih 68cm ke kaca balustrade!
     const baseDist = isEastWest ? 15.88 : 26.28;
 
-    for (let b = 0; b < blockCount; b++) {
+    for (let b = 0; b < cfg.alongCenters.length; b++) {
       const blockCode = `${cfg.prefix}-${b + 1}`;
       const blockId = `blk-${blockCode.toLowerCase()}`;
-
-      // Utara +/-7.85m memberi tangga samping & side guardrail aman 1.17m di kiri-kanan portal Lorong Pemain
-      const alongCenter = isEastWest
-        ? b === 0
-          ? -6.35
-          : 6.35
-        : cfg.standCode === "NORTH"
-          ? b === 0
-            ? -7.85
-            : 7.85
-          : b === 0
-            ? -6.2
-            : 6.2;
+      const alongCenter = cfg.alongCenters[b];
 
       const midDist = baseDist + ((ROWS - 1) / 2) * ROW_DEPTH;
       const midY = BASE_SEAT_Y + ((ROWS - 1) / 2) * ROW_RISE;

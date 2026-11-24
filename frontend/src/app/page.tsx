@@ -42,8 +42,13 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · Tribun Ergonomis +1.70m",
+    subtitle: "Indonesia Futsal Arena · 780 Kursi Ergonomis +1.70m",
     querySlug: "",
+  },
+  COMMENTATOR_BOOTH: {
+    title: "Broadcast & Commentator Booth · Tribun Barat",
+    subtitle: "Elevasi +4.20m · Kaca Akustik 8°, Multicam Monitor & Audio Mixer",
+    querySlug: "commentator",
   },
   PLAYER_TUNNEL: {
     title: "Lorong & Mix Zone · GARUDA ARENA",
@@ -182,6 +187,9 @@ export default function GarudaFutsalSportPage() {
 
           if (qZone === "tunnel") {
             setActiveZone("PLAYER_TUNNEL");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "commentator") {
+            setActiveZone("COMMENTATOR_BOOTH");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "home-locker" || qZone === "locker") {
             setActiveZone("HOME_LOCKER");
@@ -1150,11 +1158,11 @@ export default function GarudaFutsalSportPage() {
         </header>
       )}
 
-      {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only — 6 Baris x 12 Kursi Dinamis) */}
+      {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only — 6 Baris x 12..14 Kursi Dinamis) */}
       {stageMode === "BLOCK" && seatGridOpen && activeBlockObj && (
         <aside
           data-testid="seat-grid-picker"
-          className="fixed top-20 right-4 z-30 w-[400px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white/96 backdrop-blur-xl border border-slate-200 p-4 shadow-[0_16px_44px_rgba(15,23,42,0.16)]"
+          className="fixed top-20 right-4 z-30 w-[440px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white/96 backdrop-blur-xl border border-slate-200 p-4 shadow-[0_16px_44px_rgba(15,23,42,0.16)]"
         >
           <div className="flex items-center justify-between mb-3">
             <div>
@@ -1183,7 +1191,10 @@ export default function GarudaFutsalSportPage() {
                   <span className="w-6 text-[10px] font-extrabold text-slate-500 tabular-nums">
                     B{rowNo}
                   </span>
-                  <div className="flex-1 grid grid-cols-12 gap-1">
+                  <div
+                    className="flex-1 grid gap-1"
+                    style={{ gridTemplateColumns: `repeat(${rowSeats.length}, minmax(0, 1fr))` }}
+                  >
                     {rowSeats.map((s) => {
                       const isSel = selectedSeats.some((sel) => sel.id === s.id);
                       const isSold = s.status === "SOLD";
@@ -1259,10 +1270,14 @@ export default function GarudaFutsalSportPage() {
           </div>
         )}
 
-        {/* STAGE 2: PILIH 2 BLOK DI TRIBUN AKTIF */}
+        {/* STAGE 2: PILIH BLOK DI TRIBUN AKTIF (2 BLOK UTARA/SELATAN · 3 BLOK TIMUR/BARAT) */}
         {stageMode === "STAND" && (
           <div
-            className="pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 p-2 shadow-[0_12px_36px_rgba(15,23,42,0.14)] grid grid-cols-2 gap-2.5 w-full max-w-md"
+            className={`pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 p-2 shadow-[0_12px_36px_rgba(15,23,42,0.14)] grid gap-2.5 w-full ${
+              blocksInSelectedStand.length >= 3
+                ? "grid-cols-3 max-w-2xl"
+                : "grid-cols-2 max-w-md"
+            }`}
             data-testid="dock-blocks"
           >
             {blocksInSelectedStand.map((blk, idx) => (
