@@ -4,6 +4,9 @@ export type ArenaZoneId =
   | "MAIN_ARENA"
   | "COMMENTATOR_BOOTH"
   | "PLAYER_TUNNEL"
+  | "VIP_WEST"
+  | "VIP_EAST"
+  | "SECURITY_CENTER"
   | "HOME_LOCKER"
   | "HOME_SPA"
   | "AWAY_LOCKER"
@@ -50,10 +53,10 @@ const TOP_CONCOURSE_H = 4.2;
 const CAMERA_CLEARANCE = 0.62;
 
 /**
- * 11-Rect Walkable Portal Collision Graph (Level y = 0.0m):
+ * 17-Rect Walkable Portal Collision Graph v7 (Level y = 0.0m):
  * Seluruh ruangan & bukaan pintu saling tumpang tindih 0.4m sehingga kamera bisa berjalan
- * menembus setiap pintu terbuka (Lapangan <-> Lorong <-> Mix Zone <-> Home/Away Locker <-> Spa/Sauna)
- * namun mustahil tembus 1mm pun ke tembok beton solid!
+ * menembus setiap pintu terbuka (Lapangan <-> Lorong <-> VIP West/East <-> Mix Zone <->
+ * Security & CCTV Command <-> Home/Away Locker <-> Spa/Sauna) namun mustahil tembus 1mm pun ke tembok!
  */
 export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   { id: "R1_COURT_PIT", zone: "MAIN_ARENA", minX: -14.25, maxX: 14.25, minZ: -24.65, maxZ: 24.65 },
@@ -67,6 +70,14 @@ export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   { id: "R9_AWAY_LOCKER", zone: "AWAY_LOCKER", minX: 6.95, maxX: 22.6, minZ: -51.65, maxZ: -44.75 },
   { id: "R10_AWAY_SPA_DOOR", zone: "AWAY_SPA", minX: 18.35, maxX: 20.15, minZ: -53.0, maxZ: -51.35 },
   { id: "R11_AWAY_SPA", zone: "AWAY_SPA", minX: 11.35, maxX: 22.6, minZ: -59.6, maxZ: -52.7 },
+  // v7 NEW: Bukaan Pintu Kaca VIP Hospitality Lounges (x = ±2.50, z = -43.2..-41.6)
+  { id: "R12_VIP_WEST_DOOR", zone: "VIP_WEST", minX: -3.25, maxX: -1.75, minZ: -42.9, maxZ: -41.9 },
+  { id: "R13_VIP_WEST_ROOM", zone: "VIP_WEST", minX: -10.35, maxX: -3.05, minZ: -43.4, maxZ: -35.5 },
+  { id: "R14_VIP_EAST_DOOR", zone: "VIP_EAST", minX: 1.75, maxX: 3.25, minZ: -42.9, maxZ: -41.9 },
+  { id: "R15_VIP_EAST_ROOM", zone: "VIP_EAST", minX: 3.05, maxX: 10.35, minZ: -43.4, maxZ: -35.5 },
+  // v7 NEW: Bukaan Pintu RFID Security & CCTV Command Center (x = -0.95..+0.95, z = -51.45)
+  { id: "R16_SECURITY_DOOR", zone: "SECURITY_CENTER", minX: -0.7, maxX: 0.7, minZ: -52.2, maxZ: -50.85 },
+  { id: "R17_SECURITY_ROOM", zone: "SECURITY_CENTER", minX: -5.65, maxX: 5.65, minZ: -59.5, maxZ: -52.0 },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
@@ -100,13 +111,43 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     minDistance: 1.0,
     maxDistance: 18.0,
   },
+  VIP_WEST: {
+    id: "VIP_WEST",
+    label: "VIP Hospitality Lounge Barat",
+    shortLabel: "VIP Barat",
+    position: [-3.95, 1.58, -42.55],
+    target: [-9.2, 1.2, -38.15],
+    fov: 66,
+    minDistance: 0.8,
+    maxDistance: 10.0,
+  },
+  VIP_EAST: {
+    id: "VIP_EAST",
+    label: "VIP Hospitality Lounge Timur",
+    shortLabel: "VIP Timur",
+    position: [3.95, 1.58, -42.55],
+    target: [9.2, 1.2, -38.15],
+    fov: 66,
+    minDistance: 0.8,
+    maxDistance: 10.0,
+  },
+  SECURITY_CENTER: {
+    id: "SECURITY_CENTER",
+    label: "Security & CCTV Command Center",
+    shortLabel: "Security CCTV",
+    position: [4.65, 2.04, -52.45],
+    target: [-1.85, 1.25, -57.35],
+    fov: 64,
+    minDistance: 0.9,
+    maxDistance: 11.0,
+  },
   HOME_LOCKER: {
     id: "HOME_LOCKER",
     label: "Suite Home (BTS) · Locker & Taktik",
     shortLabel: "Home Locker",
-    position: [-18.1, 1.56, -45.3],
-    target: [-17.8, 1.48, -53.2],
-    fov: 66,
+    position: [-14.25, 1.62, -45.25],
+    target: [-18.4, 1.26, -51.6],
+    fov: 68,
     minDistance: 1.0,
     maxDistance: 14.0,
   },
@@ -114,8 +155,8 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     id: "HOME_SPA",
     label: "Suite Home (BTS) · Shower & Sauna",
     shortLabel: "Home Sauna",
-    position: [-19.4, 1.62, -53.1],
-    target: [-17.2, 1.42, -58.6],
+    position: [-20.4, 1.62, -53.15],
+    target: [-15.8, 1.28, -58.3],
     fov: 68,
     minDistance: 1.0,
     maxDistance: 11.0,
@@ -124,9 +165,9 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     id: "AWAY_LOCKER",
     label: "Suite Away (BSP) · Locker & Taktik",
     shortLabel: "Away Locker",
-    position: [18.1, 1.56, -45.3],
-    target: [17.8, 1.48, -53.2],
-    fov: 66,
+    position: [14.25, 1.62, -45.25],
+    target: [18.4, 1.26, -51.6],
+    fov: 68,
     minDistance: 1.0,
     maxDistance: 14.0,
   },
@@ -134,8 +175,8 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     id: "AWAY_SPA",
     label: "Suite Away (BSP) · Shower & Sauna",
     shortLabel: "Away Sauna",
-    position: [19.4, 1.62, -53.1],
-    target: [17.2, 1.42, -58.6],
+    position: [20.4, 1.62, -53.15],
+    target: [15.8, 1.28, -58.3],
     fov: 68,
     minDistance: 1.0,
     maxDistance: 11.0,
@@ -146,7 +187,10 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
 const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
   MAIN_ARENA: ["PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
   COMMENTATOR_BOOTH: ["MAIN_ARENA"],
-  PLAYER_TUNNEL: ["MAIN_ARENA", "HOME_LOCKER", "AWAY_LOCKER"],
+  PLAYER_TUNNEL: ["MAIN_ARENA", "VIP_WEST", "VIP_EAST", "SECURITY_CENTER", "HOME_LOCKER", "AWAY_LOCKER"],
+  VIP_WEST: ["PLAYER_TUNNEL"],
+  VIP_EAST: ["PLAYER_TUNNEL"],
+  SECURITY_CENTER: ["PLAYER_TUNNEL"],
   HOME_LOCKER: ["PLAYER_TUNNEL", "HOME_SPA"],
   HOME_SPA: ["HOME_LOCKER"],
   AWAY_LOCKER: ["PLAYER_TUNNEL", "AWAY_SPA"],
@@ -155,6 +199,12 @@ const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
 
 // Titik tengah portal pintu nyata saat meluncur antar zona
 const DOOR_WAYPOINTS: Record<string, [number, number, number]> = {
+  "PLAYER_TUNNEL->VIP_WEST": [-2.5, 1.6, -42.4],
+  "VIP_WEST->PLAYER_TUNNEL": [-2.5, 1.6, -42.4],
+  "PLAYER_TUNNEL->VIP_EAST": [2.5, 1.6, -42.4],
+  "VIP_EAST->PLAYER_TUNNEL": [2.5, 1.6, -42.4],
+  "PLAYER_TUNNEL->SECURITY_CENTER": [0.0, 1.65, -51.45],
+  "SECURITY_CENTER->PLAYER_TUNNEL": [0.0, 1.65, -51.45],
   "PLAYER_TUNNEL->HOME_LOCKER": [-6.4, 1.6, -46.8],
   "HOME_LOCKER->PLAYER_TUNNEL": [-6.4, 1.6, -46.8],
   "PLAYER_TUNNEL->AWAY_LOCKER": [6.4, 1.6, -46.8],

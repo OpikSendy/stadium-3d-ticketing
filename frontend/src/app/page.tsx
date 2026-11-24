@@ -52,8 +52,23 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
   },
   PLAYER_TUNNEL: {
     title: "Lorong & Mix Zone · GARUDA ARENA",
-    subtitle: "Penghubung Home BTS, Away BSP, Twin VIP Lounge & Lapangan",
+    subtitle: "Penghubung Home BTS, Away BSP, Twin VIP Lounge, Security & Lapangan",
     querySlug: "tunnel",
+  },
+  VIP_WEST: {
+    title: "VIP Hospitality Lounge Barat",
+    subtitle: "Sofa Organik IKEA-Style, OLED TV 65\", Minibar Kulkas & Mesin Espresso",
+    querySlug: "vip-west",
+  },
+  VIP_EAST: {
+    title: "VIP Hospitality Lounge Timur",
+    subtitle: "Sofa Organik IKEA-Style, OLED TV 65\", Minibar Kulkas & Mesin Espresso",
+    querySlug: "vip-east",
+  },
+  SECURITY_CENTER: {
+    title: "Security & CCTV Command Center",
+    subtitle: "6-Screen Live CCTV Video Wall, 4 Consoles, Server 42U & 24h Break Pantry",
+    querySlug: "security",
   },
   HOME_LOCKER: {
     title: "Suite Home (BTS) · Locker & Meeting",
@@ -190,6 +205,15 @@ export default function GarudaFutsalSportPage() {
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "commentator") {
             setActiveZone("COMMENTATOR_BOOTH");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "vip-west") {
+            setActiveZone("VIP_WEST");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "vip-east") {
+            setActiveZone("VIP_EAST");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "security" || qZone === "cctv") {
+            setActiveZone("SECURITY_CENTER");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "home-locker" || qZone === "locker") {
             setActiveZone("HOME_LOCKER");

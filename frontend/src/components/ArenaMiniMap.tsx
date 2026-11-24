@@ -53,6 +53,11 @@ export function ArenaMiniMap({
 
   const isHomeActive = activeZone === "HOME_LOCKER" || activeZone === "HOME_SPA";
   const isAwayActive = activeZone === "AWAY_LOCKER" || activeZone === "AWAY_SPA";
+  const isHubActive =
+    activeZone === "PLAYER_TUNNEL" ||
+    activeZone === "VIP_WEST" ||
+    activeZone === "VIP_EAST" ||
+    activeZone === "SECURITY_CENTER";
 
   if (!expanded) {
     return (
@@ -158,38 +163,42 @@ export function ArenaMiniMap({
               strokeWidth={activeZone === "AWAY_LOCKER" ? "1.6" : "0.95"}
             />
 
-            {/* Mix Zone T-Junction + Lorong GARUDA ARENA (Tengah) */}
-            <g
+            {/* Mix Zone T-Junction Hub (Tengah) */}
+            <rect
+              x="85"
+              y="36"
+              width="50"
+              height="25"
+              rx="2"
               data-testid="minimap-svg-tunnel"
               onClick={() => onSelectZone("PLAYER_TUNNEL")}
               className="cursor-pointer"
-            >
-              <rect
-                x="85"
-                y="36"
-                width="50"
-                height="25"
-                rx="2"
-                fill={activeZone === "PLAYER_TUNNEL" ? "#d1fae5" : "#f1f5f9"}
-                stroke={activeZone === "PLAYER_TUNNEL" ? "#059669" : "#475569"}
-                strokeWidth={activeZone === "PLAYER_TUNNEL" ? "1.6" : "0.95"}
-              />
-              <rect
-                x="100"
-                y="61"
-                width="20"
-                height="26"
-                fill={activeZone === "PLAYER_TUNNEL" ? "#d1fae5" : "#ffffff"}
-                stroke="#0f172a"
-                strokeWidth="1.15"
-              />
-            </g>
+              fill={activeZone === "PLAYER_TUNNEL" ? "#d1fae5" : "#f1f5f9"}
+              stroke={activeZone === "PLAYER_TUNNEL" ? "#059669" : "#475569"}
+              strokeWidth={activeZone === "PLAYER_TUNNEL" ? "1.6" : "0.95"}
+            />
 
-            {/* Penanda Pintu Terbuka Fisik (Garis tipis emerald) */}
+            {/* Security & CCTV Command Center (Tengah Atas — Balik Mix Zone!) */}
+            <rect
+              x="85"
+              y="13"
+              width="50"
+              height="21"
+              rx="2"
+              data-testid="minimap-svg-security"
+              onClick={() => onSelectZone("SECURITY_CENTER")}
+              className="cursor-pointer"
+              fill={activeZone === "SECURITY_CENTER" ? "#bae6fd" : "#e2e8f0"}
+              stroke={activeZone === "SECURITY_CENTER" ? "#0284c7" : "#475569"}
+              strokeWidth={activeZone === "SECURITY_CENTER" ? "1.6" : "0.95"}
+            />
+
+            {/* Penanda 5 Pintu Terbuka Sayap Utara (Garis tipis emerald) */}
             <line x1="30" y1="35" x2="43" y2="35" stroke="#059669" strokeWidth="2.4" />
             <line x1="177" y1="35" x2="190" y2="35" stroke="#059669" strokeWidth="2.4" />
             <line x1="84" y1="43" x2="84" y2="53" stroke="#059669" strokeWidth="2.4" />
             <line x1="136" y1="43" x2="136" y2="53" stroke="#059669" strokeWidth="2.4" />
+            <line x1="104" y1="35" x2="116" y2="35" stroke="#059669" strokeWidth="2.4" />
 
             {/* Main Arena Bowl Bersudut Melengkung (Garis CAD Presisi) */}
             <g
@@ -234,6 +243,47 @@ export function ArenaMiniMap({
               <path d="M 94 158 A 14 14 0 0 1 126 158" fill="none" stroke="#0f172a" strokeWidth="0.85" />
             </g>
 
+            {/* Lorong GARUDA ARENA & Twin VIP Hospitality Lounges (Z-order di atas Bowl agar tajam & bisa diklik!) */}
+            <rect
+              x="100"
+              y="61"
+              width="20"
+              height="27"
+              onClick={() => onSelectZone("PLAYER_TUNNEL")}
+              className="cursor-pointer"
+              fill={activeZone === "PLAYER_TUNNEL" ? "#d1fae5" : "#ffffff"}
+              stroke="#0f172a"
+              strokeWidth="1.15"
+            />
+            <rect
+              x="67"
+              y="61"
+              width="31"
+              height="16"
+              rx="2"
+              data-testid="minimap-svg-vip-west"
+              onClick={() => onSelectZone("VIP_WEST")}
+              className="cursor-pointer"
+              fill={activeZone === "VIP_WEST" ? "#fef3c7" : "#fffbeb"}
+              stroke={activeZone === "VIP_WEST" ? "#d97706" : "#64748b"}
+              strokeWidth={activeZone === "VIP_WEST" ? "1.5" : "0.95"}
+            />
+            <rect
+              x="122"
+              y="61"
+              width="31"
+              height="16"
+              rx="2"
+              data-testid="minimap-svg-vip-east"
+              onClick={() => onSelectZone("VIP_EAST")}
+              className="cursor-pointer"
+              fill={activeZone === "VIP_EAST" ? "#fef3c7" : "#fffbeb"}
+              stroke={activeZone === "VIP_EAST" ? "#d97706" : "#64748b"}
+              strokeWidth={activeZone === "VIP_EAST" ? "1.5" : "0.95"}
+            />
+            <line x1="99" y1="63" x2="99" y2="70" stroke="#059669" strokeWidth="2.2" />
+            <line x1="121" y1="63" x2="121" y2="70" stroke="#059669" strokeWidth="2.2" />
+
             {/* Hotspot Klik Langsung: Broadcast & Commentator Booth (Concourse Barat +4.20m) */}
             <rect
               x="16"
@@ -277,13 +327,53 @@ export function ArenaMiniMap({
             data-testid="zone-nav-player_tunnel"
             onClick={() => onSelectZone("PLAYER_TUNNEL")}
             className={`w-full rounded-full px-3 py-1.5 text-[11.5px] font-bold transition cursor-pointer ${
-              activeZone === "PLAYER_TUNNEL"
+              isHubActive
                 ? "bg-[#0f172a] text-white shadow-sm"
                 : "bg-white/90 text-slate-800 border border-slate-200/90 hover:border-slate-400"
             }`}
           >
             Lorong &amp; Mix Zone
           </button>
+          {isHubActive && (
+            <div className="grid grid-cols-3 gap-1 px-0.5">
+              <button
+                type="button"
+                data-testid="zone-nav-vip_west"
+                onClick={() => onSelectZone("VIP_WEST")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "VIP_WEST"
+                    ? "bg-[#059669] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                VIP W
+              </button>
+              <button
+                type="button"
+                data-testid="zone-nav-vip_east"
+                onClick={() => onSelectZone("VIP_EAST")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "VIP_EAST"
+                    ? "bg-[#059669] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                VIP E
+              </button>
+              <button
+                type="button"
+                data-testid="zone-nav-security_center"
+                onClick={() => onSelectZone("SECURITY_CENTER")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "SECURITY_CENTER"
+                    ? "bg-[#0284c7] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                CCTV
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
