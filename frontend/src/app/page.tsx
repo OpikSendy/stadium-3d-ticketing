@@ -42,23 +42,33 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · Tribun +1.70m",
+    subtitle: "Indonesia Futsal Arena · Tribun Ergonomis +1.70m",
     querySlug: "",
   },
   PLAYER_TUNNEL: {
-    title: "Lorong Pemain · GARUDA ARENA",
-    subtitle: "Akses Lapangan Utara & Glazed VIP Concourse",
+    title: "Lorong & Mix Zone · GARUDA ARENA",
+    subtitle: "Penghubung Home BTS, Away BSP, Twin VIP Lounge & Lapangan",
     querySlug: "tunnel",
   },
-  LOCKER_MEETING: {
-    title: "Ruang Ganti & Meeting Taktik",
-    subtitle: "Home Locker BTS · 14 Loker Oak & Layar Taktik 75\"",
-    querySlug: "locker",
+  HOME_LOCKER: {
+    title: "Suite Home (BTS) · Locker & Meeting",
+    subtitle: "Bintang Timur · Loker Oak, Layar Taktik 75\" & Pintu Kaca ke Sauna",
+    querySlug: "home-locker",
   },
-  SHOWER_SAUNA: {
-    title: "Kamar Mandi, Cold Plunge & Sauna",
-    subtitle: "Slate Rain Shower & Sauna Kayu Cedar Nordik",
-    querySlug: "sauna",
+  HOME_SPA: {
+    title: "Suite Home (BTS) · Shower & Sauna",
+    subtitle: "Slate Rain Shower, Backlit Vanity, Cold Plunge & Sauna Cedar",
+    querySlug: "home-sauna",
+  },
+  AWAY_LOCKER: {
+    title: "Suite Away (BSP) · Locker & Meeting",
+    subtitle: "Black Steel · Loker Dark Walnut, Layar Taktik 75\" & Pintu Kaca ke Sauna",
+    querySlug: "away-locker",
+  },
+  AWAY_SPA: {
+    title: "Suite Away (BSP) · Shower & Sauna",
+    subtitle: "Slate Rain Shower, Backlit Vanity, Cold Plunge & Sauna Cedar",
+    querySlug: "away-sauna",
   },
 };
 
@@ -111,9 +121,9 @@ export default function GarudaFutsalSportPage() {
   const checkoutIdemKeyRef = useRef<string>(makeIdempotencyKey());
   const selectedSeatsRef = useRef<SeatItem[]>([]);
   const cameraTelemetryRef = useRef<CameraTelemetry>({
-    x: 3.8,
-    y: 12.2,
-    z: 29.8,
+    x: 0.0,
+    y: 44.0,
+    z: 56.0,
     yawRad: Math.PI,
     zone: "MAIN_ARENA",
   });
@@ -173,11 +183,17 @@ export default function GarudaFutsalSportPage() {
           if (qZone === "tunnel") {
             setActiveZone("PLAYER_TUNNEL");
             setCameraSnapTick((t) => t + 1);
-          } else if (qZone === "locker") {
-            setActiveZone("LOCKER_MEETING");
+          } else if (qZone === "home-locker" || qZone === "locker") {
+            setActiveZone("HOME_LOCKER");
             setCameraSnapTick((t) => t + 1);
-          } else if (qZone === "sauna") {
-            setActiveZone("SHOWER_SAUNA");
+          } else if (qZone === "home-sauna" || qZone === "sauna") {
+            setActiveZone("HOME_SPA");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "away-locker") {
+            setActiveZone("AWAY_LOCKER");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "away-sauna") {
+            setActiveZone("AWAY_SPA");
             setCameraSnapTick((t) => t + 1);
           }
 
@@ -689,6 +705,7 @@ export default function GarudaFutsalSportPage() {
         scoreboard={scoreboardInfo}
         onSelectSeat={handleSelectSeat}
         onHoverSeat={setHoveredInfo}
+        onZoneWalkChange={setActiveZone}
         cameraTelemetryRef={cameraTelemetryRef}
       />
 
@@ -834,42 +851,42 @@ export default function GarudaFutsalSportPage() {
           {/* TOP-LEFT */}
           <div className="pointer-events-auto">
             {stageMode === "OVERVIEW" && (
-              <div className="flex items-stretch rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_10px_30px_rgba(15,23,42,0.12)] overflow-hidden">
-                <div className="w-2 bg-[#059669]" />
-                <div className="px-4 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <h1 className="font-display text-2xl font-extrabold tracking-wide text-slate-900 leading-none uppercase">
+              <div className="flex items-stretch rounded-2xl bg-white/88 backdrop-blur-xl border border-white/95 shadow-[0_12px_32px_rgba(15,23,42,0.10)] overflow-hidden">
+                <div className="w-1.5 bg-[#059669]" />
+                <div className="px-4 py-2.5 flex items-center gap-3">
+                  <div className="flex items-baseline gap-2">
+                    <h1 className="font-display text-xl font-extrabold tracking-wide text-slate-900 leading-none uppercase">
                       GARUDAFUTSAL
                     </h1>
-                    {matches.length > 1 && (
-                      <select
-                        aria-label="Pilih Pertandingan"
-                        value={activeMatch?.id || ""}
-                        onChange={(e) => {
-                          const next = matches.find((m) => m.id === e.target.value);
-                          if (next) {
-                            setActiveMatch(next);
-                            setSelectedStand(null);
-                            setSelectedBlock(null);
-                            setSelectedSeats([]);
-                            setPovSeatId(null);
-                            setStageMode("OVERVIEW");
-                            loadMatchData(next, { restoreUrl: false });
-                          }
-                        }}
-                        className="rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-800 outline-none cursor-pointer"
-                      >
-                        {matches.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.homeCode} vs {m.awayCode}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                    <span className="hidden sm:inline text-xs font-semibold text-slate-500">
+                      · Indonesia Futsal Arena
+                    </span>
                   </div>
-                  <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
-                    {scoreboardInfo.competition} · Indonesia Futsal Arena
-                  </p>
+                  {matches.length > 1 && (
+                    <select
+                      aria-label="Pilih Pertandingan"
+                      value={activeMatch?.id || ""}
+                      onChange={(e) => {
+                        const next = matches.find((m) => m.id === e.target.value);
+                        if (next) {
+                          setActiveMatch(next);
+                          setSelectedStand(null);
+                          setSelectedBlock(null);
+                          setSelectedSeats([]);
+                          setPovSeatId(null);
+                          setStageMode("OVERVIEW");
+                          loadMatchData(next, { restoreUrl: false });
+                        }
+                      }}
+                      className="rounded-full bg-slate-100/90 border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 outline-none cursor-pointer"
+                    >
+                      {matches.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.homeCode} vs {m.awayCode}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
             )}
@@ -1204,45 +1221,38 @@ export default function GarudaFutsalSportPage() {
         {activeZone !== "MAIN_ARENA" ? (
           <div
             data-testid="zone-explore-hint"
-            className="pointer-events-auto rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 px-4 py-2 shadow-[0_12px_32px_rgba(15,23,42,0.16)] flex items-center gap-3 text-xs font-semibold text-slate-700"
+            className="pointer-events-auto rounded-full bg-white/90 backdrop-blur-xl border border-white/95 px-4 py-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)] flex items-center gap-3 text-xs font-semibold text-slate-700"
           >
-            <span>Geser untuk melihat 360° · Scroll untuk zoom · Fisik dinding solid aktif</span>
+            <span>Geser 360° · WASD/Panah untuk berjalan lewat pintu · Fisik dinding solid aktif</span>
             <button
               type="button"
               onClick={() => handleSelectZone("MAIN_ARENA")}
-              className="rounded-full bg-[#059669] hover:bg-[#047857] text-white px-3 py-1 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap"
+              className="rounded-full bg-[#0f172a] hover:bg-slate-800 text-white px-3.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
             >
-              Pilih Kursi di Arena
+              Kembali ke Arena
             </button>
           </div>
         ) : (
           <>
-        {/* STAGE 1: PILIH 4 TRIBUN */}
+        {/* STAGE 1: BILAH 4 TRIBUN BERSIH & TENANG (1:1 TARGET MOCKUP!) */}
         {stageMode === "OVERVIEW" && (
           <div
-            className="pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 p-2 shadow-[0_12px_36px_rgba(15,23,42,0.14)] grid grid-cols-2 sm:grid-cols-4 gap-2 w-full max-w-2xl"
+            className="pointer-events-auto rounded-full bg-white/88 backdrop-blur-xl border border-white/95 p-1.5 shadow-[0_14px_38px_rgba(15,23,42,0.12)] flex flex-wrap sm:flex-nowrap items-center gap-1.5"
             data-testid="dock-stands"
           >
-            {stands.map((st, idx) => (
+            {stands.map((st) => (
               <button
                 key={st.standCode}
                 type="button"
                 data-testid={`stand-btn-${st.standCode}`}
                 onClick={() => handleSelectStand(st.standCode)}
-                className={`group rounded-xl border-2 px-3.5 py-2.5 text-center transition cursor-pointer ${
-                  idx === 0
-                    ? "border-[#059669] bg-emerald-50/45 hover:bg-emerald-50"
-                    : "border-slate-200/90 bg-white hover:border-[#059669] hover:bg-emerald-50/45"
-                }`}
+                className="group rounded-full bg-white/90 hover:bg-[#0f172a] border border-slate-200/80 hover:border-[#0f172a] px-4 py-2 text-center transition cursor-pointer min-w-[126px]"
               >
-                <div className="text-xs font-extrabold text-slate-900 group-hover:text-[#059669] transition">
+                <div className="text-xs font-bold text-slate-900 group-hover:text-white transition leading-tight">
                   {st.standLabel}
                 </div>
-                <div className="font-display text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums leading-tight">
-                  {formatRupiah(st.minPriceIdr)}
-                </div>
-                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 tabular-nums">
-                  {st.freeCount} kursi
+                <div className="text-[10.5px] font-semibold text-slate-500 group-hover:text-slate-300 mt-0.5 tabular-nums leading-tight">
+                  {formatRupiah(st.minPriceIdr)} · {st.freeCount}
                 </div>
               </button>
             ))}
