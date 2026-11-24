@@ -807,3 +807,485 @@ export function createSignTexture(
     ctx.fillText(text, w / 2, h / 2 + 2);
   });
 }
+
+
+/**
+ * Papan Skor LED Futsal Wall-Mounted Ultrathin (Dinding Ujung Utara & Selatan, standar FIFA/PFL).
+ */
+export function createFutsalWallScoreboardTexture(info: ScoreboardInfo): THREE.CanvasTexture {
+  return makeTexture(1280, 288, (ctx, w, h) => {
+    ctx.fillStyle = "#090e1a";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(0, 0, w, 8);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, h - 6, w, 6);
+
+    ctx.fillStyle = "rgba(255,255,255,0.025)";
+    for (let y = 12; y < h - 8; y += 6) ctx.fillRect(0, y, w, 2);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${info.competition.toUpperCase()}  ·  INDONESIA FUTSAL ARENA`, w / 2, 42);
+
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(62, 86, 14, 134);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = '800 108px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif';
+    ctx.textAlign = "left";
+    ctx.fillText(info.homeCode, 96, 158);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText("FOULS: 2", 98, 232);
+
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(w / 2 - 220, 78, 440, 174);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(w / 2 - 220, 78, 440, 174);
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = '800 116px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText("0 - 0", w / 2, 148);
+
+    ctx.fillStyle = "#34d399";
+    ctx.font = '800 38px "Barlow Condensed", monospace';
+    ctx.fillText("18:45  ·  BABAK 1", w / 2, 224);
+
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(w - 76, 86, 14, 134);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = '800 108px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif';
+    ctx.textAlign = "right";
+    ctx.fillText(info.awayCode, w - 96, 158);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText("FOULS: 3", w - 98, 232);
+  });
+}
+
+/**
+ * Label Dual-Stream Tong Sampah Stadion (ORGANIK + DAUR ULANG).
+ */
+export function createWasteBinLabelTexture(): THREE.CanvasTexture {
+  return makeTexture(512, 240, (ctx, w, h) => {
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = "#065f46";
+    ctx.fillRect(10, 10, w / 2 - 16, h - 20);
+    ctx.fillStyle = "#34d399";
+    ctx.fillRect(10, 10, w / 2 - 16, 18);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '800 34px "Barlow Condensed", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("ORGANIK", w * 0.25, h * 0.48);
+    ctx.fillStyle = "#a7f3d0";
+    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText("Sisa Makanan & Kertas", w * 0.25, h * 0.74);
+
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillRect(w / 2 + 6, 10, w / 2 - 16, h - 20);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(w / 2 + 6, 10, w / 2 - 16, 18);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '800 34px "Barlow Condensed", sans-serif';
+    ctx.fillText("DAUR ULANG", w * 0.75, h * 0.48);
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText("Botol Plastik & Kaleng", w * 0.75, h * 0.74);
+  });
+}
+
+/**
+ * Layar Preview Monitor di Ruang Komentator & Siaran TV (WIDE COURT / TACTICAL / STATS).
+ */
+export function createBroadcastMonitorTexture(
+  variant: "court" | "tactical" | "stats",
+): THREE.CanvasTexture {
+  return makeTexture(512, 288, (ctx, w, h) => {
+    ctx.fillStyle = "#09111f";
+    ctx.fillRect(0, 0, w, h);
+
+    if (variant === "court") {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(16, 40, w - 32, h - 56);
+      ctx.fillStyle = "#1d63dc";
+      ctx.fillRect(62, 66, w - 124, h - 108);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(62, 66, w - 124, h - 108);
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 66);
+      ctx.lineTo(w / 2, h - 42);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2 + 12, 28, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (variant === "tactical") {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(16, 40, w - 32, h - 56);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(52, 62, w - 104, h - 102);
+      const pts: Array<[number, number, string]> = [
+        [120, 145, "#ef4444"],
+        [195, 105, "#ef4444"],
+        [205, 188, "#ef4444"],
+        [280, 148, "#ef4444"],
+        [345, 118, "#3b82f6"],
+        [345, 178, "#3b82f6"],
+        [405, 145, "#3b82f6"],
+      ];
+      pts.forEach(([px, py, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 9, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(16, 40, w - 32, h - 56);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText("LIVE MATCH STATS · BTS vs BSP", 32, 74);
+      const rows: Array<[string, string, number]> = [
+        ["POSSESSION", "54%  |  46%", 0.54],
+        ["SHOTS ON TARGET", "8  |  6", 0.58],
+        ["PASS ACCURACY", "89%  |  85%", 0.62],
+        ["TEAM FOULS", "2  |  3", 0.4],
+      ];
+      rows.forEach(([lbl, val, ratio], i) => {
+        const y = 112 + i * 40;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 14px monospace";
+        ctx.fillText(lbl, 32, y);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(val, 352, y);
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(32, y + 8, 448, 8);
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(32, y + 8, 448 * ratio, 8);
+      });
+    }
+
+    ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
+    ctx.fillRect(16, 12, w - 32, 26);
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(32, 25, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "700 13px monospace";
+    ctx.fillText(
+      variant === "court"
+        ? "PGM · CAM-1 MAIN WIDE"
+        : variant === "tactical"
+          ? "PVW · TACTICAL OVERHEAD"
+          : "DATA · BROADCAST TELEMETRY",
+      46,
+      29,
+    );
+  });
+}
+
+/**
+ * Tekstur karpet tenun wol (Woven Wool Area Rug) untuk VIP Lounge & Security Break Zone.
+ */
+export function createWovenRugTexture(tone: "oatmeal" | "slate" = "oatmeal"): THREE.CanvasTexture {
+  return makeTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = tone === "oatmeal" ? "#cdc6bc" : "#3a424f";
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        ctx.fillStyle = y % 8 === 0 ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)";
+        ctx.fillRect(0, y, w, 2);
+      }
+      for (let x = 0; x < w; x += 6) {
+        ctx.fillStyle = "rgba(255,255,255,0.04)";
+        ctx.fillRect(x, 0, 2, h);
+      }
+    },
+    { srgb: true, wrap: true, repeatX: 5, repeatY: 5 },
+  );
+}
+
+/**
+ * Layar TV OLED 65" Siaran Langsung Futsal di VIP Hospitality Lounge.
+ */
+export function createLiveBroadcastTvTexture(): THREE.CanvasTexture {
+  return makeTexture(640, 360, (ctx, w, h) => {
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#1963d4";
+    ctx.beginPath();
+    ctx.moveTo(40, 110);
+    ctx.lineTo(w - 40, 110);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(0, 0, w, 110);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 24; c++) {
+        ctx.fillStyle = (r + c) % 4 === 0 ? "#64748b" : "#2563eb";
+        ctx.fillRect(14 + c * 26, 20 + r * 20, 18, 12);
+      }
+    }
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 110);
+    ctx.lineTo(w / 2, h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(w / 2, 232, 68, 36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const drawPlayer = (px: number, py: number, jersey: string) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(px - 8, py + 24, 6, 24);
+      ctx.fillRect(px + 2, py + 24, 6, 24);
+      ctx.fillStyle = jersey;
+      ctx.fillRect(px - 12, py - 8, 24, 34);
+      ctx.fillStyle = "#e2b99b";
+      ctx.beginPath();
+      ctx.arc(px, py - 18, 9, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawPlayer(248, 214, "#dc2626");
+    drawPlayer(365, 224, "#f8fafc");
+    drawPlayer(165, 184, "#dc2626");
+    drawPlayer(455, 190, "#f8fafc");
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(312, 256, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(9, 14, 26, 0.9)";
+    ctx.fillRect(18, 16, 276, 38);
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(18, 16, 52, 38);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LIVE", 44, 36);
+    ctx.fillText("BTS  0 - 0  BSP   18:45", 184, 36);
+  });
+}
+
+/**
+ * 6 Feed Kamera CCTV Live Prosedural untuk Security & CCTV Command Center.
+ */
+export function createCctvFeedTexture(
+  camId: string,
+  title: string,
+  type: "court" | "tunnel" | "gates" | "stands" | "vip" | "telemetry",
+): THREE.CanvasTexture {
+  return makeTexture(640, 360, (ctx, w, h) => {
+    ctx.fillStyle = "#09111f";
+    ctx.fillRect(0, 0, w, h);
+
+    if (type === "court") {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(24, 48, 592, 275);
+      ctx.fillStyle = "#1d63dc";
+      ctx.fillRect(92, 85, 456, 210);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(92, 85, 456, 210);
+      ctx.beginPath();
+      ctx.moveTo(320, 85);
+      ctx.lineTo(320, 295);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(320, 190, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(92, 190, 56, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(548, 190, 56, Math.PI / 2, Math.PI * 1.5);
+      ctx.stroke();
+    } else if (type === "tunnel") {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(24, 48, 592, 275);
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.moveTo(140, 323);
+      ctx.lineTo(255, 145);
+      ctx.lineTo(385, 145);
+      ctx.lineTo(500, 323);
+      ctx.fill();
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(320, 323);
+      ctx.lineTo(320, 150);
+      ctx.stroke();
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(40, 95, 120, 180);
+      ctx.fillRect(480, 95, 120, 180);
+      ctx.fillStyle = "#2563eb";
+      ctx.fillRect(265, 165, 110, 60);
+    } else if (type === "gates") {
+      ctx.fillStyle = "#243040";
+      ctx.fillRect(24, 48, 592, 275);
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(95 + i * 125, 160, 56, 130);
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(108 + i * 125, 174, 30, 12);
+      }
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(190, 72, 260, 38);
+      ctx.fillStyle = "#34d399";
+      ctx.font = "bold 20px monospace";
+      ctx.fillText("GATE B · OPEN · QR OK", 208, 98);
+    } else if (type === "stands") {
+      ctx.fillStyle = "#273447";
+      ctx.fillRect(24, 48, 592, 275);
+      for (let r = 0; r < 6; r++) {
+        for (let s = 0; s < 16; s++) {
+          ctx.fillStyle = (r + s) % 5 === 0 ? "#64748b" : "#2563eb";
+          ctx.fillRect(58 + s * 33, 95 + r * 34, 22, 20);
+        }
+      }
+    } else if (type === "vip") {
+      ctx.fillStyle = "#3b2d22";
+      ctx.fillRect(24, 48, 592, 275);
+      ctx.fillStyle = "#c8a986";
+      ctx.fillRect(85, 195, 220, 82);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(390, 96, 175, 102);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(402, 108, 151, 78);
+    } else {
+      ctx.fillStyle = "#0b1526";
+      ctx.fillRect(24, 48, 592, 275);
+      ctx.fillStyle = "#10b981";
+      ctx.font = "bold 20px monospace";
+      ctx.fillText("ACCESS CONTROL · ALL GATES NOMINAL", 48, 96);
+      const rows: Array<[string, string, string]> = [
+        ["GATE A (VIP BARAT)", "ONLINE · 142 PAX", "#34d399"],
+        ["GATE B (TIMUR)", "ONLINE · 218 PAX", "#34d399"],
+        ["GATE C (SELATAN)", "ONLINE · 164 PAX", "#34d399"],
+        ["GATE D (UTARA)", "ONLINE · 119 PAX", "#34d399"],
+        ["MIX ZONE RFID", "LOCKED · AUTH OK", "#38bdf8"],
+        ["FIRE & SMOKE", "0 ALERTS · 21.4°C", "#34d399"],
+      ];
+      rows.forEach(([k, v, col], idx) => {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "18px monospace";
+        ctx.fillText(k, 48, 140 + idx * 30);
+        ctx.fillStyle = col;
+        ctx.fillText(v, 360, 140 + idx * 30);
+      });
+    }
+
+    ctx.fillStyle = "rgba(2,6,23,0.78)";
+    ctx.fillRect(24, 20, 592, 32);
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(42, 36, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText(`REC  ${camId} · ${title}`, 58, 42);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("1080P · 60FPS · LIVE", 435, 42);
+  });
+}
+
+export function createServerRackTexture(): THREE.CanvasTexture {
+  return makeTexture(256, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#090d14";
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) {
+      const y = 16 + i * 30;
+      ctx.fillStyle = "#161f2e";
+      ctx.fillRect(14, y, 228, 24);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(22, y + 5, 130, 14);
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle =
+          k === 0
+            ? "#10b981"
+            : k === 1
+              ? "#38bdf8"
+              : i % 4 === 0 && k === 2
+                ? "#f59e0b"
+                : "#22c55e";
+        ctx.fillRect(170 + k * 13, y + 9, 7, 6);
+      }
+    }
+  });
+}
+
+export function createShiftRosterTexture(): THREE.CanvasTexture {
+  return makeTexture(512, 340, (ctx, w, h) => {
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("24H SECURITY SHIFT ROSTER · MATCHDAY", 28, 46);
+    const shifts: Array<[string, string, string]> = [
+      ["SHIFT PAGI  (07-15)", "Alamsyah S. · Bagus W.", "#34d399"],
+      ["SHIFT SORE  (15-23)", "Rangga P. · I Made S. [AKTIF]", "#38bdf8"],
+      ["SHIFT MALAM (23-07)", "Satjan L. · F. Xaverius", "#94a3b8"],
+      ["GATE PATROL", "Unit Alpha-1 · Alpha-2", "#fbbf24"],
+    ];
+    shifts.forEach(([k, v, col], i) => {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(28, 72 + i * 58, 456, 46);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 15px monospace";
+      ctx.fillText(k, 42, 100 + i * 58);
+      ctx.fillStyle = col;
+      ctx.font = "15px sans-serif";
+      ctx.fillText(v, 230, 100 + i * 58);
+    });
+  });
+}
+
+export function createEvacMapTexture(): THREE.CanvasTexture {
+  return makeTexture(512, 384, (ctx, w, h) => {
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("STADIUM EVACUATION & CCTV ZONING", 44, 54);
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(68, 128, 376, 205);
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(156, 168, 200, 125);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.strokeRect(68, 76, 376, 48);
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(256, 98, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("YOU ARE HERE · COMMAND HUB", 142, 352);
+  });
+}
