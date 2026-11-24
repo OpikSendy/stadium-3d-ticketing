@@ -458,7 +458,11 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           scoreboard={props.scoreboard}
           isCutawayOverview={isCutawayOverview}
         />
-        <ArenaCorridorsMesh isDaylight={props.isDaylight} activeZone={activeZone} />
+        <ArenaCorridorsMesh
+          isDaylight={props.isDaylight}
+          activeZone={activeZone}
+          isCutawayOverview={isCutawayOverview}
+        />
         <ArenaBackOfHouseMesh activeZone={activeZone} />
         <FoldingChairsMesh
           seats={props.seats}

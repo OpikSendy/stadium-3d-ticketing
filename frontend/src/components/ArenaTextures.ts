@@ -516,46 +516,86 @@ export function createFoulBoardTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Tekstur kayu arsitektural (Oak hangat untuk Loker/VIP Lounge & Cedar Nordik untuk Sauna).
+ * Tekstur kayu arsitektural (Oak hangat Home, Dark Walnut Away, & Cedar Nordik Sauna).
  */
 export function createWoodPlankTexture(
-  tone: "oak" | "cedar",
+  tone: "oak" | "walnut" | "cedar",
   repeatX = 2,
   repeatY = 2,
 ): THREE.CanvasTexture {
-  const rand = mulberry32(tone === "oak" ? 4109 : 7723);
+  const rand = mulberry32(tone === "oak" ? 4109 : tone === "walnut" ? 5519 : 7723);
   return makeTexture(
     256,
     256,
     (ctx, w, h) => {
-      ctx.fillStyle = tone === "oak" ? "#b98a54" : "#c68346";
+      const base =
+        tone === "oak"
+          ? [188, 142, 88]
+          : tone === "walnut"
+            ? [84, 58, 42]
+            : [204, 132, 68];
+      ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
       ctx.fillRect(0, 0, w, h);
 
       const plankCount = tone === "cedar" ? 8 : 4;
       const pw = w / plankCount;
       for (let i = 0; i < plankCount; i++) {
         const x0 = i * pw;
-        const delta = (rand() - 0.5) * 18;
-        const r = Math.min(255, Math.max(0, (tone === "oak" ? 185 : 204) + delta));
-        const g = Math.min(255, Math.max(0, (tone === "oak" ? 138 : 132) + delta * 0.8));
-        const b = Math.min(255, Math.max(0, (tone === "oak" ? 84 : 68) + delta * 0.6));
+        const delta = (rand() - 0.5) * 16;
+        const r = Math.min(255, Math.max(0, base[0] + delta));
+        const g = Math.min(255, Math.max(0, base[1] + delta * 0.8));
+        const b = Math.min(255, Math.max(0, base[2] + delta * 0.6));
         ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
         ctx.fillRect(x0, 0, pw, h);
 
-        // Serat kayu halus memanjang
         for (let s = 0; s < 18; s++) {
           const sx = x0 + rand() * pw;
-          ctx.fillStyle = rand() > 0.5 ? "rgba(74, 38, 12, 0.08)" : "rgba(255, 232, 198, 0.07)";
+          ctx.fillStyle =
+            rand() > 0.5
+              ? tone === "walnut"
+                ? "rgba(22, 14, 10, 0.18)"
+                : "rgba(74, 38, 12, 0.08)"
+              : "rgba(255, 232, 198, 0.06)";
           ctx.fillRect(sx, 0, 1.5, h);
         }
 
-        // Nat sambungan papan tipis
-        ctx.fillStyle = "rgba(45, 24, 10, 0.38)";
+        ctx.fillStyle = tone === "walnut" ? "rgba(15, 10, 8, 0.55)" : "rgba(45, 24, 10, 0.36)";
         ctx.fillRect(x0, 0, 1.6, h);
       }
     },
     { srgb: true, wrap: true, repeatX, repeatY },
   );
+}
+
+/**
+ * Plakat Header Brushed Aluminum untuk Portal Mix Zone (GARUDA ARENA, HOME · BINTANG TIMUR, AWAY · BLACK STEEL).
+ */
+export function createBrushedHeaderTexture(text: string): THREE.CanvasTexture {
+  return makeTexture(1024, 160, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "#cfd6de");
+    grad.addColorStop(0.35, "#e8edf3");
+    grad.addColorStop(0.65, "#d8dfe7");
+    grad.addColorStop(1, "#c5cdd6");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Serat brushed aluminum halus horizontal
+    ctx.fillStyle = "rgba(15, 23, 42, 0.035)";
+    for (let y = 0; y < h; y += 4) {
+      ctx.fillRect(0, y, w, 1);
+    }
+
+    // Bevel garis bawah tipis
+    ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+    ctx.fillRect(0, h - 4, w, 4);
+
+    ctx.fillStyle = "#111827";
+    ctx.font = '800 76px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, w / 2, h / 2 + 2);
+  });
 }
 
 /**
