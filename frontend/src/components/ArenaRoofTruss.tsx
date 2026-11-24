@@ -3,22 +3,22 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-function archY(x: number, baseY: number, rise: number, halfSpan = 23.1): number {
+function archY(x: number, baseY: number, rise: number, halfSpan = 24.2): number {
   const t = x / halfSpan;
   return baseY + rise * (1 - t * t);
 }
 
 /**
- * Membangun 1 bentang Warren Steel Arch Truss (bentang diperlebar v5: 46m)
+ * Membangun 1 bentang Warren Steel Arch Truss (bentang v6: 48.4m)
  * menjadi satu BufferGeometry non-indexed agar 10 bentang atap tetap 60 FPS.
  */
 function buildSingleArchTrussGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const halfSpan = 22.95;
+  const halfSpan = 24.0;
   const segments = 18;
-  const lowerBase = 14.55;
-  const archRise = 3.95;
-  const trussDepth = 1.1;
+  const lowerBase = 14.8;
+  const archRise = 4.05;
+  const trussDepth = 1.12;
 
   const lowerPts: THREE.Vector3[] = [];
   const upperPts: THREE.Vector3[] = [];
@@ -45,8 +45,8 @@ function buildSingleArchTrussGeometry(): THREE.BufferGeometry {
   };
 
   for (let i = 0; i < segments; i++) {
-    addBeam(lowerPts[i], lowerPts[i + 1], 0.23);
-    addBeam(upperPts[i], upperPts[i + 1], 0.25);
+    addBeam(lowerPts[i], lowerPts[i + 1], 0.24);
+    addBeam(upperPts[i], upperPts[i + 1], 0.26);
     addBeam(lowerPts[i], upperPts[i], 0.14);
     if (i % 2 === 0) {
       addBeam(lowerPts[i], upperPts[i + 1], 0.12);
@@ -93,11 +93,11 @@ function buildSingleArchTrussGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Atap lengkung baja akustik (barrel vault ceiling) mengikuti bentang gedung 46.6m x 67.4m.
+ * Atap lengkung baja akustik (barrel vault ceiling) mengikuti bentang v6 48.8m x 69.6m.
  */
 function buildVaultCeilingGeometry(): THREE.BufferGeometry {
-  const halfSpan = 23.3;
-  const lengthZ = 67.4;
+  const halfSpan = 24.4;
+  const lengthZ = 69.6;
   const segX = 26;
   const geom = new THREE.PlaneGeometry(halfSpan * 2, lengthZ, segX, 1);
   geom.rotateX(Math.PI / 2);
@@ -105,7 +105,7 @@ function buildVaultCeilingGeometry(): THREE.BufferGeometry {
   const pos = geom.getAttribute("position");
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    pos.setY(i, archY(x, 15.85, 3.95, halfSpan));
+    pos.setY(i, archY(x, 16.1, 4.05, halfSpan));
   }
   geom.computeVertexNormals();
   return geom;
@@ -122,19 +122,18 @@ export function ArenaRoofTruss({ isDaylight }: { isDaylight: boolean }) {
     };
   }, [trussGeom, ceilingGeom]);
 
-  const zBays = [-27, -21, -15, -9, -3, 3, 9, 15, 21, 27];
-  const purlinX = [-18.5, -13.0, -7.2, 0, 7.2, 13.0, 18.5];
-  const skylightX = [-14.2, 0, 14.2];
+  const zBays = [-28, -22, -16, -10, -4, 4, 10, 16, 22, 28];
+  const purlinX = [-19.5, -13.5, -7.2, 0, 7.2, 13.5, 19.5];
+  const skylightX = [-14.5, 0, 14.5];
   const skylightZ = [-24, -12, 0, 12, 24];
-  const ledX = [-13.5, -5.8, 5.8, 13.5];
-  const ledZ = [-21, -10.5, 0, 10.5, 21];
+  const ledX = [-14.0, -6.0, 6.0, 14.0];
+  const ledZ = [-22, -11, 0, 11, 22];
 
   const steelColor = isDaylight ? "#cbd5e1" : "#2b374a";
   const ceilingColor = isDaylight ? "#94a3b8" : "#151c29";
 
   return (
     <group>
-      {/* Plafon Lengkung Akustik GOR */}
       <mesh geometry={ceilingGeom}>
         <meshStandardMaterial
           color={ceilingColor}
@@ -144,44 +143,40 @@ export function ArenaRoofTruss({ isDaylight }: { isDaylight: boolean }) {
         />
       </mesh>
 
-      {/* Skylight Arsitektural Terang di Sela Rangka Atap (Persis Concept Render 1!) */}
       {isDaylight &&
         skylightX.map((sx, xi) => {
-          const sy = archY(sx, 15.72, 3.95, 23.3);
-          const tilt = (sx / 23.3) * 0.34;
+          const sy = archY(sx, 15.96, 4.05, 24.4);
+          const tilt = (sx / 24.4) * 0.34;
           return skylightZ.map((sz, zi) => (
             <mesh
               key={`sky-${xi}-${zi}`}
               position={[sx, sy, sz]}
               rotation={[Math.PI / 2, tilt, 0]}
             >
-              <planeGeometry args={[4.4, 3.2]} />
+              <planeGeometry args={[4.5, 3.3]} />
               <meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} />
             </mesh>
           ));
         })}
 
-      {/* 10 Bentang Rangka Baja Lengkung Diagonal (Warren Arch Trusses) */}
       {zBays.map((zPos) => (
         <mesh key={`truss-${zPos}`} geometry={trussGeom} position={[0, 0, zPos]}>
           <meshStandardMaterial color={steelColor} metalness={0.55} roughness={0.34} />
         </mesh>
       ))}
 
-      {/* Balok Purlin Memanjang Utara-Selatan */}
       {purlinX.map((xPos) => {
-        const yPos = archY(xPos, 15.58, 3.95, 22.95);
+        const yPos = archY(xPos, 15.84, 4.05, 24.0);
         return (
           <mesh key={`purlin-${xPos}`} position={[xPos, yPos, 0]}>
-            <boxGeometry args={[0.18, 0.22, 67.0]} />
+            <boxGeometry args={[0.18, 0.22, 69.2]} />
             <meshStandardMaterial color={steelColor} metalness={0.55} roughness={0.38} />
           </mesh>
         );
       })}
 
-      {/* 20 Unit Lampu Sorot Arena LED */}
       {ledX.map((xPos, xi) => {
-        const yPos = archY(xPos, 14.32, 3.95, 22.95);
+        const yPos = archY(xPos, 14.55, 4.05, 24.0);
         const tiltZ = xPos < 0 ? -0.18 : 0.18;
         return ledZ.map((zPos, zi) => (
           <group key={`led-${xi}-${zi}`} position={[xPos, yPos, zPos]} rotation={[0, 0, tiltZ]}>

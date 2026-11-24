@@ -67,16 +67,17 @@ export const SEED_MATCHES: MatchSpec[] = [
   },
 ];
 
-// Geometri Lapangan Futsal Indoor (20m x 40m) dengan 576 Kursi Lipat Ergonomis (6 Baris x 12 Kursi per Blok)
-// Sinkron presisi dengan konstanta v5 IndoorArenaMesh.tsx (BASE_STEP_H=1.70, ROW_DEPTH=0.94, ROW_RISE=0.48)
+// Geometri Lapangan Futsal Indoor v6 (20m x 40m) dengan 576 Kursi Lipat Ergonomis (6 Baris x 12 Kursi per Blok)
+// Sinkron presisi 1:1 dengan IndoorArenaMesh.tsx v6:
+// BASE_STEP_H=1.70, FRONT_TREAD=1.45 (68cm legroom Baris 1!), ROW_DEPTH=1.05, ROW_RISE=0.50
 export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[] } {
   const blocks: BlockSpec[] = [];
   const seats: SeatSpec[] = [];
 
   const ROWS = 6;
   const COLS = 12;
-  const ROW_DEPTH = 0.94;
-  const ROW_RISE = 0.48;
+  const ROW_DEPTH = 1.05;
+  const ROW_RISE = 0.5;
   const BASE_SEAT_Y = 2.13; // 1.70m top dinding retaining pit tribun + 0.43m tinggi kaki kursi lipat
 
   const standConfigs: Array<{
@@ -96,21 +97,26 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
   for (const cfg of standConfigs) {
     const isEastWest = cfg.standCode === "EAST" || cfg.standCode === "WEST";
     const blockCount = 2;
-    const seatSpacing = isEastWest ? 0.76 : 0.74;
-    const baseDist = isEastWest ? 15.27 : 25.67;
+    const seatSpacing = isEastWest ? 0.78 : 0.76;
+    // Baris 1 mundur ke 15.88m / 26.28m -> ruang jalan & legroom depan bersih 68cm ke kaca balustrade!
+    const baseDist = isEastWest ? 15.88 : 26.28;
 
     for (let b = 0; b < blockCount; b++) {
       const blockCode = `${cfg.prefix}-${b + 1}`;
       const blockId = `blk-${blockCode.toLowerCase()}`;
 
-      // T-1 / B-1 mengapit tangga tengah 2.4m; U-1 / U-2 & S-1 / S-2 mengapit portal Lorong Pemain 5.0m di Utara
+      // Utara +/-7.85m memberi tangga samping & side guardrail aman 1.17m di kiri-kanan portal Lorong Pemain
       const alongCenter = isEastWest
         ? b === 0
-          ? -6.1
-          : 6.1
-        : b === 0
-          ? -6.85
-          : 6.85;
+          ? -6.35
+          : 6.35
+        : cfg.standCode === "NORTH"
+          ? b === 0
+            ? -7.85
+            : 7.85
+          : b === 0
+            ? -6.2
+            : 6.2;
 
       const midDist = baseDist + ((ROWS - 1) / 2) * ROW_DEPTH;
       const midY = BASE_SEAT_Y + ((ROWS - 1) / 2) * ROW_RISE;

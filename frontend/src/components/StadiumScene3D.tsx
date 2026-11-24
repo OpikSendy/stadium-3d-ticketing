@@ -40,13 +40,22 @@ interface StadiumSceneProps {
   children?: React.ReactNode;
 }
 
-function ArenaLightingAndIBL({ isDaylight }: { isDaylight: boolean }) {
+function ArenaLightingAndIBL({
+  isDaylight,
+  isCutawayOverview,
+}: {
+  isDaylight: boolean;
+  isCutawayOverview: boolean;
+}) {
   return (
     <>
-      <color attach="background" args={[isDaylight ? "#cbd5e1" : "#0b1120"]} />
-      {!isDaylight && <fog attach="fog" args={["#0b1120", 54, 110]} />}
+      <color
+        attach="background"
+        args={[isDaylight ? (isCutawayOverview ? "#e8edf4" : "#cbd5e1") : "#0b1120"]}
+      />
+      {!isDaylight && <fog attach="fog" args={["#0b1120", 62, 130]} />}
 
-      <ambientLight intensity={isDaylight ? 0.44 : 0.24} />
+      <ambientLight intensity={isDaylight ? (isCutawayOverview ? 0.56 : 0.44) : 0.24} />
       <hemisphereLight
         args={[
           isDaylight ? "#f8fafc" : "#94a3b8",
@@ -424,6 +433,7 @@ function SpatialCameraRig({
 export function StadiumScene3D(props: StadiumSceneProps) {
   const activeZone = props.activeZone ?? "MAIN_ARENA";
   const isPov = activeZone === "MAIN_ARENA" && props.stageMode === "POV";
+  const isCutawayOverview = activeZone === "MAIN_ARENA" && props.stageMode === "OVERVIEW";
 
   return (
     <div
@@ -438,12 +448,16 @@ export function StadiumScene3D(props: StadiumSceneProps) {
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: props.isDaylight ? 1.06 : 1.02,
+          toneMappingExposure: props.isDaylight ? 1.04 : 1.02,
         }}
-        camera={{ position: [3.8, 12.2, 29.8], fov: 56, near: 0.04, far: 220 }}
+        camera={{ position: [0.0, 44.0, 58.0], fov: 44, near: 0.04, far: 300 }}
       >
-        <ArenaLightingAndIBL isDaylight={props.isDaylight} />
-        <IndoorArenaMesh isDaylight={props.isDaylight} scoreboard={props.scoreboard} />
+        <ArenaLightingAndIBL isDaylight={props.isDaylight} isCutawayOverview={isCutawayOverview} />
+        <IndoorArenaMesh
+          isDaylight={props.isDaylight}
+          scoreboard={props.scoreboard}
+          isCutawayOverview={isCutawayOverview}
+        />
         <ArenaCorridorsMesh isDaylight={props.isDaylight} activeZone={activeZone} />
         <ArenaBackOfHouseMesh activeZone={activeZone} />
         <FoldingChairsMesh

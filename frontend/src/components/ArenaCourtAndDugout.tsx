@@ -653,16 +653,16 @@ export function ArenaCourtAndDugout({
       <ProFutsalGoal position={[0, 0, -20.0]} backDir={-1} stripeTex={stripeTex} netTex={netTex} />
       <ProFutsalGoal position={[0, 0, 20.0]} backDir={1} stripeTex={stripeTex} netTex={netTex} />
 
-      {/* 2 Team Dugout Shelters (Home BTS & Away BSP) + Official Timekeeper Desk */}
+      {/* 2 Team Dugout Shelters (Home BTS Crimson vs Away BSP Cobalt) + Official Timekeeper Desk */}
       <TeamDugoutShelter
         position={[dugoutX, 0, -8.5]}
-        accentColor="#1e3a8a"
-        seatCenterColor="#cbd5e1"
+        accentColor="#991b1b"
+        seatCenterColor="#e2e8f0"
       />
       <TeamDugoutShelter
         position={[dugoutX, 0, 8.5]}
         accentColor="#1d4ed8"
-        seatCenterColor="#94a3b8"
+        seatCenterColor="#cbd5e1"
       />
       <OfficialTimekeeperDesk deskX={deskX} pitWallX={pitWallX} foulTex={foulTex} />
 
