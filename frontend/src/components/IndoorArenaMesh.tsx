@@ -359,27 +359,35 @@ function OpenCornerConcourseSection({
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Cheek Wall Rendah pembatas kursi (dimulai di |x|=16.25 -> Baris 1 walkway bebas menuju Tangga Servis Staff!) */}
+      {/* Cheek Wall Rendah pembatas kursi (dimulai di Baris 2 |x|=16.25 & |z|=26.65 -> semua jalur Baris 1 terhubung mulus ke Tangga Staff!) */}
       <mesh position={[xSign * 18.875, 2.95, zSign * 21.15]} receiveShadow>
         <boxGeometry args={[5.25, 2.5, 0.34]} />
         <meshStandardMaterial {...wallMatProps} />
       </mesh>
-      <mesh position={[xSign * 14.95, 2.95, zSign * 28.55]} receiveShadow>
-        <boxGeometry args={[0.34, 2.5, 6.7]} />
+      <mesh position={[xSign * 14.95, 2.95, zSign * 29.275]} receiveShadow>
+        <boxGeometry args={[0.34, 2.5, 5.25]} />
         <meshStandardMaterial {...wallMatProps} />
       </mesh>
 
-      {/* Balustrade Kaca Teras +1.70m (terbuka rapi di |z|=21.15..22.75 untuk Pintu & Tangga Servis Staff!) */}
+      {/* Balustrade Kaca Teras +1.70m (terbuka rapi di |z|=21.15..22.15 untuk Upper Landing Tangga Servis Staff!) */}
       <GlassBalustradeRun
-        position={[xSign * 14.86, BASE_STEP_H, zSign * 23.95]}
-        length={2.4}
+        position={[xSign * 14.86, BASE_STEP_H, zSign * 23.68]}
+        length={3.02}
         rotationY={Math.PI / 2}
       />
+
+      {/* BALUSTRADE KACA 90° ORTOGONAL RAPI DI TEPI DEK GATE ATAS (+4.20m — HAPUS TOTAL KACA DIAGONAL 45° ACAK-ACAKAN!) */}
       <GlassBalustradeRun
-        position={[xSign * 16.3, TOP_CONCOURSE_H, zSign * 26.5]}
-        length={4.8}
-        rotationY={xSign * zSign * (-Math.PI / 4)}
-        height={0.88}
+        position={[xSign * 18.36, TOP_CONCOURSE_H, zSign * 25.32]}
+        length={6.32}
+        rotationY={0}
+        height={0.9}
+      />
+      <GlassBalustradeRun
+        position={[xSign * 15.22, TOP_CONCOURSE_H, zSign * 28.62]}
+        length={6.6}
+        rotationY={Math.PI / 2}
+        height={0.9}
       />
     </group>
   );
@@ -621,11 +629,11 @@ export function IndoorArenaMesh({
       <GlassBalustradeRun position={[-2.54, TOP_CONCOURSE_H, -28.55]} length={6.6} rotationY={Math.PI / 2} height={0.95} />
       <GlassBalustradeRun position={[2.54, TOP_CONCOURSE_H, -28.55]} length={6.6} rotationY={Math.PI / 2} height={0.95} />
 
-      {/* Rear Safety Glass Parapet di Belakang Baris 6 — Penuh & Simetris Timur + Barat (Skybox Barat melayang di +6.55m!) */}
+      {/* Rear Safety Glass Parapet di Belakang Baris 6 — Menyambung Rapat 90° ke Balustrade Gate di |z| = 25.32! */}
       {[
-        { zc: -14.2, len: 12.6 },
+        { zc: -16.6, len: 17.44 },
         { zc: 0.0, len: 10.6 },
-        { zc: 14.2, len: 12.6 },
+        { zc: 16.6, len: 17.44 },
       ].map((seg, i) => (
         <React.Fragment key={`rpar-ew-${i}`}>
           <GlassBalustradeRun

@@ -644,9 +644,10 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
 }
 
 /**
- * 2B. EMPAT TANGGA SERVIS TURUN TRIBUN KE ARENA (+1.70m -> 0.00m) UNTUK STAFF, SECURITY, WASIT & PEMAIN (V8-3)
- * Terletak rapi di 4 sudut dinding pit lapangan (x = ±14.18, z = ±21.35..±24.05 — 100% bebas lapangan & dugouts!)
- * Lengkap dengan 9 anak tangga beton anti-selip, handrail stainless, cheek parapet & Pintu Kaca Pengaman STAFF ONLY!
+ * 2B. EMPAT TANGGA SERVIS TURUN TRIBUN KE ARENA (+1.70m -> 0.00m) BER-LANDING DATAR ATAS & BAWAH (V9-1)
+ * - Flat Upper Landing Platform (1.26m x 1.00m datar di y=+1.70m tepat di luar pintu STAFF ONLY -> tidak langsung miring!)
+ * - 8 Anak Tangga Beton Anti-Selip (z = ±22.15 .. ±24.31) + Nosing Kuning + Under-Tread Amber LED + Handrail Stainless Ber-Tiang
+ * - Flat Rubber Ground Safety Pad (1.32m x 0.85m, y=0.015m) di kaki tangga lantai arena!
  */
 function PitchsideServiceStaircases() {
   const staffSignTex = useMemo(
@@ -657,7 +658,7 @@ function PitchsideServiceStaircases() {
             height: 84,
             bg: "#0f172a",
             fg: "#fbbf24",
-            fontSize: 34,
+            fontSize: 36,
             border: "#f59e0b",
           })
         : null,
@@ -672,70 +673,108 @@ function PitchsideServiceStaircases() {
     [-1, 1],
     [1, 1],
   ];
-  const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7];
 
   return (
     <group>
       {corners.map(([xSign, zSign], idx) => {
         const stairX = xSign * 14.16;
-        const startZ = zSign * 21.35; // Puncak tangga (+1.70m, tepat di mulut pintu kaca Baris 1!)
+        const landingCenterZ = zSign * 21.65; // Pijakan datar atas: |z| = 21.15 .. 22.15 (panjang 1.00m di y = +1.70m!)
+        const stairStartZ = zSign * 22.15; // Anak tangga mulai turun di |z| = 22.15 .. 24.31 (8 step x 0.27m = 2.16m!)
+        const groundPadCenterZ = zSign * 24.73; // Pijakan karet datar bawah: |z| = 24.31 .. 25.15 (aman di dalam pit 25.20!)
+
         return (
           <group key={`pstaff-${idx}`}>
-            {/* 9 Anak Tangga Beton Servis (+1.70m turun ke 0.00m lantai arena!) */}
+            {/* 1. FLAT UPPER LANDING PLATFORM (+1.70m datar tepat di luar pintu kaca STAFF ONLY!) */}
+            <mesh position={[stairX, 0.85, landingCenterZ]} receiveShadow>
+              <boxGeometry args={[1.26, 1.7, 1.0]} />
+              <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
+            </mesh>
+            <mesh position={[stairX, 1.708, stairStartZ - zSign * 0.04]}>
+              <boxGeometry args={[1.18, 0.016, 0.05]} />
+              <meshBasicMaterial color="#f59e0b" />
+            </mesh>
+
+            {/* 2. 8 ANAK TANGGA BETON SERVIS LANDAI (+1.70m -> 0.00m) + UNDER-TREAD LED HANGAT */}
             {steps.map((k) => {
               const rise = 1.7 / steps.length;
-              const tread = 2.7 / steps.length;
-              const h = 1.7 - k * rise;
-              const sz = startZ + zSign * ((k + 0.5) * tread);
+              const tread = 2.16 / steps.length;
+              const h = 1.7 - (k + 1) * rise;
+              const sz = stairStartZ + zSign * ((k + 0.5) * tread);
+              const boxH = Math.max(0.12, h + rise);
               return (
                 <group key={`psst-${k}`}>
-                  <mesh position={[stairX, h / 2, sz]} receiveShadow>
-                    <boxGeometry args={[1.22, h, tread + 0.02]} />
+                  <mesh position={[stairX, boxH / 2, sz]} receiveShadow>
+                    <boxGeometry args={[1.22, boxH, tread + 0.02]} />
                     <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bcc6d4"} roughness={0.82} />
                   </mesh>
-                  {/* Strip Nosing Kuning Keselamatan Staff */}
-                  <mesh position={[stairX, h + 0.008, sz + zSign * (tread * 0.44)]}>
+                  <mesh position={[stairX, boxH + 0.008, sz + zSign * (tread * 0.42)]}>
                     <boxGeometry args={[1.14, 0.016, 0.032]} />
                     <meshBasicMaterial color="#f59e0b" />
+                  </mesh>
+                  <mesh position={[stairX, boxH - 0.035, sz + zSign * (tread * 0.51)]}>
+                    <boxGeometry args={[1.1, 0.018, 0.02]} />
+                    <meshBasicMaterial color="#fef3c7" />
                   </mesh>
                 </group>
               );
             })}
 
+            {/* 3. FLAT RUBBER GROUND SAFETY PAD DI KAKI TANGGA LANTAI ARENA (y = 0.00m) */}
+            <mesh position={[stairX, 0.015, groundPadCenterZ]} receiveShadow>
+              <boxGeometry args={[1.32, 0.03, 0.84]} />
+              <meshStandardMaterial color="#181c24" roughness={0.9} />
+            </mesh>
+            <mesh position={[stairX, 0.006, groundPadCenterZ]}>
+              <boxGeometry args={[1.38, 0.012, 0.9]} />
+              <meshBasicMaterial color="#f59e0b" />
+            </mesh>
+
             {/* Dinding Cheek Pengaman Beton Sisi Lapangan (x = ±13.52) */}
-            <mesh position={[xSign * 13.52, 0.52, startZ + zSign * 1.35]} castShadow receiveShadow>
-              <boxGeometry args={[0.12, 1.04, 2.74]} />
+            <mesh position={[xSign * 13.52, 0.46, stairStartZ + zSign * 1.08]} receiveShadow>
+              <boxGeometry args={[0.12, 0.92, 2.22]} />
               <meshStandardMaterial color="#94a3b8" roughness={0.78} />
             </mesh>
-            {/* Handrail Stainless Miring Kiri & Kanan Tangga Servis (silinder +Y -> rotX = -zSign * 1.008 rad!) */}
+
+            {/* Handrail Stainless Datar di Upper Landing + Miring Sepanjang 8 Anak Tangga + Tiang Penopang Kokoh! */}
             {[xSign * 13.52, xSign * 14.74].map((xh, hi) => (
               <group key={`shr-${hi}`}>
-                <mesh
-                  position={[xh, 1.72, startZ + zSign * 1.35]}
-                  rotation={[-zSign * 1.008, 0, 0]}
-                >
-                  <cylinderGeometry args={[0.022, 0.022, 3.2, 8]} />
+                {/* Handrail datar di atas Upper Landing */}
+                <mesh position={[xh, 2.6, landingCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.022, 0.022, 1.04, 8]} />
                   <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
                 </mesh>
-                {/* Tiang Penopang Atas & Bawah Handrail */}
-                <mesh position={[xh, 2.15, startZ + zSign * 0.1]}>
+                {/* Handrail miring mengikuti tangga (2.16m run, 1.70m rise -> L=2.75m, rotX = -zSign * 0.904 rad) */}
+                <mesh
+                  position={[xh, 1.75, stairStartZ + zSign * 1.08]}
+                  rotation={[-zSign * 0.904, 0, 0]}
+                >
+                  <cylinderGeometry args={[0.022, 0.022, 2.78, 8]} />
+                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+                </mesh>
+                {/* 3 Tiang Penopang Vertikal: Pangkal Landing, Sudut Turun, & Kaki Tangga */}
+                <mesh position={[xh, 2.15, zSign * 21.18]}>
                   <cylinderGeometry args={[0.018, 0.018, 0.9, 8]} />
                   <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
                 </mesh>
-                <mesh position={[xh, 0.55, startZ + zSign * 2.6]}>
-                  <cylinderGeometry args={[0.018, 0.018, 1.08, 8]} />
+                <mesh position={[xh, 2.15, stairStartZ]}>
+                  <cylinderGeometry args={[0.018, 0.018, 0.9, 8]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
+                </mesh>
+                <mesh position={[xh, 0.48, stairStartZ + zSign * 2.16]}>
+                  <cylinderGeometry args={[0.018, 0.018, 0.94, 8]} />
                   <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
                 </mesh>
               </group>
             ))}
 
-            {/* Pintu Kaca Pengaman Berengsel di Balustrade Atas (+1.70m, terbuka tipis 18° + Plakat STAFF · OFFICIALS) */}
+            {/* Pintu Kaca Pengaman Berengsel di Tepi Upper Landing (+1.70m, terbuka 18° + Plakat STAFF · OFFICIALS) */}
             <group
-              position={[xSign * 14.86, 1.7, zSign * 22.68]}
-              rotation={[0, xSign * zSign * 0.32, 0]}
+              position={[xSign * 14.86, 1.7, zSign * 22.15]}
+              rotation={[0, xSign * zSign * 0.28, 0]}
             >
-              <mesh position={[0, 0.48, -zSign * 0.64]}>
-                <boxGeometry args={[0.04, 0.92, 1.24]} />
+              <mesh position={[0, 0.48, -zSign * 0.5]}>
+                <boxGeometry args={[0.04, 0.92, 0.96]} />
                 <meshStandardMaterial
                   color="#bae6fd"
                   transparent
@@ -745,9 +784,8 @@ function PitchsideServiceStaircases() {
                   depthWrite={false}
                 />
               </mesh>
-              {/* Frame Stainless Atas + Engsel + Gagang */}
-              <mesh position={[0, 0.94, -zSign * 0.64]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.022, 0.022, 1.26, 8]} />
+              <mesh position={[0, 0.94, -zSign * 0.5]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.022, 0.022, 0.98, 8]} />
                 <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
               </mesh>
               {[0.2, 0.76].map((yh, hi) => (
@@ -758,10 +796,10 @@ function PitchsideServiceStaircases() {
               ))}
               {staffSignTex && (
                 <mesh
-                  position={[-xSign * 0.03, 0.54, -zSign * 0.64]}
+                  position={[-xSign * 0.03, 0.54, -zSign * 0.5]}
                   rotation={[0, xSign > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
                 >
-                  <planeGeometry args={[0.88, 0.2]} />
+                  <planeGeometry args={[0.84, 0.2]} />
                   <meshBasicMaterial map={staffSignTex} />
                 </mesh>
               )}
