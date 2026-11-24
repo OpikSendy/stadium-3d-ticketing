@@ -46,8 +46,8 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     querySlug: "",
   },
   COMMENTATOR_BOOTH: {
-    title: "Broadcast & Commentator Booth · Tribun Barat",
-    subtitle: "Elevasi +4.20m · Kaca Akustik 8°, Multicam Monitor & Audio Mixer",
+    title: "Broadcast & Commentator Skybox · Tribun Barat",
+    subtitle: "Elevasi +6.55m · Cantilever Steel Brackets, Tangga Akses Kaca & Multicam Mixer",
     querySlug: "commentator",
   },
   PLAYER_TUNNEL: {
@@ -71,23 +71,33 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     querySlug: "security",
   },
   HOME_LOCKER: {
-    title: "Suite Home (BTS) · Locker & Meeting",
-    subtitle: "Bintang Timur · Loker Oak, Layar Taktik 75\" & Pintu Kaca ke Sauna",
+    title: "Suite Home (BTS) · L-Shape Locker & Briefing",
+    subtitle: "Bintang Timur · 13-Unit Loker Oak L-Shape, Layar 75\" & Pintu Kaca ke Gym/Spa",
     querySlug: "home-locker",
   },
+  HOME_GYM: {
+    title: "Suite Home (BTS) · Physio, Massage & Mini-Gym",
+    subtitle: "2 Meja Pijat, Troli Medis, 2 Spin Bike, Dumbbell Rack, Weight Bench & Cermin",
+    querySlug: "home-gym",
+  },
   HOME_SPA: {
-    title: "Suite Home (BTS) · Shower & Sauna",
-    subtitle: "Slate Rain Shower, Backlit Vanity, Cold Plunge & Sauna Cedar",
+    title: "Suite Home (BTS) · 5-Zone Wellness Spa & Sauna",
+    subtitle: "3 Unit Rain Shower, Bak Hydrotherapy 8°C, Sauna 3-Tier & Cool-Down Lounge",
     querySlug: "home-sauna",
   },
   AWAY_LOCKER: {
-    title: "Suite Away (BSP) · Locker & Meeting",
-    subtitle: "Black Steel · Loker Dark Walnut, Layar Taktik 75\" & Pintu Kaca ke Sauna",
+    title: "Suite Away (BSP) · L-Shape Locker & Briefing",
+    subtitle: "Black Steel · 13-Unit Loker Walnut L-Shape, Layar 75\" & Pintu Kaca ke Gym/Spa",
     querySlug: "away-locker",
   },
+  AWAY_GYM: {
+    title: "Suite Away (BSP) · Physio, Massage & Mini-Gym",
+    subtitle: "2 Meja Pijat, Troli Medis, 2 Spin Bike, Dumbbell Rack, Weight Bench & Cermin",
+    querySlug: "away-gym",
+  },
   AWAY_SPA: {
-    title: "Suite Away (BSP) · Shower & Sauna",
-    subtitle: "Slate Rain Shower, Backlit Vanity, Cold Plunge & Sauna Cedar",
+    title: "Suite Away (BSP) · 5-Zone Wellness Spa & Sauna",
+    subtitle: "3 Unit Rain Shower, Bak Hydrotherapy 8°C, Sauna 3-Tier & Cool-Down Lounge",
     querySlug: "away-sauna",
   },
 };
@@ -218,11 +228,17 @@ export default function GarudaFutsalSportPage() {
           } else if (qZone === "home-locker" || qZone === "locker") {
             setActiveZone("HOME_LOCKER");
             setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "home-gym") {
+            setActiveZone("HOME_GYM");
+            setCameraSnapTick((t) => t + 1);
           } else if (qZone === "home-sauna" || qZone === "sauna") {
             setActiveZone("HOME_SPA");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "away-locker") {
             setActiveZone("AWAY_LOCKER");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "away-gym") {
+            setActiveZone("AWAY_GYM");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "away-sauna") {
             setActiveZone("AWAY_SPA");

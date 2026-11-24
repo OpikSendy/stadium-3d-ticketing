@@ -80,8 +80,12 @@ export function ArenaBackOfHouseMesh({
   }, [concretePbr, slateTex, oakTex, walnutTex, cedarTex, tacticalTex, homeJerseys, awayJerseys]);
 
   const homeLightsActive =
-    activeZone === "HOME_LOCKER" || activeZone === "HOME_SPA" || activeZone === "PLAYER_TUNNEL";
-  const awayLightsActive = activeZone === "AWAY_LOCKER" || activeZone === "AWAY_SPA";
+    activeZone === "HOME_LOCKER" ||
+    activeZone === "HOME_GYM" ||
+    activeZone === "HOME_SPA" ||
+    activeZone === "PLAYER_TUNNEL";
+  const awayLightsActive =
+    activeZone === "AWAY_LOCKER" || activeZone === "AWAY_GYM" || activeZone === "AWAY_SPA";
   const securityLightsActive = activeZone === "SECURITY_CENTER" || activeZone === "PLAYER_TUNNEL";
 
   return (

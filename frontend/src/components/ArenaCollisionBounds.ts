@@ -8,8 +8,10 @@ export type ArenaZoneId =
   | "VIP_EAST"
   | "SECURITY_CENTER"
   | "HOME_LOCKER"
+  | "HOME_GYM"
   | "HOME_SPA"
   | "AWAY_LOCKER"
+  | "AWAY_GYM"
   | "AWAY_SPA";
 
 export interface ZoneCameraPreset {
@@ -53,31 +55,38 @@ const TOP_CONCOURSE_H = 4.2;
 const CAMERA_CLEARANCE = 0.62;
 
 /**
- * 17-Rect Walkable Portal Collision Graph v7 (Level y = 0.0m):
- * Seluruh ruangan & bukaan pintu saling tumpang tindih 0.4m sehingga kamera bisa berjalan
+ * 21-Rect Walkable Portal Collision Graph v8 (Level y = 0.0m):
+ * Seluruh ruangan & bukaan pintu saling tumpang tindih 0.25-0.40m sehingga kamera bisa berjalan
  * menembus setiap pintu terbuka (Lapangan <-> Lorong <-> VIP West/East <-> Mix Zone <->
- * Security & CCTV Command <-> Home/Away Locker <-> Spa/Sauna) namun mustahil tembus 1mm pun ke tembok!
+ * Security & CCTV Command <-> Home/Away Locker <-> Separate Physio & Mini-Gym <-> 5-Zone Spa/Cool-Down)
+ * namun 100% menolak tembus tembok solid (termasuk dinding tertutup Suite <-> CCTV di x = ±6.40)!
  */
 export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   { id: "R1_COURT_PIT", zone: "MAIN_ARENA", minX: -14.25, maxX: 14.25, minZ: -24.65, maxZ: 24.65 },
   { id: "R2_TUNNEL", zone: "PLAYER_TUNNEL", minX: -1.95, maxX: 1.95, minZ: -44.85, maxZ: -24.2 },
   { id: "R3_MIX_ZONE", zone: "PLAYER_TUNNEL", minX: -5.88, maxX: 5.88, minZ: -51.1, maxZ: -44.6 },
+  // HOME WING (BARAT X < 0): L-Shape Locker Hall <-> Separate Physio/Mini-Gym <-> 5-Zone Spa & Cool-Down
   { id: "R4_HOME_DOOR", zone: "HOME_LOCKER", minX: -7.25, maxX: -5.55, minZ: -47.55, maxZ: -46.05 },
-  { id: "R5_HOME_LOCKER", zone: "HOME_LOCKER", minX: -22.6, maxX: -6.95, minZ: -51.65, maxZ: -44.75 },
-  { id: "R6_HOME_SPA_DOOR", zone: "HOME_SPA", minX: -20.15, maxX: -18.35, minZ: -53.0, maxZ: -51.35 },
-  { id: "R7_HOME_SPA", zone: "HOME_SPA", minX: -22.6, maxX: -11.35, minZ: -59.6, maxZ: -52.7 },
-  { id: "R8_AWAY_DOOR", zone: "AWAY_LOCKER", minX: 5.55, maxX: 7.25, minZ: -47.55, maxZ: -46.05 },
-  { id: "R9_AWAY_LOCKER", zone: "AWAY_LOCKER", minX: 6.95, maxX: 22.6, minZ: -51.65, maxZ: -44.75 },
-  { id: "R10_AWAY_SPA_DOOR", zone: "AWAY_SPA", minX: 18.35, maxX: 20.15, minZ: -53.0, maxZ: -51.35 },
-  { id: "R11_AWAY_SPA", zone: "AWAY_SPA", minX: 11.35, maxX: 22.6, minZ: -59.6, maxZ: -52.7 },
-  // v7 NEW: Bukaan Pintu Kaca VIP Hospitality Lounges (x = ±2.50, z = -43.2..-41.6)
-  { id: "R12_VIP_WEST_DOOR", zone: "VIP_WEST", minX: -3.25, maxX: -1.75, minZ: -42.9, maxZ: -41.9 },
-  { id: "R13_VIP_WEST_ROOM", zone: "VIP_WEST", minX: -10.35, maxX: -3.05, minZ: -43.4, maxZ: -35.5 },
-  { id: "R14_VIP_EAST_DOOR", zone: "VIP_EAST", minX: 1.75, maxX: 3.25, minZ: -42.9, maxZ: -41.9 },
-  { id: "R15_VIP_EAST_ROOM", zone: "VIP_EAST", minX: 3.05, maxX: 10.35, minZ: -43.4, maxZ: -35.5 },
-  // v7 NEW: Bukaan Pintu RFID Security & CCTV Command Center (x = -0.95..+0.95, z = -51.45)
-  { id: "R16_SECURITY_DOOR", zone: "SECURITY_CENTER", minX: -0.7, maxX: 0.7, minZ: -52.2, maxZ: -50.85 },
-  { id: "R17_SECURITY_ROOM", zone: "SECURITY_CENTER", minX: -5.65, maxX: 5.65, minZ: -59.5, maxZ: -52.0 },
+  { id: "R5_HOME_LOCKER", zone: "HOME_LOCKER", minX: -18.0, maxX: -6.95, minZ: -51.65, maxZ: -44.95 },
+  { id: "R6_HOME_GYM_DOOR", zone: "HOME_GYM", minX: -19.25, maxX: -17.75, minZ: -51.15, maxZ: -49.75 },
+  { id: "R7_HOME_GYM", zone: "HOME_GYM", minX: -23.1, maxX: -19.05, minZ: -51.65, maxZ: -44.85 },
+  { id: "R8_HOME_SPA_DOOR", zone: "HOME_SPA", minX: -16.75, maxX: -14.85, minZ: -53.0, maxZ: -51.35 },
+  { id: "R9_HOME_SPA", zone: "HOME_SPA", minX: -23.1, maxX: -6.95, minZ: -59.5, maxZ: -52.7 },
+  // AWAY WING (TIMUR X > 0): L-Shape Locker Hall <-> Separate Physio/Mini-Gym <-> 5-Zone Spa & Cool-Down
+  { id: "R10_AWAY_DOOR", zone: "AWAY_LOCKER", minX: 5.55, maxX: 7.25, minZ: -47.55, maxZ: -46.05 },
+  { id: "R11_AWAY_LOCKER", zone: "AWAY_LOCKER", minX: 6.95, maxX: 18.0, minZ: -51.65, maxZ: -44.95 },
+  { id: "R12_AWAY_GYM_DOOR", zone: "AWAY_GYM", minX: 17.75, maxX: 19.25, minZ: -51.15, maxZ: -49.75 },
+  { id: "R13_AWAY_GYM", zone: "AWAY_GYM", minX: 19.05, maxX: 23.1, minZ: -51.65, maxZ: -44.85 },
+  { id: "R14_AWAY_SPA_DOOR", zone: "AWAY_SPA", minX: 14.85, maxX: 16.75, minZ: -53.0, maxZ: -51.35 },
+  { id: "R15_AWAY_SPA", zone: "AWAY_SPA", minX: 6.95, maxX: 23.1, minZ: -59.5, maxZ: -52.7 },
+  // TWIN GLAZED VIP HOSPITALITY LOUNGES (x = ±2.50, z = -43.2..-41.6)
+  { id: "R16_VIP_WEST_DOOR", zone: "VIP_WEST", minX: -3.25, maxX: -1.75, minZ: -42.9, maxZ: -41.9 },
+  { id: "R17_VIP_WEST_ROOM", zone: "VIP_WEST", minX: -10.35, maxX: -3.05, minZ: -43.4, maxZ: -35.5 },
+  { id: "R18_VIP_EAST_DOOR", zone: "VIP_EAST", minX: 1.75, maxX: 3.25, minZ: -42.9, maxZ: -41.9 },
+  { id: "R19_VIP_EAST_ROOM", zone: "VIP_EAST", minX: 3.05, maxX: 10.35, minZ: -43.4, maxZ: -35.5 },
+  // SECURITY & CCTV COMMAND CENTER (x = -0.95..+0.95, z = -51.45)
+  { id: "R20_SECURITY_DOOR", zone: "SECURITY_CENTER", minX: -0.7, maxX: 0.7, minZ: -52.2, maxZ: -50.85 },
+  { id: "R21_SECURITY_ROOM", zone: "SECURITY_CENTER", minX: -5.65, maxX: 5.65, minZ: -59.5, maxZ: -52.0 },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
@@ -143,43 +152,63 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
   },
   HOME_LOCKER: {
     id: "HOME_LOCKER",
-    label: "Suite Home (BTS) · Locker & Taktik",
+    label: "Suite Home (BTS) · L-Shape Locker & Taktik",
     shortLabel: "Home Locker",
-    position: [-14.25, 1.62, -45.25],
-    target: [-18.4, 1.26, -51.6],
+    position: [-8.35, 1.62, -46.85],
+    target: [-15.8, 1.32, -48.6],
     fov: 68,
     minDistance: 1.0,
     maxDistance: 14.0,
+  },
+  HOME_GYM: {
+    id: "HOME_GYM",
+    label: "Suite Home (BTS) · Physio, Massage & Mini-Gym",
+    shortLabel: "Home Gym",
+    position: [-19.45, 1.62, -50.55],
+    target: [-22.15, 1.05, -46.8],
+    fov: 68,
+    minDistance: 0.9,
+    maxDistance: 10.0,
   },
   HOME_SPA: {
     id: "HOME_SPA",
-    label: "Suite Home (BTS) · Shower & Sauna",
+    label: "Suite Home (BTS) · 5-Zone Spa, Shower & Sauna",
     shortLabel: "Home Sauna",
-    position: [-20.4, 1.62, -53.15],
-    target: [-15.8, 1.28, -58.3],
+    position: [-16.65, 1.64, -53.25],
+    target: [-12.2, 1.24, -57.2],
     fov: 68,
     minDistance: 1.0,
-    maxDistance: 11.0,
+    maxDistance: 12.0,
   },
   AWAY_LOCKER: {
     id: "AWAY_LOCKER",
-    label: "Suite Away (BSP) · Locker & Taktik",
+    label: "Suite Away (BSP) · L-Shape Locker & Taktik",
     shortLabel: "Away Locker",
-    position: [14.25, 1.62, -45.25],
-    target: [18.4, 1.26, -51.6],
+    position: [8.35, 1.62, -46.85],
+    target: [15.8, 1.32, -48.6],
     fov: 68,
     minDistance: 1.0,
     maxDistance: 14.0,
   },
+  AWAY_GYM: {
+    id: "AWAY_GYM",
+    label: "Suite Away (BSP) · Physio, Massage & Mini-Gym",
+    shortLabel: "Away Gym",
+    position: [19.45, 1.62, -50.55],
+    target: [22.15, 1.05, -46.8],
+    fov: 68,
+    minDistance: 0.9,
+    maxDistance: 10.0,
+  },
   AWAY_SPA: {
     id: "AWAY_SPA",
-    label: "Suite Away (BSP) · Shower & Sauna",
+    label: "Suite Away (BSP) · 5-Zone Spa, Shower & Sauna",
     shortLabel: "Away Sauna",
-    position: [20.4, 1.62, -53.15],
-    target: [15.8, 1.28, -58.3],
+    position: [16.65, 1.64, -53.25],
+    target: [12.2, 1.24, -57.2],
     fov: 68,
     minDistance: 1.0,
-    maxDistance: 11.0,
+    maxDistance: 12.0,
   },
 };
 
@@ -191,9 +220,11 @@ const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
   VIP_WEST: ["PLAYER_TUNNEL"],
   VIP_EAST: ["PLAYER_TUNNEL"],
   SECURITY_CENTER: ["PLAYER_TUNNEL"],
-  HOME_LOCKER: ["PLAYER_TUNNEL", "HOME_SPA"],
+  HOME_LOCKER: ["PLAYER_TUNNEL", "HOME_GYM", "HOME_SPA"],
+  HOME_GYM: ["HOME_LOCKER"],
   HOME_SPA: ["HOME_LOCKER"],
-  AWAY_LOCKER: ["PLAYER_TUNNEL", "AWAY_SPA"],
+  AWAY_LOCKER: ["PLAYER_TUNNEL", "AWAY_GYM", "AWAY_SPA"],
+  AWAY_GYM: ["AWAY_LOCKER"],
   AWAY_SPA: ["AWAY_LOCKER"],
 };
 
@@ -207,12 +238,16 @@ const DOOR_WAYPOINTS: Record<string, [number, number, number]> = {
   "SECURITY_CENTER->PLAYER_TUNNEL": [0.0, 1.65, -51.45],
   "PLAYER_TUNNEL->HOME_LOCKER": [-6.4, 1.6, -46.8],
   "HOME_LOCKER->PLAYER_TUNNEL": [-6.4, 1.6, -46.8],
+  "HOME_LOCKER->HOME_GYM": [-18.6, 1.6, -50.45],
+  "HOME_GYM->HOME_LOCKER": [-18.6, 1.6, -50.45],
   "PLAYER_TUNNEL->AWAY_LOCKER": [6.4, 1.6, -46.8],
   "AWAY_LOCKER->PLAYER_TUNNEL": [6.4, 1.6, -46.8],
-  "HOME_LOCKER->HOME_SPA": [-19.25, 1.6, -52.2],
-  "HOME_SPA->HOME_LOCKER": [-19.25, 1.6, -52.2],
-  "AWAY_LOCKER->AWAY_SPA": [19.25, 1.6, -52.2],
-  "AWAY_SPA->AWAY_LOCKER": [19.25, 1.6, -52.2],
+  "AWAY_LOCKER->AWAY_GYM": [18.6, 1.6, -50.45],
+  "AWAY_GYM->AWAY_LOCKER": [18.6, 1.6, -50.45],
+  "HOME_LOCKER->HOME_SPA": [-15.8, 1.6, -52.2],
+  "HOME_SPA->HOME_LOCKER": [-15.8, 1.6, -52.2],
+  "AWAY_LOCKER->AWAY_SPA": [15.8, 1.6, -52.2],
+  "AWAY_SPA->AWAY_LOCKER": [15.8, 1.6, -52.2],
   "PLAYER_TUNNEL->MAIN_ARENA": [0.0, 2.2, -26.0],
   "MAIN_ARENA->PLAYER_TUNNEL": [0.0, 2.2, -26.0],
 };

@@ -51,8 +51,10 @@ export function ArenaMiniMap({
 
   if (hidden) return null;
 
-  const isHomeActive = activeZone === "HOME_LOCKER" || activeZone === "HOME_SPA";
-  const isAwayActive = activeZone === "AWAY_LOCKER" || activeZone === "AWAY_SPA";
+  const isHomeActive =
+    activeZone === "HOME_LOCKER" || activeZone === "HOME_GYM" || activeZone === "HOME_SPA";
+  const isAwayActive =
+    activeZone === "AWAY_LOCKER" || activeZone === "AWAY_GYM" || activeZone === "AWAY_SPA";
   const isHubActive =
     activeZone === "PLAYER_TUNNEL" ||
     activeZone === "VIP_WEST" ||
@@ -118,11 +120,25 @@ export function ArenaMiniMap({
               strokeWidth={activeZone === "HOME_SPA" ? "1.6" : "0.95"}
             />
 
-            {/* Home Locker & Tactical (Kiri Bawah) */}
+            {/* Home Physio & Mini-Gym Terpisah (Kiri Luar Bawah) */}
             <rect
               x="17"
               y="36"
-              width="66"
+              width="20"
+              height="25"
+              rx="2"
+              data-testid="minimap-svg-home-gym"
+              onClick={() => onSelectZone("HOME_GYM")}
+              className="cursor-pointer"
+              fill={activeZone === "HOME_GYM" ? "#fde68a" : "#f1f5f9"}
+              stroke={activeZone === "HOME_GYM" ? "#d97706" : "#475569"}
+              strokeWidth={activeZone === "HOME_GYM" ? "1.6" : "0.95"}
+            />
+            {/* Home L-Shape Locker & Tactical (Kiri Dalam Bawah) */}
+            <rect
+              x="39"
+              y="36"
+              width="44"
               height="25"
               rx="2"
               data-testid="minimap-svg-home-locker"
@@ -148,11 +164,11 @@ export function ArenaMiniMap({
               strokeWidth={activeZone === "AWAY_SPA" ? "1.6" : "0.95"}
             />
 
-            {/* Away Locker & Tactical (Kanan Bawah) */}
+            {/* Away L-Shape Locker & Tactical (Kanan Dalam Bawah) */}
             <rect
               x="137"
               y="36"
-              width="66"
+              width="44"
               height="25"
               rx="2"
               data-testid="minimap-svg-away-locker"
@@ -161,6 +177,20 @@ export function ArenaMiniMap({
               fill={activeZone === "AWAY_LOCKER" ? "#dbeafe" : "#f8fafc"}
               stroke={activeZone === "AWAY_LOCKER" ? "#2563eb" : "#475569"}
               strokeWidth={activeZone === "AWAY_LOCKER" ? "1.6" : "0.95"}
+            />
+            {/* Away Physio & Mini-Gym Terpisah (Kanan Luar Bawah) */}
+            <rect
+              x="183"
+              y="36"
+              width="20"
+              height="25"
+              rx="2"
+              data-testid="minimap-svg-away-gym"
+              onClick={() => onSelectZone("AWAY_GYM")}
+              className="cursor-pointer"
+              fill={activeZone === "AWAY_GYM" ? "#fde68a" : "#f1f5f9"}
+              stroke={activeZone === "AWAY_GYM" ? "#d97706" : "#475569"}
+              strokeWidth={activeZone === "AWAY_GYM" ? "1.6" : "0.95"}
             />
 
             {/* Mix Zone T-Junction Hub (Tengah) */}
@@ -193,9 +223,11 @@ export function ArenaMiniMap({
               strokeWidth={activeZone === "SECURITY_CENTER" ? "1.6" : "0.95"}
             />
 
-            {/* Penanda 5 Pintu Terbuka Sayap Utara (Garis tipis emerald) */}
-            <line x1="30" y1="35" x2="43" y2="35" stroke="#059669" strokeWidth="2.4" />
-            <line x1="177" y1="35" x2="190" y2="35" stroke="#059669" strokeWidth="2.4" />
+            {/* Penanda 7 Pintu Terbuka Sayap Utara (Spa, Physio/Gym, Mix Zone & Security RFID) */}
+            <line x1="42" y1="35" x2="53" y2="35" stroke="#059669" strokeWidth="2.4" />
+            <line x1="167" y1="35" x2="178" y2="35" stroke="#059669" strokeWidth="2.4" />
+            <line x1="38" y1="38" x2="38" y2="45" stroke="#059669" strokeWidth="2.2" />
+            <line x1="182" y1="38" x2="182" y2="45" stroke="#059669" strokeWidth="2.2" />
             <line x1="84" y1="43" x2="84" y2="53" stroke="#059669" strokeWidth="2.4" />
             <line x1="136" y1="43" x2="136" y2="53" stroke="#059669" strokeWidth="2.4" />
             <line x1="104" y1="35" x2="116" y2="35" stroke="#059669" strokeWidth="2.4" />
@@ -216,8 +248,12 @@ export function ArenaMiniMap({
                 stroke="#0f172a"
                 strokeWidth="1.6"
               />
-              {/* Ring Concourse 360° */}
+              {/* Ring Concourse 360° & 4 Sumur Tangga Vomitory Sudut (GATE A..D) */}
               <rect x="21" y="73" width="178" height="110" rx="12" fill="none" stroke="#94a3b8" strokeWidth="0.85" />
+              <rect x="17" y="69" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
+              <rect x="193" y="69" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
+              <rect x="17" y="177" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
+              <rect x="193" y="177" width="10" height="10" rx="2" fill="#d1fae5" stroke="#059669" strokeWidth="0.9" />
               {/* Garis Undakan Tribun Timur & Barat (3 Blok B1-B3 & T1-T3 + 2 Tangga Aisle!) */}
               <rect x="27" y="88" width="24" height="78" fill="none" stroke="#334155" strokeWidth="0.9" />
               <line x1="33" y1="88" x2="33" y2="166" stroke="#cbd5e1" strokeWidth="0.7" />
@@ -388,12 +424,12 @@ export function ArenaMiniMap({
             Suite Home (BTS)
           </button>
           {isHomeActive && (
-            <div className="grid grid-cols-2 gap-1 px-0.5">
+            <div className="grid grid-cols-3 gap-1 px-0.5">
               <button
                 type="button"
                 data-testid="zone-nav-home_locker"
                 onClick={() => onSelectZone("HOME_LOCKER")}
-                className={`rounded-full py-1 text-[10px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
                   activeZone === "HOME_LOCKER"
                     ? "bg-[#059669] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -403,15 +439,27 @@ export function ArenaMiniMap({
               </button>
               <button
                 type="button"
+                data-testid="zone-nav-home_gym"
+                onClick={() => onSelectZone("HOME_GYM")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "HOME_GYM"
+                    ? "bg-[#d97706] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                Gym
+              </button>
+              <button
+                type="button"
                 data-testid="zone-nav-home_spa"
                 onClick={() => onSelectZone("HOME_SPA")}
-                className={`rounded-full py-1 text-[10px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
                   activeZone === "HOME_SPA"
                     ? "bg-[#059669] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                Sauna &amp; Spa
+                Sauna
               </button>
             </div>
           )}
@@ -429,12 +477,12 @@ export function ArenaMiniMap({
             Suite Away (BSP)
           </button>
           {isAwayActive && (
-            <div className="grid grid-cols-2 gap-1 px-0.5">
+            <div className="grid grid-cols-3 gap-1 px-0.5">
               <button
                 type="button"
                 data-testid="zone-nav-away_locker"
                 onClick={() => onSelectZone("AWAY_LOCKER")}
-                className={`rounded-full py-1 text-[10px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
                   activeZone === "AWAY_LOCKER"
                     ? "bg-[#059669] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -444,15 +492,27 @@ export function ArenaMiniMap({
               </button>
               <button
                 type="button"
+                data-testid="zone-nav-away_gym"
+                onClick={() => onSelectZone("AWAY_GYM")}
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
+                  activeZone === "AWAY_GYM"
+                    ? "bg-[#d97706] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                Gym
+              </button>
+              <button
+                type="button"
                 data-testid="zone-nav-away_spa"
                 onClick={() => onSelectZone("AWAY_SPA")}
-                className={`rounded-full py-1 text-[10px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[9.5px] font-bold transition cursor-pointer ${
                   activeZone === "AWAY_SPA"
                     ? "bg-[#059669] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                Sauna &amp; Spa
+                Sauna
               </button>
             </div>
           )}
