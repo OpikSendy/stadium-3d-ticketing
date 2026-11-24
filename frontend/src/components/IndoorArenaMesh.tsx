@@ -764,7 +764,7 @@ export function IndoorArenaMesh({
               />
             </React.Fragment>
           ))}
-          {[-8.45, 8.45].map((xCenter, idx) => (
+          {[-7.1, 7.1].map((xCenter, idx) => (
             <WallLabel
               key={`blk-u-${idx}`}
               text={`BLOK U-${idx + 1}`}

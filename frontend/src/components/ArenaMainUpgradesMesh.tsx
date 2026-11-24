@@ -275,10 +275,26 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
         const faceYaw = Math.atan2(-px, -pz);
         return (
           <group key={`vomp-${idx}`} position={[px, TOP_CONCOURSE_H, pz]} rotation={[0, faceYaw, 0]}>
-            {/* Ruang Vestibule Gelap Tercekung (Memberi kedalaman pintu masuk tangga luar!) */}
-            <mesh position={[0, 1.38, -0.68]}>
-              <boxGeometry args={[3.4, 2.76, 1.15]} />
-              <meshStandardMaterial color="#0f172a" roughness={0.85} />
+            {/* Ruang Vestibule Tercekung Bercahaya Hangat (Memperlihatkan Lorong Masuk Penonton & Pintu Kaca Terbuka!) */}
+            <mesh position={[0, 1.38, -0.78]}>
+              <boxGeometry args={[3.4, 2.76, 0.14]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.75} />
+            </mesh>
+            <mesh position={[-1.65, 1.38, -0.38]}>
+              <boxGeometry args={[0.14, 2.76, 0.85]} />
+              <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+            </mesh>
+            <mesh position={[1.65, 1.38, -0.38]}>
+              <boxGeometry args={[0.14, 2.76, 0.85]} />
+              <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+            </mesh>
+            <mesh position={[0, 2.66, -0.38]}>
+              <boxGeometry args={[3.4, 0.14, 0.85]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.7} />
+            </mesh>
+            <mesh position={[0, 0.04, -0.38]}>
+              <boxGeometry args={[3.4, 0.08, 0.85]} />
+              <meshStandardMaterial color="#475569" roughness={0.65} />
             </mesh>
             {/* Bingkai Baja Matte Charcoal Portal Masuk */}
             <mesh position={[-1.78, 1.44, 0]}>

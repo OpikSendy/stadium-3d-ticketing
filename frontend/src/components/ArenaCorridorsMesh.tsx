@@ -6,134 +6,14 @@ import {
   createBrushedHeaderTexture,
   createConcretePbrSet,
   createSignTexture,
-  createWoodPlankTexture,
 } from "./ArenaTextures";
 import type { ArenaZoneId } from "./ArenaCollisionBounds";
+import { ArenaVipLoungeMesh } from "./ArenaVipLoungeMesh";
 
 /**
- * 1 Unit VIP Hospitality Lounge Berkaca (mengapit kedua sisi Lorong GARUDA ARENA: z = -44.0 .. -34.8).
- * Terlihat dramatis di Stage 1 Cutaway Overview DAN terlihat nyata lewat kaca dari dalam Lorong!
- */
-function GlazedVipLoungeUnit({
-  xSide,
-  oakWoodTex,
-  isCutawayOverview,
-}: {
-  xSide: -1 | 1;
-  oakWoodTex: THREE.CanvasTexture | null;
-  isCutawayOverview: boolean;
-}) {
-  // x spans ±2.50 .. ±11.20 (width 8.70m, center ±6.85m), z spans -44.0 .. -34.8 (length 9.2m, center -39.4)
-  const cx = xSide * 6.85;
-  const glassX = xSide * 2.52;
-  const outerX = xSide * 11.15;
-
-  return (
-    <group>
-      {/* Lantai Kayu Oak Hangat VIP Lounge */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0.02, -39.4]} receiveShadow>
-        <planeGeometry args={[8.7, 9.2]} />
-        <meshStandardMaterial map={oakWoodTex || undefined} color="#d6b287" roughness={0.48} />
-      </mesh>
-
-      {/* Dinding Kaca Floor-to-Ceiling Menghadap ke Dalam Lorong Pemain */}
-      <mesh position={[glassX, 1.78, -39.4]} rotation={[0, xSide > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}>
-        <planeGeometry args={[9.0, 3.4]} />
-        <meshStandardMaterial
-          color="#dbeafe"
-          transparent
-          opacity={0.14}
-          roughness={0.06}
-          metalness={0.22}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      {[-43.8, -41.6, -39.4, -37.2, -35.0].map((zm, i) => (
-        <mesh key={`vmul-${i}`} position={[glassX, 1.78, zm]}>
-          <boxGeometry args={[0.09, 3.52, 0.09]} />
-          <meshStandardMaterial color="#181c24" metalness={0.72} roughness={0.3} />
-        </mesh>
-      ))}
-      <mesh position={[glassX, 0.08, -39.4]}>
-        <boxGeometry args={[0.12, 0.16, 9.2]} />
-        <meshStandardMaterial color="#181c24" metalness={0.72} roughness={0.3} />
-      </mesh>
-      <mesh position={[glassX, 3.48, -39.4]}>
-        <boxGeometry args={[0.12, 0.12, 9.2]} />
-        <meshStandardMaterial color="#181c24" metalness={0.72} roughness={0.3} />
-      </mesh>
-
-      {/* 3 Dinding Kayu Oak Hangat Pembungkus Lounge */}
-      <mesh position={[outerX, 1.76, -39.4]}>
-        <boxGeometry args={[0.24, 3.52, 9.3]} />
-        <meshStandardMaterial map={oakWoodTex || undefined} color="#c59461" roughness={0.6} />
-      </mesh>
-      <mesh position={[cx, 1.76, -44.0]}>
-        <boxGeometry args={[8.7, 3.52, 0.24]} />
-        <meshStandardMaterial map={oakWoodTex || undefined} color="#c59461" roughness={0.6} />
-      </mesh>
-      <mesh position={[cx, 1.76, -34.8]}>
-        <boxGeometry args={[8.7, 3.52, 0.24]} />
-        <meshStandardMaterial map={oakWoodTex || undefined} color="#c59461" roughness={0.6} />
-      </mesh>
-
-      {/* Plafon Lounge + Strip Lampu Hangat (Terbuka otomatis saat Cutaway Overview agar isi lounge terlihat jelas!) */}
-      {!isCutawayOverview && (
-        <>
-          <mesh position={[cx, 3.5, -39.4]}>
-            <boxGeometry args={[8.7, 0.12, 9.2]} />
-            <meshStandardMaterial color="#ece5db" roughness={0.75} />
-          </mesh>
-          {[-42.0, -39.4, -36.8].map((zl, i) => (
-            <mesh key={`vl-${i}`} position={[cx, 3.42, zl]}>
-              <boxGeometry args={[5.8, 0.04, 0.12]} />
-              <meshBasicMaterial color="#fef3c7" />
-            </mesh>
-          ))}
-        </>
-      )}
-
-      {/* 2 Klaster Kursi Lounge Kulit Taupe + Meja Kopi Marmer Bundar (Persis Cutaway Render!) */}
-      {[-41.5, -37.2].map((zClust, ci) => (
-        <group key={`clust-${ci}`} position={[xSide * 6.5, 0, zClust]}>
-          {/* Meja Kopi Bundar */}
-          <mesh position={[0, 0.36, 0]}>
-            <cylinderGeometry args={[0.62, 0.62, 0.08, 16]} />
-            <meshStandardMaterial color="#272e3a" roughness={0.32} metalness={0.25} />
-          </mesh>
-          <mesh position={[0, 0.18, 0]}>
-            <cylinderGeometry args={[0.14, 0.24, 0.34, 12]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.4} />
-          </mesh>
-          {/* 3 Armchair Lounge Melingkar */}
-          {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((ang, ai) => (
-            <group
-              key={`arm-${ai}`}
-              position={[Math.cos(ang) * 1.48, 0, Math.sin(ang) * 1.48]}
-              rotation={[0, -ang - Math.PI / 2, 0]}
-            >
-              <mesh position={[0, 0.32, 0]}>
-                <boxGeometry args={[0.82, 0.32, 0.78]} />
-                <meshStandardMaterial color="#6e665c" roughness={0.76} />
-              </mesh>
-              <mesh position={[0, 0.62, -0.28]}>
-                <boxGeometry args={[0.82, 0.56, 0.22]} />
-                <meshStandardMaterial color="#5c554c" roughness={0.76} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      ))}
-    </group>
-  );
-}
-
-/**
- * Zona C v6 — Lorong Pemain Berkubah Putih "GARUDA ARENA" (z: -44.2 .. -25.2)
- * + Twin Glazed VIP Concourse Lounges (z: -44.0 .. -34.8)
- * + Grand Matchday Mix Zone T-Junction Hub (x: -6.4..+6.4, z: -50.2..-44.2)
- *   dengan 2 Portal Terbuka "HOME · BINTANG TIMUR" (Kiri/Barat) & "AWAY · BLACK STEEL" (Kanan/Timur)!
+ * Zona C v7 — Lorong Pemain Berkubah Putih "GARUDA ARENA" (z: -44.2 .. -25.2)
+ * + Twin Glazed VIP Hospitality Suites berpintu kaca terbuka (ArenaVipLoungeMesh)
+ * + Grand Matchday Mix Zone 4-Way Hub (Home BTS, Away BSP, Tunnel, & Security RFID Door!)
  */
 export function ArenaCorridorsMesh({
   isDaylight,
@@ -148,10 +28,6 @@ export function ArenaCorridorsMesh({
     () => (typeof document !== "undefined" ? createConcretePbrSet(true, 5, 2, "wall") : null),
     [],
   );
-  const oakWoodTex = useMemo(
-    () => (typeof document !== "undefined" ? createWoodPlankTexture("oak", 3, 2) : null),
-    [],
-  );
   const garudaHeaderTex = useMemo(
     () => (typeof document !== "undefined" ? createBrushedHeaderTexture("GARUDA ARENA") : null),
     [],
@@ -162,6 +38,10 @@ export function ArenaCorridorsMesh({
   );
   const awayHeaderTex = useMemo(
     () => (typeof document !== "undefined" ? createBrushedHeaderTexture("AWAY · BLACK STEEL") : null),
+    [],
+  );
+  const securityHeaderTex = useMemo(
+    () => (typeof document !== "undefined" ? createBrushedHeaderTexture("SECURITY & CCTV COMMAND") : null),
     [],
   );
   const wallEmblemTex = useMemo(() => {
@@ -186,19 +66,19 @@ export function ArenaCorridorsMesh({
   useEffect(() => {
     return () => {
       concretePbr?.dispose();
-      oakWoodTex?.dispose();
       garudaHeaderTex?.dispose();
       homeHeaderTex?.dispose();
       awayHeaderTex?.dispose();
+      securityHeaderTex?.dispose();
       wallEmblemTex?.dispose();
       whiteVaultGeom.dispose();
     };
   }, [
     concretePbr,
-    oakWoodTex,
     garudaHeaderTex,
     homeHeaderTex,
     awayHeaderTex,
+    securityHeaderTex,
     wallEmblemTex,
     whiteVaultGeom,
   ]);
@@ -275,14 +155,14 @@ export function ArenaCorridorsMesh({
           </group>
         )}
 
-        {/* Handrail Stainless Steel Kiri & Kanan Sepanjang Lorong */}
+        {/* Handrail Stainless Steel Kiri & Kanan Lorong (Berhenti rapi di z = -41.4 agar bebas bukaan Pintu VIP!) */}
         {[-2.34, 2.34].map((xRail, ri) => (
           <group key={`rail-${ri}`}>
-            <mesh position={[xRail, 0.98, -34.7]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.026, 0.026, 18.4, 10]} />
+            <mesh position={[xRail, 0.98, -33.5]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.026, 0.026, 15.6, 10]} />
               <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.18} />
             </mesh>
-            {[-42.6, -39.6, -36.6, -33.6, -30.6, -27.6].map((zBr, bi) => (
+            {[-41.0, -38.4, -35.8, -33.2, -30.4, -27.4].map((zBr, bi) => (
               <mesh key={bi} position={[xRail + (xRail < 0 ? -0.06 : 0.06), 0.98, zBr]}>
                 <boxGeometry args={[0.12, 0.03, 0.03]} />
                 <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.24} />
@@ -339,9 +219,8 @@ export function ArenaCorridorsMesh({
           ))}
         </group>
 
-        {/* ==================== 2. TWIN GLAZED VIP CONCOURSE LOUNGES (KIRI & KANAN LORONG!) ==================== */}
-        <GlazedVipLoungeUnit xSide={-1} oakWoodTex={oakWoodTex} isCutawayOverview={isCutawayOverview} />
-        <GlazedVipLoungeUnit xSide={1} oakWoodTex={oakWoodTex} isCutawayOverview={isCutawayOverview} />
+        {/* ==================== 2. TWIN GLAZED VIP HOSPITALITY SUITES BERPINTU KACA TERBUKA (V7-3!) ==================== */}
+        <ArenaVipLoungeMesh isCutawayOverview={isCutawayOverview} activeZone={activeZone} />
       </group>
 
       {/* ==================== 3. GRAND MATCHDAY MIX ZONE T-JUNCTION HUB (x: -6.4..+6.4, z: -51.4..-44.2) ==================== */}
@@ -409,11 +288,59 @@ export function ArenaCorridorsMesh({
           </mesh>
         )}
 
-        {/* Dinding Utara Mix Zone (z = -51.45) memisahkan Ruang Wasit/Medis di belakangnya */}
-        <mesh position={[0, 1.82, -51.45]} receiveShadow>
-          <boxGeometry args={[13.0, 3.64, 0.28]} />
+        {/* Dinding Utara Mix Zone (z = -51.45) dengan BUKAAN PINTU RFID NYATA ke Security & CCTV Command Center (x: -0.95..+0.95!) */}
+        <mesh position={[-3.7, 1.82, -51.45]} receiveShadow>
+          <boxGeometry args={[5.5, 3.64, 0.28]} />
           <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
         </mesh>
+        <mesh position={[3.7, 1.82, -51.45]} receiveShadow>
+          <boxGeometry args={[5.5, 3.64, 0.28]} />
+          <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
+        </mesh>
+        <mesh position={[0, 3.16, -51.45]}>
+          <boxGeometry args={[1.9, 0.96, 0.28]} />
+          <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
+        </mesh>
+        {/* Kusen Baja + Strip LED Cyan + Pintu Kaca Frosted Terbuka + RFID Reader Hijau */}
+        {[-0.95, 0.95].map((xp, i) => (
+          <React.Fragment key={`secf-${i}`}>
+            <mesh position={[xp, 1.34, -51.45]}>
+              <boxGeometry args={[0.08, 2.68, 0.3]} />
+              <meshStandardMaterial color="#181c24" metalness={0.68} roughness={0.32} />
+            </mesh>
+            <mesh position={[xp + (i === 0 ? 0.05 : -0.05), 1.34, -51.29]}>
+              <boxGeometry args={[0.04, 2.56, 0.04]} />
+              <meshBasicMaterial color="#38bdf8" />
+            </mesh>
+          </React.Fragment>
+        ))}
+        {/* Daun Pintu Kaca Frosted Terbuka ke Dalam Ruang Security */}
+        <mesh position={[1.02, 1.32, -52.12]}>
+          <boxGeometry args={[0.05, 2.58, 1.24]} />
+          <meshStandardMaterial
+            color="#cbd5e1"
+            transparent
+            opacity={0.38}
+            roughness={0.22}
+            metalness={0.2}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* RFID Card Reader Menyala Hijau di Kanan Pintu */}
+        <mesh position={[1.22, 1.3, -51.28]}>
+          <boxGeometry args={[0.14, 0.24, 0.06]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.4} />
+        </mesh>
+        <mesh position={[1.22, 1.36, -51.24]}>
+          <boxGeometry args={[0.08, 0.04, 0.02]} />
+          <meshBasicMaterial color="#10b981" />
+        </mesh>
+        {securityHeaderTex && (
+          <mesh position={[0, 3.04, -51.28]}>
+            <planeGeometry args={[2.75, 0.44]} />
+            <meshStandardMaterial map={securityHeaderTex} metalness={0.55} roughness={0.28} />
+          </mesh>
+        )}
 
         {/* --- PORTAL BARAT TERBUKA: HOME · BINTANG TIMUR (x = -6.40, Bukaan Pintu z = -48.0..-45.6!) --- */}
         <mesh position={[-6.4, 1.82, -49.75]}>
