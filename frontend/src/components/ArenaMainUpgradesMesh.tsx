@@ -322,19 +322,19 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
             </mesh>
           );
         })}
-        {/* 2 Stringer Baja Miring Menopang Anak Tangga */}
+        {/* 2 Stringer Baja Miring Menopang Anak Tangga (panjang di sumbu Z -> rotX = +0.665 agar naik ke -Z!) */}
         {[-0.48, 0.48].map((xs, i) => (
-          <mesh key={`bstr-${i}`} position={[xs, 1.12, 6.95]} rotation={[-0.66, 0, 0]} castShadow>
+          <mesh key={`bstr-${i}`} position={[xs, 1.12, 6.95]} rotation={[0.665, 0, 0]} castShadow>
             <boxGeometry args={[0.08, 0.18, 3.88]} />
             <meshStandardMaterial color="#0f172a" metalness={0.75} roughness={0.3} />
           </mesh>
         ))}
-        {/* Handrail Stainless + Kaca Pengaman Sisi Dalam Tangga (+X) */}
-        <mesh position={[0.56, 2.1, 6.95]} rotation={[-0.66, 0, 0]}>
+        {/* Handrail Stainless (silinder sumbu +Y -> rotX = -0.906) + Kaca Pengaman (box sumbu Z -> rotX = +0.665) */}
+        <mesh position={[0.56, 2.1, 6.95]} rotation={[-0.906, 0, 0]}>
           <cylinderGeometry args={[0.022, 0.022, 3.92, 8]} />
           <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
         </mesh>
-        <mesh position={[0.56, 1.65, 6.95]} rotation={[-0.66, 0, 0]}>
+        <mesh position={[0.56, 1.65, 6.95]} rotation={[0.665, 0, 0]}>
           <boxGeometry args={[0.03, 0.88, 3.82]} />
           <meshStandardMaterial
             color="#dbeafe"
@@ -361,17 +361,38 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
 }
 
 /**
- * 2. EMPAT GERBANG MASUK PENONTON (SPECTATOR VOMITORY ENTRANCE PORTALS)
- * Bukaan portal masuk nyata berlampu emerald + pintu kaca ganda terbuka + vestibul gelap di 4 sudut concourse (+4.20m).
+ * 2. EMPAT LORONG & TANGGA MASUK PENONTON NYATA (REAL VOMITORY STAIRWELLS + WAYFINDING V8-3)
+ * Menghubungkan lantai dasar (y=0.0m) naik 16 anak tangga beton berlampu LED menuju Ring Concourse (+4.20m),
+ * dilengkapi Pintu Kaca Portal, Marka Panah Lantai, dan Papan Penunjuk Arah Blok yang jelas!
  */
 function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: boolean }) {
-  const gateLabels = useMemo(() => {
+  const gateSpecs = useMemo(() => {
     if (typeof document === "undefined") return [];
     const specs = [
-      { label: "GATE A · VIP BARAT", xSign: -1 as const, zSign: -1 as const },
-      { label: "GATE B · TIMUR", xSign: 1 as const, zSign: -1 as const },
-      { label: "GATE C · SELATAN", xSign: 1 as const, zSign: 1 as const },
-      { label: "GATE D · UTARA", xSign: -1 as const, zSign: 1 as const },
+      {
+        label: "GATE A · BARAT UTARA",
+        dirText: "↑ BLOK B-1 · B-2 · B-3   |   BLOK U-1 →",
+        xSign: -1 as const,
+        zSign: -1 as const,
+      },
+      {
+        label: "GATE B · TIMUR UTARA",
+        dirText: "← BLOK U-2   |   BLOK T-1 · T-2 · T-3 ↑",
+        xSign: 1 as const,
+        zSign: -1 as const,
+      },
+      {
+        label: "GATE C · TIMUR SELATAN",
+        dirText: "↑ BLOK T-3 · T-2 · T-1   |   BLOK S-2 →",
+        xSign: 1 as const,
+        zSign: 1 as const,
+      },
+      {
+        label: "GATE D · BARAT SELATAN",
+        dirText: "← BLOK S-1   |   BLOK B-3 · B-2 · B-1 ↑",
+        xSign: -1 as const,
+        zSign: 1 as const,
+      },
     ];
     return specs.map((s) => ({
       ...s,
@@ -380,97 +401,371 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
         height: 112,
         bg: "#09111f",
         fg: "#f8fafc",
-        fontSize: 52,
+        fontSize: 48,
+        border: "#10b981",
+      }),
+      dirTex: createSignTexture(s.dirText, {
+        width: 820,
+        height: 92,
+        bg: "#0f172a",
+        fg: "#6ee7b7",
+        fontSize: 34,
         border: "#10b981",
       }),
     }));
   }, []);
 
+  const arrowFloorTex = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 256, 512);
+    // Jalur marka hijau zamrud + 3 chevron panah penunjuk arah langkah penonton
+    ctx.fillStyle = "rgba(16, 185, 129, 0.26)";
+    ctx.fillRect(36, 0, 184, 512);
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(36, 0, 10, 512);
+    ctx.fillRect(210, 0, 10, 512);
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 18;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    [110, 260, 410].forEach((cy) => {
+      ctx.beginPath();
+      ctx.moveTo(76, cy + 44);
+      ctx.lineTo(128, cy - 28);
+      ctx.lineTo(180, cy + 44);
+      ctx.stroke();
+    });
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
   useEffect(() => {
     return () => {
-      gateLabels.forEach((g) => g.tex.dispose());
+      gateSpecs.forEach((g) => {
+        g.tex.dispose();
+        g.dirTex.dispose();
+      });
+      arrowFloorTex?.dispose();
     };
-  }, [gateLabels]);
+  }, [gateSpecs, arrowFloorTex]);
 
-  if (isCutawayOverview) return null;
+  const stairSteps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
   return (
     <group>
-      {gateLabels.map((g, idx) => {
-        // Sudut menghadap ke tengah lapangan (0, 0)
-        const px = g.xSign * 22.15;
-        const pz = g.zSign * 31.85;
-        const faceYaw = Math.atan2(-px, -pz);
+      {gateSpecs.map((g, idx) => {
+        const cx = g.xSign * 22.25;
+        const portalZ = g.zSign * 30.2;
+        // Menghadap lurus sepanjang Concourse Timur/Barat menuju kepala tangga blok penonton!
+        const faceYaw = g.zSign > 0 ? Math.PI : 0;
+        const dirSignZ = -g.zSign; // Arah keluar dari gate ke tengah lapangan
+
         return (
-          <group key={`vomp-${idx}`} position={[px, TOP_CONCOURSE_H, pz]} rotation={[0, faceYaw, 0]}>
-            {/* Ruang Vestibule Tercekung Bercahaya Hangat (Memperlihatkan Lorong Masuk Penonton & Pintu Kaca Terbuka!) */}
-            <mesh position={[0, 1.38, -0.78]}>
-              <boxGeometry args={[3.4, 2.76, 0.14]} />
-              <meshStandardMaterial color="#94a3b8" roughness={0.75} />
-            </mesh>
-            <mesh position={[-1.65, 1.38, -0.38]}>
-              <boxGeometry args={[0.14, 2.76, 0.85]} />
-              <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
-            </mesh>
-            <mesh position={[1.65, 1.38, -0.38]}>
-              <boxGeometry args={[0.14, 2.76, 0.85]} />
-              <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
-            </mesh>
-            <mesh position={[0, 2.66, -0.38]}>
-              <boxGeometry args={[3.4, 0.14, 0.85]} />
-              <meshStandardMaterial color="#e2e8f0" roughness={0.7} />
-            </mesh>
-            <mesh position={[0, 0.04, -0.38]}>
-              <boxGeometry args={[3.4, 0.08, 0.85]} />
-              <meshStandardMaterial color="#475569" roughness={0.65} />
-            </mesh>
-            {/* Bingkai Baja Matte Charcoal Portal Masuk */}
-            <mesh position={[-1.78, 1.44, 0]}>
-              <boxGeometry args={[0.24, 2.88, 0.34]} />
-              <meshStandardMaterial color="#1e242e" metalness={0.55} roughness={0.38} />
-            </mesh>
-            <mesh position={[1.78, 1.44, 0]}>
-              <boxGeometry args={[0.24, 2.88, 0.34]} />
-              <meshStandardMaterial color="#1e242e" metalness={0.55} roughness={0.38} />
-            </mesh>
-            <mesh position={[0, 2.82, 0.04]}>
-              <boxGeometry args={[3.8, 0.34, 0.42]} />
-              <meshStandardMaterial color="#1e242e" metalness={0.55} roughness={0.38} />
-            </mesh>
-            {/* Strip LED Emerald Lintel + Cahaya Vestibule Hangat */}
-            <mesh position={[0, 2.63, 0.16]}>
-              <boxGeometry args={[3.32, 0.05, 0.06]} />
-              <meshBasicMaterial color="#10b981" />
-            </mesh>
-            <mesh position={[0, 2.55, -0.45]}>
-              <boxGeometry args={[2.2, 0.04, 0.25]} />
-              <meshBasicMaterial color="#fef3c7" />
-            </mesh>
-            {/* 2 Daun Pintu Kaca Tempered Terbuka 80° ke Dalam + Handle Stainless */}
-            {[-1, 1].map((ds, di) => (
-              <group key={`gdoor-${di}`} position={[ds * 1.56, 1.24, -0.14]} rotation={[0, ds * -0.95, 0]}>
-                <mesh position={[-ds * 0.52, 0, 0]}>
-                  <boxGeometry args={[1.02, 2.44, 0.04]} />
-                  <meshStandardMaterial
-                    color="#bae6fd"
-                    transparent
-                    opacity={0.28}
-                    roughness={0.06}
-                    metalness={0.25}
-                    depthWrite={false}
-                  />
+          <group key={`vomp-v8-${idx}`}>
+            {/* ==================== SUMUR & TANGGA MASUK NYATA (16 ANAK TANGGA: y = 0.0m -> +4.20m!) ==================== */}
+            <group position={[cx, 0, g.zSign * 32.2]}>
+              {/* Lantai Dasar Lobby Masuk di Kaki Tangga (y = 0.02m) */}
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
+                <planeGeometry args={[3.26, 4.0]} />
+                <meshStandardMaterial color="#334155" roughness={0.65} />
+              </mesh>
+              {/* Dinding Samping Bagian Bawah Sumur Tangga + Strip LED Penerangan Tangga */}
+              <mesh position={[-g.xSign * 1.62, 2.1, 0]}>
+                <boxGeometry args={[0.1, 4.2, 4.0]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.76} />
+              </mesh>
+              <mesh position={[g.xSign * 1.62, 2.1, 0]}>
+                <boxGeometry args={[0.1, 4.2, 4.0]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.76} />
+              </mesh>
+              {/* 16 Anak Tangga Beton Naik dari Ujung Luar (zSign * +1.9) ke Landing Concourse (zSign * -1.9, y = 4.20m!) */}
+              {stairSteps.map((k) => {
+                const rise = TOP_CONCOURSE_H / stairSteps.length;
+                const run = 3.76 / stairSteps.length;
+                const h = (k + 1) * rise;
+                const localZ = g.zSign * (1.88 - (k + 0.5) * run);
+                return (
+                  <group key={`vst-${k}`}>
+                    <mesh position={[0, h / 2, localZ]} castShadow receiveShadow>
+                      <boxGeometry args={[3.12, h, run + 0.02]} />
+                      <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bfc9d6"} roughness={0.82} />
+                    </mesh>
+                    {/* Strip Nosing Anti-Selip Emerald LED di Bibir Tiap Anak Tangga */}
+                    <mesh position={[0, h + 0.008, localZ + g.zSign * (run * 0.44)]}>
+                      <boxGeometry args={[2.94, 0.018, 0.035]} />
+                      <meshBasicMaterial color="#10b981" />
+                    </mesh>
+                  </group>
+                );
+              })}
+              {/* Dual Handrail Stainless Miring Kiri-Kanan Sumur Tangga (silinder +Y -> rotX = -zSign * 0.730 rad!) */}
+              {[-1.42, 1.42].map((xh, hi) => (
+                <mesh
+                  key={`vhr-${hi}`}
+                  position={[xh, 2.95, 0]}
+                  rotation={[-g.zSign * 0.73, 0, 0]}
+                >
+                  <cylinderGeometry args={[0.024, 0.024, 5.6, 8]} />
+                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
                 </mesh>
-                <mesh position={[-ds * 0.52, -0.05, 0.04]}>
-                  <boxGeometry args={[0.82, 0.045, 0.04]} />
+              ))}
+              {/* Balustrade Kaca Pengaman Tepi Dalam Sumur Tangga (+4.20m) agar Penonton Concourse Aman */}
+              <mesh position={[-g.xSign * 1.62, TOP_CONCOURSE_H + 0.48, 0]}>
+                <boxGeometry args={[0.04, 0.92, 3.92]} />
+                <meshStandardMaterial
+                  color="#e2e8f0"
+                  transparent
+                  opacity={0.24}
+                  roughness={0.06}
+                  depthWrite={false}
+                />
+              </mesh>
+              <mesh position={[-g.xSign * 1.62, TOP_CONCOURSE_H + 0.95, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.024, 0.024, 3.96, 8]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.86} roughness={0.18} />
+              </mesh>
+            </group>
+
+            {/* ==================== PORTAL ARCHWAY GATE + PINTU KACA TERBUKA DI PUNCAK TANGGA (+4.20m) ==================== */}
+            <group position={[cx, TOP_CONCOURSE_H, portalZ]} rotation={[0, faceYaw, 0]}>
+              {/* Kusen Portal Baja Matte Charcoal */}
+              <mesh position={[-1.6, 1.44, 0]}>
+                <boxGeometry args={[0.2, 2.88, 0.28]} />
+                <meshStandardMaterial color="#1e242e" metalness={0.55} roughness={0.38} />
+              </mesh>
+              <mesh position={[1.6, 1.44, 0]}>
+                <boxGeometry args={[0.2, 2.88, 0.28]} />
+                <meshStandardMaterial color="#1e242e" metalness={0.55} roughness={0.38} />
+              </mesh>
+              <mesh position={[0, 2.82, 0]}>
+                <boxGeometry args={[3.4, 0.3, 0.34]} />
+                <meshStandardMaterial color="#1e242e" metalness={0.55} roughness={0.38} />
+              </mesh>
+              {/* Strip LED Emerald Lintel + Plafon Vestibule (Terbuka saat Cutaway!) */}
+              <mesh position={[0, 2.64, 0.14]}>
+                <boxGeometry args={[3.04, 0.05, 0.05]} />
+                <meshBasicMaterial color="#10b981" />
+              </mesh>
+              {!isCutawayOverview && (
+                <group>
+                  <mesh position={[0, 2.94, -2.0]}>
+                    <boxGeometry args={[3.4, 0.16, 4.0]} />
+                    <meshStandardMaterial color="#d8dfe8" roughness={0.72} />
+                  </mesh>
+                  <mesh position={[0, 2.82, -1.8]}>
+                    <boxGeometry args={[2.2, 0.04, 0.26]} />
+                    <meshBasicMaterial color="#fef3c7" />
+                  </mesh>
+                </group>
+              )}
+              {/* 2 Daun Pintu Kaca Tempered Terbuka 82° ke Samping */}
+              {[-1, 1].map((ds, di) => (
+                <group key={`gdoor-${di}`} position={[ds * 1.44, 1.24, 0.02]} rotation={[0, ds * 1.38, 0]}>
+                  <mesh position={[-ds * 0.5, 0, 0]}>
+                    <boxGeometry args={[0.98, 2.44, 0.04]} />
+                    <meshStandardMaterial
+                      color="#bae6fd"
+                      transparent
+                      opacity={0.28}
+                      roughness={0.06}
+                      metalness={0.25}
+                      depthWrite={false}
+                    />
+                  </mesh>
+                  <mesh position={[-ds * 0.5, -0.04, 0.04]}>
+                    <boxGeometry args={[0.78, 0.045, 0.04]} />
+                    <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
+                  </mesh>
+                </group>
+              ))}
+              {/* Plakat GATE Menyala Jelas */}
+              <mesh position={[0, 3.24, 0.14]}>
+                <planeGeometry args={[2.9, 0.5]} />
+                <meshBasicMaterial map={g.tex} />
+              </mesh>
+            </group>
+
+            {/* ==================== MARKA PANAH LANTAI CONCOURSE + PAPAN ARAH BLOK PENONTON ==================== */}
+            {arrowFloorTex && (
+              <group>
+                {/* Panah Utama Lurus Sepanjang Concourse Timur/Barat menuju Tangga Blok (T1-T3 / B1-B3) */}
+                <mesh
+                  rotation={[-Math.PI / 2, 0, g.zSign > 0 ? 0 : Math.PI]}
+                  position={[cx, TOP_CONCOURSE_H + 0.016, portalZ + dirSignZ * 3.1]}
+                >
+                  <planeGeometry args={[1.25, 4.4]} />
+                  <meshBasicMaterial map={arrowFloorTex} transparent depthWrite={false} />
+                </mesh>
+                {/* Panah Cabang ke Plaza Sudut menuju Tribun Utara / Selatan (U1-U2 / S1-S2) */}
+                <mesh
+                  rotation={[-Math.PI / 2, 0, g.xSign > 0 ? Math.PI / 2 : -Math.PI / 2]}
+                  position={[cx - g.xSign * 3.3, TOP_CONCOURSE_H + 0.016, portalZ + dirSignZ * 1.15]}
+                >
+                  <planeGeometry args={[1.05, 3.6]} />
+                  <meshBasicMaterial map={arrowFloorTex} transparent depthWrite={false} />
+                </mesh>
+              </group>
+            )}
+            {/* Papan Penunjuk Arah Gantung di Depan Gate (+4.20m -> +6.95m) */}
+            {!isCutawayOverview && (
+              <group position={[cx, TOP_CONCOURSE_H + 2.88, portalZ + dirSignZ * 2.6]} rotation={[0, faceYaw, 0]}>
+                <mesh position={[0, 0, 0]}>
+                  <boxGeometry args={[2.92, 0.42, 0.08]} />
+                  <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.35} />
+                </mesh>
+                <mesh position={[0, 0, 0.045]}>
+                  <planeGeometry args={[2.82, 0.34]} />
+                  <meshBasicMaterial map={g.dirTex} />
+                </mesh>
+                <mesh position={[0, 0, -0.045]} rotation={[0, Math.PI, 0]}>
+                  <planeGeometry args={[2.82, 0.34]} />
+                  <meshBasicMaterial map={g.dirTex} />
+                </mesh>
+                {[-1.15, 1.15].map((xr, ri) => (
+                  <mesh key={`drod-${ri}`} position={[xr, 0.65, 0]}>
+                    <cylinderGeometry args={[0.016, 0.016, 1.0, 6]} />
+                    <meshStandardMaterial color="#475569" metalness={0.8} roughness={0.25} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/**
+ * 2B. EMPAT TANGGA SERVIS TURUN TRIBUN KE ARENA (+1.70m -> 0.00m) UNTUK STAFF, SECURITY, WASIT & PEMAIN (V8-3)
+ * Terletak rapi di 4 sudut dinding pit lapangan (x = ±14.18, z = ±21.35..±24.05 — 100% bebas lapangan & dugouts!)
+ * Lengkap dengan 9 anak tangga beton anti-selip, handrail stainless, cheek parapet & Pintu Kaca Pengaman STAFF ONLY!
+ */
+function PitchsideServiceStaircases() {
+  const staffSignTex = useMemo(
+    () =>
+      typeof document !== "undefined"
+        ? createSignTexture("STAFF · OFFICIALS", {
+            width: 384,
+            height: 84,
+            bg: "#0f172a",
+            fg: "#fbbf24",
+            fontSize: 34,
+            border: "#f59e0b",
+          })
+        : null,
+    [],
+  );
+
+  useEffect(() => () => staffSignTex?.dispose(), [staffSignTex]);
+
+  const corners: Array<[-1 | 1, -1 | 1]> = [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ];
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+  return (
+    <group>
+      {corners.map(([xSign, zSign], idx) => {
+        const stairX = xSign * 14.16;
+        const startZ = zSign * 21.35; // Puncak tangga (+1.70m, tepat di mulut pintu kaca Baris 1!)
+        return (
+          <group key={`pstaff-${idx}`}>
+            {/* 9 Anak Tangga Beton Servis (+1.70m turun ke 0.00m lantai arena!) */}
+            {steps.map((k) => {
+              const rise = 1.7 / steps.length;
+              const tread = 2.7 / steps.length;
+              const h = 1.7 - k * rise;
+              const sz = startZ + zSign * ((k + 0.5) * tread);
+              return (
+                <group key={`psst-${k}`}>
+                  <mesh position={[stairX, h / 2, sz]} castShadow receiveShadow>
+                    <boxGeometry args={[1.22, h, tread + 0.02]} />
+                    <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bcc6d4"} roughness={0.82} />
+                  </mesh>
+                  {/* Strip Nosing Kuning Keselamatan Staff */}
+                  <mesh position={[stairX, h + 0.008, sz + zSign * (tread * 0.44)]}>
+                    <boxGeometry args={[1.14, 0.016, 0.032]} />
+                    <meshBasicMaterial color="#f59e0b" />
+                  </mesh>
+                </group>
+              );
+            })}
+
+            {/* Dinding Cheek Pengaman Beton Sisi Lapangan (x = ±13.52) */}
+            <mesh position={[xSign * 13.52, 0.52, startZ + zSign * 1.35]} castShadow receiveShadow>
+              <boxGeometry args={[0.12, 1.04, 2.74]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.78} />
+            </mesh>
+            {/* Handrail Stainless Miring Kiri & Kanan Tangga Servis (silinder +Y -> rotX = -zSign * 1.008 rad!) */}
+            {[xSign * 13.52, xSign * 14.74].map((xh, hi) => (
+              <group key={`shr-${hi}`}>
+                <mesh
+                  position={[xh, 1.72, startZ + zSign * 1.35]}
+                  rotation={[-zSign * 1.008, 0, 0]}
+                >
+                  <cylinderGeometry args={[0.022, 0.022, 3.2, 8]} />
+                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+                </mesh>
+                {/* Tiang Penopang Atas & Bawah Handrail */}
+                <mesh position={[xh, 2.15, startZ + zSign * 0.1]}>
+                  <cylinderGeometry args={[0.018, 0.018, 0.9, 8]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
+                </mesh>
+                <mesh position={[xh, 0.55, startZ + zSign * 2.6]}>
+                  <cylinderGeometry args={[0.018, 0.018, 1.08, 8]} />
                   <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
                 </mesh>
               </group>
             ))}
-            {/* Plakat Gate Menyala Bersih di Atas Portal */}
-            <mesh position={[0, 3.28, 0.14]}>
-              <planeGeometry args={[2.85, 0.52]} />
-              <meshBasicMaterial map={g.tex} />
-            </mesh>
+
+            {/* Pintu Kaca Pengaman Berengsel di Balustrade Atas (+1.70m, terbuka tipis 18° + Plakat STAFF · OFFICIALS) */}
+            <group
+              position={[xSign * 14.86, 1.7, zSign * 22.68]}
+              rotation={[0, xSign * zSign * 0.32, 0]}
+            >
+              <mesh position={[0, 0.48, -zSign * 0.64]}>
+                <boxGeometry args={[0.04, 0.92, 1.24]} />
+                <meshStandardMaterial
+                  color="#bae6fd"
+                  transparent
+                  opacity={0.3}
+                  roughness={0.06}
+                  metalness={0.24}
+                  depthWrite={false}
+                />
+              </mesh>
+              {/* Frame Stainless Atas + Engsel + Gagang */}
+              <mesh position={[0, 0.94, -zSign * 0.64]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.022, 0.022, 1.26, 8]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+              </mesh>
+              {[0.2, 0.76].map((yh, hi) => (
+                <mesh key={`sgh-${hi}`} position={[0, yh, -zSign * 0.04]}>
+                  <boxGeometry args={[0.07, 0.08, 0.06]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.16} />
+                </mesh>
+              ))}
+              {staffSignTex && (
+                <mesh
+                  position={[-xSign * 0.03, 0.54, -zSign * 0.64]}
+                  rotation={[0, xSign > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+                >
+                  <planeGeometry args={[0.88, 0.2]} />
+                  <meshBasicMaterial map={staffSignTex} />
+                </mesh>
+              )}
+            </group>
           </group>
         );
       })}
@@ -609,8 +904,9 @@ function StadiumConcourseWasteBins() {
 }
 
 /**
- * Orkestrator Upgrade Arena Utama v7:
- * Commentator Booth (Barat +4.20m) + 4 Spectator Vomitory Portals + South Main Entrance Lobby + 12 Dual-Stream Waste Bins.
+ * Orkestrator Upgrade Arena Utama v8:
+ * Elevated Commentator Skybox (+6.55m) + 4 Real Corner Vomitory Stairwells & Wayfinding +
+ * 4 Pitchside Staff/Officials Service Staircases (+1.70m -> 0.0m) + South Main Entrance Lobby + 12 Dual-Stream Waste Bins.
  */
 export function ArenaMainUpgradesMesh({
   isCutawayOverview = false,
@@ -621,6 +917,7 @@ export function ArenaMainUpgradesMesh({
     <group>
       <BroadcastCommentatorBooth isCutawayOverview={isCutawayOverview} />
       <SpectatorVomitoryPortals isCutawayOverview={isCutawayOverview} />
+      <PitchsideServiceStaircases />
       <MainSpectatorEntranceSouth />
       <StadiumConcourseWasteBins />
     </group>

@@ -285,7 +285,7 @@ function RoundedStadiumFacade({
         </group>
       ))}
 
-      {/* 4 Menara Akses Corner Vomitory Arsitektural di Sudut Ring Concourse Atas (Hanya di Cutaway Overview) */}
+      {/* 4 Menara Akses Corner Vomitory Arsitektural Mengelilingi Lubang Tangga Nyata (Hanya di Cutaway Overview) */}
       {isCutawayOverview &&
         [
           [-1, -1],
@@ -295,30 +295,25 @@ function RoundedStadiumFacade({
         ].map(([xSign, zSign], idx) => (
           <group
             key={`ctower-${idx}`}
-            position={[xSign * 22.4, 5.4, zSign * 32.8]}
-            rotation={[0, xSign * zSign * (-Math.PI / 4), 0]}
+            position={[xSign * 22.25, 4.95, zSign * 32.25]}
           >
-            {/* Bingkai Kubus Beton Berongga (Light-Well Skylight) */}
-            <mesh position={[0, 0.9, -1.35]} castShadow>
-              <boxGeometry args={[3.0, 2.1, 0.3]} />
+            {/* 4 Dinding Parapet Menara Tangga Berongga Terbuka Atas -> Tangga Vomitory 16 Anak Terlihat Nyata! */}
+            <mesh position={[0, 0.85, zSign * 2.0]} castShadow>
+              <boxGeometry args={[3.5, 1.9, 0.28]} />
               <meshStandardMaterial {...wallMatProps} />
             </mesh>
-            <mesh position={[0, 0.9, 1.35]} castShadow>
-              <boxGeometry args={[3.0, 2.1, 0.3]} />
+            <mesh position={[xSign * 1.68, 0.85, 0]} castShadow>
+              <boxGeometry args={[0.28, 1.9, 4.1]} />
               <meshStandardMaterial {...wallMatProps} />
             </mesh>
-            <mesh position={[-1.35, 0.9, 0]} castShadow>
-              <boxGeometry args={[0.3, 2.1, 2.4]} />
+            <mesh position={[-xSign * 1.68, 0.85, 0]} castShadow>
+              <boxGeometry args={[0.24, 1.9, 4.1]} />
               <meshStandardMaterial {...wallMatProps} />
             </mesh>
-            <mesh position={[1.35, 0.9, 0]} castShadow>
-              <boxGeometry args={[0.3, 2.1, 2.4]} />
+            {/* Lintel Portal Depan Menara di Sisi Concourse */}
+            <mesh position={[0, 1.48, -zSign * 2.0]} castShadow>
+              <boxGeometry args={[3.5, 0.64, 0.28]} />
               <meshStandardMaterial {...wallMatProps} />
-            </mesh>
-            {/* Cahaya Skylight Hangat di Dasar Light-Well */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-              <planeGeometry args={[2.4, 2.4]} />
-              <meshBasicMaterial color={isDaylight ? "#f8fafc" : "#334155"} />
             </mesh>
           </group>
         ))}
@@ -327,8 +322,9 @@ function RoundedStadiumFacade({
 }
 
 /**
- * Sudut Terbuka 360° Concourse (v6): Cheek wall TIDAK LAGI memblokir ring jalan atas (+4.20m)!
- * Penonton dari 4 Corner Vomitories bisa berjalan bebas mengelilingi seluruh stadion 360°.
+ * Sudut Terbuka 360° Concourse (v8-3):
+ * - Menyisakan Lubang Sumur Tangga Vomitory Terbuka nyata (|x|=20.6..23.9, |z|=30.2..34.3) turun hingga lantai dasar y=0m!
+ * - Membuka jalur Baris 1 (+1.70m) menuju Pintu Kaca & Tangga Servis Staff/Security/Wasit turun ke lapangan!
  */
 function OpenCornerConcourseSection({
   xSign,
@@ -343,21 +339,29 @@ function OpenCornerConcourseSection({
 }) {
   return (
     <group>
-      {/* Blok Lantai Retaining Corner +1.70m menyambungkan pit wall Timur/Barat & Utara/Selatan */}
-      <mesh position={[xSign * 19.3, BASE_STEP_H / 2, zSign * 27.6]} receiveShadow>
-        <boxGeometry args={[9.0, BASE_STEP_H, 13.4]} />
+      {/* Blok Lantai Retaining Corner +1.70m berbentuk L (menyisakan sumur tangga Vomitory terbuka hingga y=0m!) */}
+      <mesh position={[xSign * 17.7, BASE_STEP_H / 2, zSign * 27.6]} receiveShadow>
+        <boxGeometry args={[5.8, BASE_STEP_H, 13.4]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      <mesh position={[xSign * 22.25, BASE_STEP_H / 2, zSign * 25.55]} receiveShadow>
+        <boxGeometry args={[3.3, BASE_STEP_H, 9.3]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Dek Ring Concourse Sudut (+4.20m) — 100% RATA & TERBUKA TANPA TEMBOK PENGHALANG! */}
-      <mesh position={[xSign * 19.6, TOP_CONCOURSE_H / 2, zSign * 29.8]} receiveShadow>
-        <boxGeometry args={[8.8, TOP_CONCOURSE_H, 9.0]} />
+      {/* Dek Ring Concourse Sudut (+4.20m) berbentuk L mengelilingi Sumur Tangga Vomitory (|x|=20.6..23.9, |z|=30.2..34.3) */}
+      <mesh position={[xSign * 17.9, TOP_CONCOURSE_H / 2, zSign * 29.8]} receiveShadow>
+        <boxGeometry args={[5.4, TOP_CONCOURSE_H, 9.0]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      <mesh position={[xSign * 22.25, TOP_CONCOURSE_H / 2, zSign * 27.75]} receiveShadow>
+        <boxGeometry args={[3.3, TOP_CONCOURSE_H, 4.9]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Cheek Wall Rendah HANYA membatasi ujung undakan kursi (berhenti di tepi baris 6, bebas ring concourse!) */}
-      <mesh position={[xSign * 18.15, 2.95, zSign * 21.15]} receiveShadow>
-        <boxGeometry args={[6.7, 2.5, 0.34]} />
+      {/* Cheek Wall Rendah pembatas kursi (dimulai di |x|=16.25 -> Baris 1 walkway bebas menuju Tangga Servis Staff!) */}
+      <mesh position={[xSign * 18.875, 2.95, zSign * 21.15]} receiveShadow>
+        <boxGeometry args={[5.25, 2.5, 0.34]} />
         <meshStandardMaterial {...wallMatProps} />
       </mesh>
       <mesh position={[xSign * 14.95, 2.95, zSign * 28.55]} receiveShadow>
@@ -365,10 +369,10 @@ function OpenCornerConcourseSection({
         <meshStandardMaterial {...wallMatProps} />
       </mesh>
 
-      {/* Balustrade Kaca di Tepi Teras Bawah Sudut (+1.70m) & Balkon Concourse Sudut (+4.20m) */}
+      {/* Balustrade Kaca Teras +1.70m (terbuka rapi di |z|=21.15..22.75 untuk Pintu & Tangga Servis Staff!) */}
       <GlassBalustradeRun
-        position={[xSign * 14.86, BASE_STEP_H, zSign * 23.15]}
-        length={4.1}
+        position={[xSign * 14.86, BASE_STEP_H, zSign * 23.95]}
+        length={2.4}
         rotationY={Math.PI / 2}
       />
       <GlassBalustradeRun
