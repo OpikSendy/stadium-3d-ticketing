@@ -183,7 +183,7 @@ function RoundedStadiumFacade({
   const { outerRimGeom, baseDeckGeom } = useMemo(() => {
     const hw = OUTER_WALL_X + 0.45; // 24.65m
     const hl = OUTER_WALL_Z + 0.45; // 35.05m
-    const r = 4.2;
+    const r = 1.85; // Fillet sudut ramping agar 4 Menara Tangga Vomitory duduk 100% flush di dalam fasad!
 
     const makeRoundedRect = (w: number, l: number, rad: number) => {
       const s = new THREE.Shape();
@@ -201,7 +201,7 @@ function RoundedStadiumFacade({
 
     // Bibir dinding parapet luar setinggi 5.55m berlubang di tengah untuk arena (Extrude hollow ring!)
     const outer = makeRoundedRect(hw, hl, r);
-    const inner = makeRoundedRect(OUTER_WALL_X - 0.28, OUTER_WALL_Z - 0.28, 2.8);
+    const inner = makeRoundedRect(OUTER_WALL_X - 0.02, OUTER_WALL_Z - 0.02, 1.35);
     outer.holes.push(inner);
 
     const outerRimGeom = new THREE.ExtrudeGeometry(outer, {
@@ -583,11 +583,11 @@ export function IndoorArenaMesh({
 
       {/* ==================== 360° CONTINUOUS UPPER PERIMETER CONCOURSE RING (y = +4.20m, lebar 2.40m!) ==================== */}
       <mesh position={[22.7, TOP_CONCOURSE_H / 2, 0]} receiveShadow>
-        <boxGeometry args={[2.4, TOP_CONCOURSE_H, 42.4]} />
+        <boxGeometry args={[2.4, TOP_CONCOURSE_H, 51.0]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
       <mesh position={[-22.7, TOP_CONCOURSE_H / 2, 0]} receiveShadow>
-        <boxGeometry args={[2.4, TOP_CONCOURSE_H, 42.4]} />
+        <boxGeometry args={[2.4, TOP_CONCOURSE_H, 51.0]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
       <mesh position={[-8.65, TOP_CONCOURSE_H / 2, -33.1]} receiveShadow>

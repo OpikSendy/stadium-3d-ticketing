@@ -316,7 +316,7 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
           const sy = (stepIdx + 0.5) * rise;
           const sz = 8.45 - (stepIdx + 0.5) * run;
           return (
-            <mesh key={`bst-${stepIdx}`} position={[0, sy, sz]} castShadow receiveShadow>
+            <mesh key={`bst-${stepIdx}`} position={[0, sy, sz]} receiveShadow>
               <boxGeometry args={[1.08, 0.08, run + 0.04]} />
               <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.45} />
             </mesh>
@@ -493,7 +493,7 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                 const localZ = g.zSign * (1.88 - (k + 0.5) * run);
                 return (
                   <group key={`vst-${k}`}>
-                    <mesh position={[0, h / 2, localZ]} castShadow receiveShadow>
+                    <mesh position={[0, h / 2, localZ]} receiveShadow>
                       <boxGeometry args={[3.12, h, run + 0.02]} />
                       <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bfc9d6"} roughness={0.82} />
                     </mesh>
@@ -689,7 +689,7 @@ function PitchsideServiceStaircases() {
               const sz = startZ + zSign * ((k + 0.5) * tread);
               return (
                 <group key={`psst-${k}`}>
-                  <mesh position={[stairX, h / 2, sz]} castShadow receiveShadow>
+                  <mesh position={[stairX, h / 2, sz]} receiveShadow>
                     <boxGeometry args={[1.22, h, tread + 0.02]} />
                     <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bcc6d4"} roughness={0.82} />
                   </mesh>

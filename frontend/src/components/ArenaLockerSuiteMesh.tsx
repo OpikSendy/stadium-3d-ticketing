@@ -560,7 +560,7 @@ function SeparatePhysioAndMiniGymRoom({
                     <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.16} />
                   </mesh>
                   {[-0.11, 0.11].map((zw, wi) => (
-                    <mesh key={`dw-${wi}`} position={[0, 0, zw]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+                    <mesh key={`dw-${wi}`} position={[0, 0, zw]} rotation={[Math.PI / 2, 0, 0]}>
                       <cylinderGeometry args={[rad, rad, 0.055, 6]} />
                       <meshStandardMaterial color="#111827" metalness={0.45} roughness={0.55} />
                     </mesh>
