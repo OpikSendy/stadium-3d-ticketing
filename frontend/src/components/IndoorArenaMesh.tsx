@@ -173,9 +173,11 @@ function InclinedStairHandrail({
 function RoundedStadiumFacade({
   isDaylight,
   wallMatProps,
+  isCutawayOverview,
 }: {
   isDaylight: boolean;
   wallMatProps: any;
+  isCutawayOverview: boolean;
 }) {
   const { outerRimGeom, baseDeckGeom } = useMemo(() => {
     const hw = OUTER_WALL_X + 0.45; // 24.65m
@@ -212,7 +214,7 @@ function RoundedStadiumFacade({
     outerRimGeom.rotateX(Math.PI / 2);
     outerRimGeom.translate(0, 5.55, 0);
 
-    // Podium beton tipis bawah menyangga fasad kaca perimeter
+    // Podium beton tipis bawah menyangga fasad kaca perimeter (y = -0.38 .. -0.03 agar TIDAK menutup lantai lapangan y=0.02!)
     const baseShape = makeRoundedRect(hw + 0.2, hl + 0.2, r + 0.15);
     const baseDeckGeom = new THREE.ExtrudeGeometry(baseShape, {
       depth: 0.35,
@@ -220,7 +222,7 @@ function RoundedStadiumFacade({
       curveSegments: 10,
     });
     baseDeckGeom.rotateX(Math.PI / 2);
-    baseDeckGeom.translate(0, 0.32, 0);
+    baseDeckGeom.translate(0, -0.03, 0);
 
     return { outerRimGeom, baseDeckGeom };
   }, []);
@@ -282,42 +284,43 @@ function RoundedStadiumFacade({
         </group>
       ))}
 
-      {/* 4 Menara Akses Corner Vomitory Arsitektural di Sudut Ring Concourse Atas */}
-      {[
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ].map(([xSign, zSign], idx) => (
-        <group
-          key={`ctower-${idx}`}
-          position={[xSign * 22.4, 5.4, zSign * 32.8]}
-          rotation={[0, xSign * zSign * (-Math.PI / 4), 0]}
-        >
-          {/* Bingkai Kubus Beton Berongga (Light-Well Skylight) */}
-          <mesh position={[0, 0.9, -1.35]} castShadow>
-            <boxGeometry args={[3.0, 2.1, 0.3]} />
-            <meshStandardMaterial {...wallMatProps} />
-          </mesh>
-          <mesh position={[0, 0.9, 1.35]} castShadow>
-            <boxGeometry args={[3.0, 2.1, 0.3]} />
-            <meshStandardMaterial {...wallMatProps} />
-          </mesh>
-          <mesh position={[-1.35, 0.9, 0]} castShadow>
-            <boxGeometry args={[0.3, 2.1, 2.4]} />
-            <meshStandardMaterial {...wallMatProps} />
-          </mesh>
-          <mesh position={[1.35, 0.9, 0]} castShadow>
-            <boxGeometry args={[0.3, 2.1, 2.4]} />
-            <meshStandardMaterial {...wallMatProps} />
-          </mesh>
-          {/* Cahaya Skylight Hangat di Dasar Light-Well */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-            <planeGeometry args={[2.4, 2.4]} />
-            <meshBasicMaterial color={isDaylight ? "#f8fafc" : "#334155"} />
-          </mesh>
-        </group>
-      ))}
+      {/* 4 Menara Akses Corner Vomitory Arsitektural di Sudut Ring Concourse Atas (Hanya di Cutaway Overview) */}
+      {isCutawayOverview &&
+        [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ].map(([xSign, zSign], idx) => (
+          <group
+            key={`ctower-${idx}`}
+            position={[xSign * 22.4, 5.4, zSign * 32.8]}
+            rotation={[0, xSign * zSign * (-Math.PI / 4), 0]}
+          >
+            {/* Bingkai Kubus Beton Berongga (Light-Well Skylight) */}
+            <mesh position={[0, 0.9, -1.35]} castShadow>
+              <boxGeometry args={[3.0, 2.1, 0.3]} />
+              <meshStandardMaterial {...wallMatProps} />
+            </mesh>
+            <mesh position={[0, 0.9, 1.35]} castShadow>
+              <boxGeometry args={[3.0, 2.1, 0.3]} />
+              <meshStandardMaterial {...wallMatProps} />
+            </mesh>
+            <mesh position={[-1.35, 0.9, 0]} castShadow>
+              <boxGeometry args={[0.3, 2.1, 2.4]} />
+              <meshStandardMaterial {...wallMatProps} />
+            </mesh>
+            <mesh position={[1.35, 0.9, 0]} castShadow>
+              <boxGeometry args={[0.3, 2.1, 2.4]} />
+              <meshStandardMaterial {...wallMatProps} />
+            </mesh>
+            {/* Cahaya Skylight Hangat di Dasar Light-Well */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+              <planeGeometry args={[2.4, 2.4]} />
+              <meshBasicMaterial color={isDaylight ? "#f8fafc" : "#334155"} />
+            </mesh>
+          </group>
+        ))}
     </group>
   );
 }
@@ -453,7 +456,11 @@ export function IndoorArenaMesh({
       </mesh>
 
       {/* Fasad Eksterior Bersudut Melengkung + Jendela Kaca Lantai Dasar + 4 Menara Corner Vomitory */}
-      <RoundedStadiumFacade isDaylight={isDaylight} wallMatProps={wallMatProps} />
+      <RoundedStadiumFacade
+        isDaylight={isDaylight}
+        wallMatProps={wallMatProps}
+        isCutawayOverview={isCutawayOverview}
+      />
 
       {/* STAGE-AWARE ROOF CUTAWAY: Atap Truss, Dinding Tinggi, & Jumbotron Otomatis Hadir Saat Masuk ke Dalam! */}
       {!isCutawayOverview && <ArenaRoofTruss isDaylight={isDaylight} />}

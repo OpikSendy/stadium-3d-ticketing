@@ -383,16 +383,16 @@ export function ArenaCorridorsMesh({
         <GlazedVipLoungeUnit xSide={1} oakWoodTex={oakWoodTex} isCutawayOverview={isCutawayOverview} />
       </group>
 
-      {/* ==================== 3. GRAND MATCHDAY MIX ZONE T-JUNCTION HUB (x: -6.4..+6.4, z: -50.2..-44.2) ==================== */}
+      {/* ==================== 3. GRAND MATCHDAY MIX ZONE T-JUNCTION HUB (x: -6.4..+6.4, z: -51.4..-44.2) ==================== */}
       <group>
         {/* Lantai Karet Sport Mix Zone + Garis Pandu V-Shape Emerald Menyatukan Home & Away ke Lorong! */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, -47.2]} receiveShadow>
-          <planeGeometry args={[12.8, 6.0]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, -47.8]} receiveShadow>
+          <planeGeometry args={[12.8, 7.2]} />
           <meshStandardMaterial color="#232a35" roughness={0.5} metalness={0.14} />
         </mesh>
         {/* Garis Tengah Lurus */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, -47.2]}>
-          <planeGeometry args={[0.14, 6.0]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, -47.8]}>
+          <planeGeometry args={[0.14, 7.2]} />
           <meshBasicMaterial color="#10b981" />
         </mesh>
         {/* Garis V-Shape dari Pintu Home (-6.4, -46.8) & Away (+6.4, -46.8) menuju Mulut Lorong (0, -44.2) */}
@@ -408,24 +408,24 @@ export function ArenaCorridorsMesh({
         {/* Plafon Mix Zone + Warm Perimeter Cove LED (Terbuka saat Cutaway Overview!) */}
         {!isCutawayOverview && (
           <group>
-            <mesh position={[0, 3.62, -47.2]}>
-              <boxGeometry args={[13.0, 0.14, 6.2]} />
+            <mesh position={[0, 3.62, -47.8]}>
+              <boxGeometry args={[13.0, 0.14, 7.4]} />
               <meshStandardMaterial color="#d8d2c8" roughness={0.78} />
             </mesh>
             <mesh position={[0, 3.52, -44.32]}>
               <boxGeometry args={[12.4, 0.07, 0.08]} />
               <meshBasicMaterial color="#fef3c7" />
             </mesh>
-            <mesh position={[0, 3.52, -50.08]}>
+            <mesh position={[0, 3.52, -51.28]}>
               <boxGeometry args={[12.4, 0.07, 0.08]} />
               <meshBasicMaterial color="#fef3c7" />
             </mesh>
-            <mesh position={[-6.28, 3.52, -47.2]}>
-              <boxGeometry args={[0.08, 0.07, 5.8]} />
+            <mesh position={[-6.28, 3.52, -47.8]}>
+              <boxGeometry args={[0.08, 0.07, 7.0]} />
               <meshBasicMaterial color="#fef3c7" />
             </mesh>
-            <mesh position={[6.28, 3.52, -47.2]}>
-              <boxGeometry args={[0.08, 0.07, 5.8]} />
+            <mesh position={[6.28, 3.52, -47.8]}>
+              <boxGeometry args={[0.08, 0.07, 7.0]} />
               <meshBasicMaterial color="#fef3c7" />
             </mesh>
           </group>
@@ -448,16 +448,15 @@ export function ArenaCorridorsMesh({
           </mesh>
         )}
 
-        {/* Dinding Utara Mix Zone (z = -50.25) memisahkan Ruang Wasit/Medis di belakangnya */}
-        <mesh position={[0, 1.82, -50.25]} receiveShadow>
+        {/* Dinding Utara Mix Zone (z = -51.45) memisahkan Ruang Wasit/Medis di belakangnya */}
+        <mesh position={[0, 1.82, -51.45]} receiveShadow>
           <boxGeometry args={[13.0, 3.64, 0.28]} />
           <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
         </mesh>
 
         {/* --- PORTAL BARAT TERBUKA: HOME · BINTANG TIMUR (x = -6.40, Bukaan Pintu z = -48.0..-45.6!) --- */}
-        {/* Segmen dinding Utara & Selatan pengapit bukaan pintu Home */}
-        <mesh position={[-6.4, 1.82, -49.15]}>
-          <boxGeometry args={[0.26, 3.64, 2.3]} />
+        <mesh position={[-6.4, 1.82, -49.75]}>
+          <boxGeometry args={[0.26, 3.64, 3.5]} />
           <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
         </mesh>
         <mesh position={[-6.4, 1.82, -44.9]}>
@@ -495,8 +494,8 @@ export function ArenaCorridorsMesh({
         </mesh>
 
         {/* --- PORTAL TIMUR TERBUKA: AWAY · BLACK STEEL (x = +6.40, Bukaan Pintu z = -48.0..-45.6!) --- */}
-        <mesh position={[6.4, 1.82, -49.15]}>
-          <boxGeometry args={[0.26, 3.64, 2.3]} />
+        <mesh position={[6.4, 1.82, -49.75]}>
+          <boxGeometry args={[0.26, 3.64, 3.5]} />
           <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.86} />
         </mesh>
         <mesh position={[6.4, 1.82, -44.9]}>

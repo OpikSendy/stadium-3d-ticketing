@@ -158,15 +158,15 @@ function SpatialCameraRig({
   const { camera, gl } = useThree();
   const controlsRef = useRef<any>(null);
 
-  const desiredPos = useRef(new THREE.Vector3(0.0, 44.0, 56.0));
-  const desiredTarget = useRef(new THREE.Vector3(0.0, 0.0, -14.0));
-  const desiredFov = useRef(44);
+  const desiredPos = useRef(new THREE.Vector3(0.0, 50.0, 72.0));
+  const desiredTarget = useRef(new THREE.Vector3(0.0, 0.0, -12.0));
+  const desiredFov = useRef(45);
   const transitioning = useRef(false);
 
   // Smooth Waypoint Corridor Glide state (meluncur mulus melewati pintu & lorong nyata!)
   const glideCurveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
   const glideProgressRef = useRef<number>(1);
-  const glideDurationRef = useRef<number>(1.55);
+  const glideDurationRef = useRef<number>(1.4);
   const glideEndTargetRef = useRef(new THREE.Vector3());
   const glideStartTargetRef = useRef(new THREE.Vector3());
 
@@ -189,13 +189,10 @@ function SpatialCameraRig({
   const prevZoneRef = useRef<ArenaZoneId>(activeZone);
   const prevSnapTickRef = useRef<number>(0);
   const walkedZoneRef = useRef<ArenaZoneId>(activeZone);
+  const walkTriggeredRef = useRef<boolean>(false);
 
   const zonePreset = ZONE_CAMERA_PRESETS[activeZone];
   const isPov = activeZone === "MAIN_ARENA" && stageMode === "POV";
-
-  useEffect(() => {
-    walkedZoneRef.current = activeZone;
-  }, [activeZone]);
 
   // Listener Keyboard WASD / Arrow Keys untuk Free-Walk di dalam Kompleks Terhubung
   useEffect(() => {
@@ -205,7 +202,6 @@ function SpatialCameraRig({
       const k = e.key.toLowerCase();
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
         keysPressedRef.current.add(k);
-        // Membatalkan glide otomatis jika user langsung mengambil alih kendali jalan!
         glideCurveRef.current = null;
         transitioning.current = false;
       }
@@ -238,12 +234,15 @@ function SpatialCameraRig({
     prevZoneRef.current = activeZone;
     prevSnapTickRef.current = cameraSnapTick;
 
-    // Jika perpindahan zona berasal dari user berjalan bebas melewati pintu (WASD), jangan paksa kamera melompat!
-    if (zoneChanged && !shouldInstantSnap && walkedZoneRef.current === activeZone && prevZone !== "MAIN_ARENA" && activeZone !== "MAIN_ARENA") {
+    // Hanya skip glide jika perpindahan zona benar-benar berasal dari user berjalan WASD melewati pintu!
+    if (zoneChanged && walkTriggeredRef.current) {
+      walkTriggeredRef.current = false;
       const preset = ZONE_CAMERA_PRESETS[activeZone];
       desiredFov.current = preset.fov;
       return;
     }
+    walkTriggeredRef.current = false;
+    walkedZoneRef.current = activeZone;
 
     const applyInstantSnapIfNeeded = (pos: THREE.Vector3, target?: THREE.Vector3, fov?: number) => {
       if (!shouldInstantSnap) return;
@@ -582,6 +581,7 @@ function SpatialCameraRig({
           const detected = detectWalkableZone(camera.position.x, camera.position.z, activeZone);
           if (detected !== walkedZoneRef.current && detected !== "MAIN_ARENA") {
             walkedZoneRef.current = detected;
+            walkTriggeredRef.current = true;
             onZoneWalkChange?.(detected);
           }
         }
@@ -647,7 +647,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.03 : 1.0,
         }}
-        camera={{ position: [0.0, 44.0, 56.0], fov: 44, near: 0.04, far: 320 }}
+        camera={{ position: [0.0, 50.0, 72.0], fov: 45, near: 0.04, far: 340 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} isCutawayOverview={isCutawayOverview} />
         <IndoorArenaMesh
