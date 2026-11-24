@@ -8,6 +8,7 @@ import type { BlockSummary, SeatItem } from "@/lib/api";
 import { IndoorArenaMesh } from "./IndoorArenaMesh";
 import { ArenaCorridorsMesh } from "./ArenaCorridorsMesh";
 import { ArenaBackOfHouseMesh } from "./ArenaBackOfHouseMesh";
+import { ArenaLobbyAndUnderStandMesh } from "./ArenaLobbyAndUnderStandMesh";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
 import {
   ArenaZoneId,
@@ -670,6 +671,10 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           isCutawayOverview={isCutawayOverview}
         />
         <ArenaBackOfHouseMesh activeZone={activeZone} isCutawayOverview={isCutawayOverview} />
+        <ArenaLobbyAndUnderStandMesh
+          isCutawayOverview={isCutawayOverview}
+          lightsActive={String(activeZone) === "MAIN_LOBBY" || String(activeZone) === "UNDERSTAND_CORRIDOR"}
+        />
         <FoldingChairsMesh
           seats={props.seats}
           blocks={props.blocks}

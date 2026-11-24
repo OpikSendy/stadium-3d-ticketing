@@ -1184,7 +1184,6 @@ export function ArenaMainUpgradesMesh({
       <SpectatorVomitoryPortals isCutawayOverview={isCutawayOverview} />
       <PitchsideServiceStaircases />
       <CornerPitchsideVipBoxes />
-      <MainSpectatorEntranceSouth />
       <StadiumConcourseWasteBins />
     </group>
   );
