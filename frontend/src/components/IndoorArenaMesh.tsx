@@ -235,7 +235,8 @@ function RoundedStadiumFacade({
     };
   }, [outerRimGeom, baseDeckGeom]);
 
-  const southMullionXs = [-20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20];
+  // Lewati mullion di x = -4, 0, +4 agar Bukaan Portal Main Entrance Lobby Selatan (x: -6.0..+6.0) 100% tembus fisik!
+  const southMullionXs = [-20, -16, -12, -8, -6, 6, 8, 12, 16, 20];
   const sideMullionZs = [-28, -22, -16, -10, -4, 2, 8, 14, 20, 26];
 
   return (
@@ -249,9 +250,17 @@ function RoundedStadiumFacade({
         <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#334155"} roughness={0.85} />
       </mesh>
 
-      {/* Fasad Kaca Lantai Dasar Selatan (z = +34.85) + Mullion Beton Vertikal (Persis Cutaway Render!) */}
-      <mesh position={[0, 2.15, OUTER_WALL_Z + 0.26]}>
-        <boxGeometry args={[41.6, 3.7, 0.14]} />
+      {/* Fasad Kaca Lantai Dasar Selatan (z = +34.85) — TERBUKA 12m DI TENGAH (x: -6.0..+6.0) TEMBUS MAIN LOBBY -> LORONG BAWAH! */}
+      <mesh position={[-13.4, 2.15, OUTER_WALL_Z + 0.26]}>
+        <boxGeometry args={[14.8, 3.7, 0.14]} />
+        <meshStandardMaterial
+          color={isDaylight ? "#64748b" : "#1e293b"}
+          roughness={0.14}
+          metalness={0.55}
+        />
+      </mesh>
+      <mesh position={[13.4, 2.15, OUTER_WALL_Z + 0.26]}>
+        <boxGeometry args={[14.8, 3.7, 0.14]} />
         <meshStandardMaterial
           color={isDaylight ? "#64748b" : "#1e293b"}
           roughness={0.14}
@@ -339,23 +348,29 @@ function OpenCornerConcourseSection({
 }) {
   return (
     <group>
-      {/* Blok Lantai Retaining Corner +1.70m berbentuk L (menyisakan sumur tangga Vomitory terbuka hingga y=0m!) */}
-      <mesh position={[xSign * 17.7, BASE_STEP_H / 2, zSign * 27.6]} receiveShadow>
-        <boxGeometry args={[5.8, BASE_STEP_H, 13.4]} />
-        <meshStandardMaterial {...stepMatProps} />
-      </mesh>
-      <mesh position={[xSign * 22.25, BASE_STEP_H / 2, zSign * 25.55]} receiveShadow>
-        <boxGeometry args={[3.3, BASE_STEP_H, 9.3]} />
+      {/* Blok Lantai Retaining Corner +1.70m (hanya di bawah VIP Box |x|=14.8..20.6, |z|=20.9..30.8 -> bebas Lorong Bawah Tribun!) */}
+      <mesh position={[xSign * 17.7, BASE_STEP_H / 2, zSign * (zSign > 0 ? 25.85 : 27.6)]} receiveShadow>
+        <boxGeometry args={[5.8, BASE_STEP_H, zSign > 0 ? 9.9 : 13.4]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
-      {/* Dek Ring Concourse Sudut (+4.20m) berbentuk L mengelilingi Sumur Tangga Vomitory (|x|=20.6..23.9, |z|=30.2..34.3) */}
-      <mesh position={[xSign * 17.9, TOP_CONCOURSE_H / 2, zSign * 29.8]} receiveShadow>
-        <boxGeometry args={[5.4, TOP_CONCOURSE_H, 9.0]} />
+      {/* Dek Ring Concourse Sudut (+4.20m) — Plat Struktural Berongga (0.45m tebal di y=3.75..4.20) agar Lorong Bawah Tribun 3.75m Tembus! */}
+      <mesh position={[xSign * 17.9, TOP_CONCOURSE_H - 0.225, zSign * 29.8]} receiveShadow>
+        <boxGeometry args={[5.4, 0.45, 9.0]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      <mesh position={[xSign * 22.25, TOP_CONCOURSE_H / 2, zSign * 27.75]} receiveShadow>
-        <boxGeometry args={[3.3, TOP_CONCOURSE_H, 4.9]} />
+      {/* Dinding Penutup Vertikal di bawah Dek Concourse sisi Lapangan (menutup rapi belakang VIP Box & tangga!) */}
+      <mesh position={[xSign * 17.9, 2.75, zSign * 25.4]} receiveShadow>
+        <boxGeometry args={[5.4, 2.4, 0.24]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      <mesh position={[xSign * 15.32, 2.75, zSign * 28.1]} receiveShadow>
+        <boxGeometry args={[0.24, 2.4, 5.4]} />
+        <meshStandardMaterial {...stepMatProps} />
+      </mesh>
+      {/* Plat Struktural EW Concourse Link (+4.20m, berongga di bawah y=0..3.75 untuk Lorong Bawah Tribun!) */}
+      <mesh position={[xSign * 22.25, TOP_CONCOURSE_H - 0.225, zSign * 27.75]} receiveShadow>
+        <boxGeometry args={[3.3, 0.45, 4.9]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
@@ -501,19 +516,23 @@ export function IndoorArenaMesh({
         const centerEW = innerEW + treadDepth / 2;
         const centerNS = innerNS + treadDepth / 2;
         const stepH = BASE_STEP_H + r * ROW_RISE;
+        // Baris 6 (r=5, y=4.20m) pada Timur, Barat & Selatan dibuat plat raker 0.45m (y=3.75..4.20) agar Lorong Bawah Tribun 3.75m berongga nyata!
+        const isHollowRow6 = r === 5;
+        const ewSlabH = isHollowRow6 ? 0.45 : stepH;
+        const ewSlabY = isHollowRow6 ? stepH - 0.225 : stepH / 2;
         const stepY = stepH / 2;
 
         return (
           <group key={`tier-${r}`}>
             {/* TIMUR (z: -21.0 .. +21.0, panjang 42.0m — 3 Blok T-1..T-3 dipisahkan 2 tangga aisle 2.20m di z = ±6.60!) */}
-            <mesh position={[centerEW, stepY, 0]} receiveShadow>
-              <boxGeometry args={[treadDepth, stepH, 42.0]} />
+            <mesh position={[centerEW, ewSlabY, 0]} receiveShadow>
+              <boxGeometry args={[treadDepth, ewSlabH, 42.0]} />
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
             {[-6.6, 6.6].map((za, ai) => (
               <React.Fragment key={`ae-${ai}`}>
-                <mesh position={[centerEW - 0.02, stepY + 0.014, za]} receiveShadow>
-                  <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
+                <mesh position={[centerEW - 0.02, ewSlabY + 0.014, za]} receiveShadow>
+                  <boxGeometry args={[treadDepth + 0.02, ewSlabH + 0.014, 2.2]} />
                   <meshStandardMaterial color={aisleColor} roughness={0.82} />
                 </mesh>
                 {/* Fancy Under-Tread Recessed Warm LED Lighting di Bawah Bibir Pijakan Tangga Blok Timur */}
@@ -538,14 +557,14 @@ export function IndoorArenaMesh({
             )}
 
             {/* BARAT (z: -21.0 .. +21.0, panjang 42.0m — 3 Blok B-1..B-3 dipisahkan 2 tangga aisle 2.20m di z = ±6.60!) */}
-            <mesh position={[-centerEW, stepY, 0]} receiveShadow>
-              <boxGeometry args={[treadDepth, stepH, 42.0]} />
+            <mesh position={[-centerEW, ewSlabY, 0]} receiveShadow>
+              <boxGeometry args={[treadDepth, ewSlabH, 42.0]} />
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
             {[-6.6, 6.6].map((za, ai) => (
               <React.Fragment key={`aw-${ai}`}>
-                <mesh position={[-centerEW + 0.02, stepY + 0.014, za]} receiveShadow>
-                  <boxGeometry args={[treadDepth + 0.02, stepH + 0.014, 2.2]} />
+                <mesh position={[-centerEW + 0.02, ewSlabY + 0.014, za]} receiveShadow>
+                  <boxGeometry args={[treadDepth + 0.02, ewSlabH + 0.014, 2.2]} />
                   <meshStandardMaterial color={aisleColor} roughness={0.82} />
                 </mesh>
                 {/* Fancy Under-Tread Recessed Warm LED Lighting di Bawah Bibir Pijakan Tangga Blok Barat */}
@@ -597,13 +616,13 @@ export function IndoorArenaMesh({
               <meshBasicMaterial color="#fef3c7" />
             </mesh>
 
-            {/* SELATAN (x = -14.80..+14.80, lebar 29.60m + tangga tengah 2.8m + Fancy Under-Tread LEDs!) */}
-            <mesh position={[0, stepY, centerNS]} receiveShadow>
-              <boxGeometry args={[29.6, stepH, treadDepth]} />
+            {/* SELATAN (x = -14.80..+14.80, Baris 6 berongga di bawah untuk Lorong Bawah Tribun Selatan!) */}
+            <mesh position={[0, ewSlabY, centerNS]} receiveShadow>
+              <boxGeometry args={[29.6, ewSlabH, treadDepth]} />
               <meshStandardMaterial {...stepMatProps} />
             </mesh>
-            <mesh position={[0, stepY + 0.014, centerNS - 0.02]} receiveShadow>
-              <boxGeometry args={[2.8, stepH + 0.014, treadDepth + 0.02]} />
+            <mesh position={[0, ewSlabY + 0.014, centerNS - 0.02]} receiveShadow>
+              <boxGeometry args={[2.8, ewSlabH + 0.014, treadDepth + 0.02]} />
               <meshStandardMaterial color={aisleColor} roughness={0.82} />
             </mesh>
             <mesh position={[0, stepH - 0.032, innerNS - 0.025]}>
@@ -623,13 +642,13 @@ export function IndoorArenaMesh({
         );
       })}
 
-      {/* ==================== 360° CONTINUOUS UPPER PERIMETER CONCOURSE RING (y = +4.20m, lebar 2.40m!) ==================== */}
-      <mesh position={[22.7, TOP_CONCOURSE_H / 2, 0]} receiveShadow>
-        <boxGeometry args={[2.4, TOP_CONCOURSE_H, 51.0]} />
+      {/* ==================== 360° CONTINUOUS UPPER PERIMETER CONCOURSE RING (y = +4.20m — Berongga 3.75m di Bawahnya!) ==================== */}
+      <mesh position={[22.7, TOP_CONCOURSE_H - 0.225, 0]} receiveShadow>
+        <boxGeometry args={[2.4, 0.45, 51.0]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      <mesh position={[-22.7, TOP_CONCOURSE_H / 2, 0]} receiveShadow>
-        <boxGeometry args={[2.4, TOP_CONCOURSE_H, 51.0]} />
+      <mesh position={[-22.7, TOP_CONCOURSE_H - 0.225, 0]} receiveShadow>
+        <boxGeometry args={[2.4, 0.45, 51.0]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
       <mesh position={[-8.65, TOP_CONCOURSE_H / 2, -33.1]} receiveShadow>
@@ -645,8 +664,8 @@ export function IndoorArenaMesh({
         <boxGeometry args={[5.2, 0.56, 9.2]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      <mesh position={[0, TOP_CONCOURSE_H / 2, 33.1]} receiveShadow>
-        <boxGeometry args={[29.6, TOP_CONCOURSE_H, 2.4]} />
+      <mesh position={[0, TOP_CONCOURSE_H - 0.225, 33.1]} receiveShadow>
+        <boxGeometry args={[29.6, 0.45, 2.4]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
 
@@ -770,9 +789,17 @@ export function IndoorArenaMesh({
             <meshBasicMaterial color="#fde68a" />
           </mesh>
 
-          {/* Dinding Selatan, Timur & Barat Atas */}
-          <mesh position={[0, 10.2, OUTER_WALL_Z]} receiveShadow>
-            <boxGeometry args={[49.0, 20.4, 0.6]} />
+          {/* Dinding Selatan Atas — TERBUKA 12m di Lantai Dasar (x:-6..+6, y:0..3.75m) TEMBUS MAIN LOBBY <-> LORONG BAWAH! */}
+          <mesh position={[-15.25, 10.2, OUTER_WALL_Z]} receiveShadow>
+            <boxGeometry args={[18.5, 20.4, 0.6]} />
+            <meshStandardMaterial {...wallMatProps} />
+          </mesh>
+          <mesh position={[15.25, 10.2, OUTER_WALL_Z]} receiveShadow>
+            <boxGeometry args={[18.5, 20.4, 0.6]} />
+            <meshStandardMaterial {...wallMatProps} />
+          </mesh>
+          <mesh position={[0, 12.075, OUTER_WALL_Z]} receiveShadow>
+            <boxGeometry args={[12.0, 16.65, 0.6]} />
             <meshStandardMaterial {...wallMatProps} />
           </mesh>
           <mesh position={[OUTER_WALL_X, 10.2, 0]} receiveShadow>
