@@ -305,10 +305,10 @@ function VipLoungeWing({
         rotationY={xSide > 0 ? Math.PI + 0.55 : Math.PI - 0.55}
       />
 
-      {/* Brass Arc Floor Lamp + Tanaman Monstera di Sudut Sofa */}
+      {/* Brass Arc Floor Lamp (di sudut belakang sofa bebas jalur kamera pintu!) + Tanaman Monstera */}
       <BrassArcFloorLamp
-        position={[xSide * 4.25, 0.02, -42.35]}
-        rotationY={xSide > 0 ? 0.65 : -0.65}
+        position={[xSide * 4.45, 0.02, -37.95]}
+        rotationY={xSide > 0 ? Math.PI - 0.65 : -(Math.PI - 0.65)}
       />
       <PottedMonsteraPlant position={[xSide * 9.95, 0.02, -43.05]} />
 
