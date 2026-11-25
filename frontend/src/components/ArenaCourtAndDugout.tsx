@@ -355,15 +355,16 @@ function OfficialTimekeeperDesk({
 }) {
   return (
     <group>
-      <group position={[deskX, 0, 0]}>
+      {/* V11-1: Digeser rapi ke z = -4.15 di samping Gate Pemain Barat (z = -2.35..+2.35) agar jalur walk-out tengah 100% bebas! */}
+      <group position={[deskX, 0, -4.15]}>
         {/* Meja Konsol Slate Gelap */}
         <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.84, 0.84, 2.36]} />
+          <boxGeometry args={[0.84, 0.84, 1.92]} />
           <meshStandardMaterial color="#334155" roughness={0.52} metalness={0.22} />
         </mesh>
         {/* Top Table Lip Tipis */}
         <mesh position={[0.02, 0.85, 0]}>
-          <boxGeometry args={[0.92, 0.05, 2.46]} />
+          <boxGeometry args={[0.92, 0.05, 2.02]} />
           <meshStandardMaterial color="#1e293b" roughness={0.38} metalness={0.3} />
         </mesh>
         {/* 2 Monitor Widescreen Timekeeper & Broadcast */}
@@ -408,19 +409,20 @@ function OfficialTimekeeperDesk({
         ))}
       </group>
 
-      {/* Papan Digital Team Fouls & Shot Clock pada Dinding Retaining Barat */}
-      {foulTex && (
-        <group position={[-pitWallX + 0.06, 1.12, -2.35]} rotation={[0, Math.PI / 2, 0]}>
-          <mesh>
-            <boxGeometry args={[1.28, 1.05, 0.08]} />
-            <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0, 0.044]}>
-            <planeGeometry args={[1.18, 0.96]} />
-            <meshBasicMaterial map={foulTex} />
-          </mesh>
-        </group>
-      )}
+      {/* Papan Digital Team Fouls & Shot Clock mengapit rapi di luar Gate Pemain Barat (z = ±3.85) */}
+      {foulTex &&
+        [-3.85, 3.85].map((zf, fi) => (
+          <group key={`foulb-${fi}`} position={[-pitWallX + 0.06, 1.12, zf]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh>
+              <boxGeometry args={[1.22, 0.98, 0.08]} />
+              <meshStandardMaterial color="#27272a" metalness={0.45} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0, 0.044]}>
+              <planeGeometry args={[1.12, 0.88]} />
+              <meshBasicMaterial map={foulTex} />
+            </mesh>
+          </group>
+        ))}
     </group>
   );
 }
@@ -653,16 +655,16 @@ export function ArenaCourtAndDugout({
       <ProFutsalGoal position={[0, 0, -20.0]} backDir={-1} stripeTex={stripeTex} netTex={netTex} />
       <ProFutsalGoal position={[0, 0, 20.0]} backDir={1} stripeTex={stripeTex} netTex={netTex} />
 
-      {/* 2 Team Dugout Shelters (Home BTS Crimson vs Away BSP Cobalt) + Official Timekeeper Desk */}
+      {/* 2 Team Dugout Shelters (Away BSP z=-8.5 & Home BTS z=+8.5 sinkron 1:1 dengan Suite Barat!) + Official Timekeeper Desk */}
       <TeamDugoutShelter
         position={[dugoutX, 0, -8.5]}
-        accentColor="#991b1b"
-        seatCenterColor="#e2e8f0"
+        accentColor="#1d4ed8"
+        seatCenterColor="#cbd5e1"
       />
       <TeamDugoutShelter
         position={[dugoutX, 0, 8.5]}
-        accentColor="#1d4ed8"
-        seatCenterColor="#cbd5e1"
+        accentColor="#991b1b"
+        seatCenterColor="#e2e8f0"
       />
       <OfficialTimekeeperDesk deskX={deskX} pitWallX={pitWallX} foulTex={foulTex} />
 

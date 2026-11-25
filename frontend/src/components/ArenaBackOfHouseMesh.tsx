@@ -90,74 +90,83 @@ export function ArenaBackOfHouseMesh({
 
   return (
     <group>
-      {/* Dinding Perimeter Belakang & Samping Eksterior Sayap Utara (Menyatukan Gedung Utuh 48.4m x 95.0m!) */}
-      <mesh position={[0, 1.92, -60.38]} castShadow receiveShadow>
-        <boxGeometry args={[48.2, 3.84, 0.34]} />
-        <meshStandardMaterial color="#cfd5dd" map={concretePbr?.map} roughness={0.86} />
-      </mesh>
-      <mesh position={[-24.0, 1.92, -52.2]} castShadow receiveShadow>
-        <boxGeometry args={[0.34, 3.84, 16.6]} />
-        <meshStandardMaterial color="#cfd5dd" map={concretePbr?.map} roughness={0.86} />
-      </mesh>
-      <mesh position={[24.0, 1.92, -52.2]} castShadow receiveShadow>
-        <boxGeometry args={[0.34, 3.84, 16.6]} />
-        <meshStandardMaterial color="#cfd5dd" map={concretePbr?.map} roughness={0.86} />
+      {/* V11-2: Podium Struktural Beton Kompleks Pemain Barat (x = -42.4..-25.8, z = -24.2..+24.2, elevasi +0.85m!) */}
+      <mesh position={[-34.1, 0.425, 0]} receiveShadow>
+        <boxGeometry args={[16.8, 0.85, 48.6]} />
+        <meshStandardMaterial color="#cbd5e1" map={concretePbr?.map} roughness={0.86} />
       </mesh>
 
-      {/* CENTER BACK: STADIUM SECURITY & CCTV COMMAND CENTER + 24H BREAK LOUNGE & PANTRY */}
-      <ArenaSecurityCenterMesh
-        slateTex={slateTex}
-        isCutawayOverview={isCutawayOverview}
-        lightsActive={securityLightsActive}
-      />
+      {/* Seluruh Kompleks Back-of-House Dirotasi Presisi 90° ke Sisi Barat (Menghadap Timur +X Lurus ke Tengah Lapangan!) */}
+      <group position={[18.2, 0.85, 0]} rotation={[0, Math.PI / 2, 0]}>
+        {/* Dinding Perimeter Belakang & Samping Eksterior Kompleks Pemain Barat */}
+        <mesh position={[0, 1.92, -60.38]} castShadow receiveShadow>
+          <boxGeometry args={[48.2, 3.84, 0.34]} />
+          <meshStandardMaterial color="#cfd5dd" map={concretePbr?.map} roughness={0.86} />
+        </mesh>
+        <mesh position={[-24.0, 1.92, -52.2]} castShadow receiveShadow>
+          <boxGeometry args={[0.34, 3.84, 16.6]} />
+          <meshStandardMaterial color="#cfd5dd" map={concretePbr?.map} roughness={0.86} />
+        </mesh>
+        <mesh position={[24.0, 1.92, -52.2]} castShadow receiveShadow>
+          <boxGeometry args={[0.34, 3.84, 16.6]} />
+          <meshStandardMaterial color="#cfd5dd" map={concretePbr?.map} roughness={0.86} />
+        </mesh>
 
-      {/* WEST WING: HOME TEAM SUITE (BINTANG TIMUR / BTS — Warm Oak & Crimson) */}
-      <ArenaLockerSuiteMesh
-        side="home"
-        concretePbr={concretePbr}
-        woodTex={oakTex}
-        tacticalTex={tacticalTex}
-        jerseyTextures={homeJerseys}
-        isCutawayOverview={isCutawayOverview}
-      />
-      <ArenaRecoverySpaMesh
-        side="home"
-        slateTex={slateTex}
-        woodTex={oakTex}
-        cedarTex={cedarTex}
-        isCutawayOverview={isCutawayOverview}
-      />
-      {homeLightsActive && (
-        <>
-          <pointLight position={[-14.8, 3.1, -48.2]} intensity={42} distance={22} color="#fff6e6" />
-          <pointLight position={[-20.8, 3.1, -55.4]} intensity={42} distance={20} color="#f8fafc" />
-          <pointLight position={[-11.2, 2.65, -56.4]} intensity={36} distance={18} color="#fde68a" />
-        </>
-      )}
+        {/* CENTER BACK: STADIUM SECURITY, REFEREE & CCTV COMMAND CENTER */}
+        <ArenaSecurityCenterMesh
+          slateTex={slateTex}
+          isCutawayOverview={isCutawayOverview}
+          lightsActive={securityLightsActive}
+        />
 
-      {/* EAST WING: AWAY TEAM SUITE (BLACK STEEL / BSP — Dark Walnut & Cobalt) */}
-      <ArenaLockerSuiteMesh
-        side="away"
-        concretePbr={concretePbr}
-        woodTex={walnutTex}
-        tacticalTex={tacticalTex}
-        jerseyTextures={awayJerseys}
-        isCutawayOverview={isCutawayOverview}
-      />
-      <ArenaRecoverySpaMesh
-        side="away"
-        slateTex={slateTex}
-        woodTex={walnutTex}
-        cedarTex={cedarTex}
-        isCutawayOverview={isCutawayOverview}
-      />
-      {awayLightsActive && (
-        <>
-          <pointLight position={[14.8, 3.1, -48.2]} intensity={42} distance={22} color="#fff6e6" />
-          <pointLight position={[20.8, 3.1, -55.4]} intensity={42} distance={20} color="#f8fafc" />
-          <pointLight position={[11.2, 2.65, -56.4]} intensity={36} distance={18} color="#fde68a" />
-        </>
-      )}
+        {/* SOUTH-WEST WING (z > 0): HOME TEAM SUITE (BINTANG TIMUR / BTS — Warm Oak & Crimson) */}
+        <ArenaLockerSuiteMesh
+          side="home"
+          concretePbr={concretePbr}
+          woodTex={oakTex}
+          tacticalTex={tacticalTex}
+          jerseyTextures={homeJerseys}
+          isCutawayOverview={isCutawayOverview}
+        />
+        <ArenaRecoverySpaMesh
+          side="home"
+          slateTex={slateTex}
+          woodTex={oakTex}
+          cedarTex={cedarTex}
+          isCutawayOverview={isCutawayOverview}
+        />
+        {homeLightsActive && (
+          <>
+            <pointLight position={[-14.8, 3.1, -48.2]} intensity={42} distance={22} color="#fff6e6" />
+            <pointLight position={[-20.8, 3.1, -55.4]} intensity={42} distance={20} color="#f8fafc" />
+            <pointLight position={[-11.2, 2.65, -56.4]} intensity={36} distance={18} color="#fde68a" />
+          </>
+        )}
+
+        {/* NORTH-WEST WING (z < 0): AWAY TEAM SUITE (BLACK STEEL / BSP — Dark Walnut & Cobalt) */}
+        <ArenaLockerSuiteMesh
+          side="away"
+          concretePbr={concretePbr}
+          woodTex={walnutTex}
+          tacticalTex={tacticalTex}
+          jerseyTextures={awayJerseys}
+          isCutawayOverview={isCutawayOverview}
+        />
+        <ArenaRecoverySpaMesh
+          side="away"
+          slateTex={slateTex}
+          woodTex={walnutTex}
+          cedarTex={cedarTex}
+          isCutawayOverview={isCutawayOverview}
+        />
+        {awayLightsActive && (
+          <>
+            <pointLight position={[14.8, 3.1, -48.2]} intensity={42} distance={22} color="#fff6e6" />
+            <pointLight position={[20.8, 3.1, -55.4]} intensity={42} distance={20} color="#f8fafc" />
+            <pointLight position={[11.2, 2.65, -56.4]} intensity={36} distance={18} color="#fde68a" />
+          </>
+        )}
+      </group>
     </group>
   );
 }
