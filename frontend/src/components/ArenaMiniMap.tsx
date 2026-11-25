@@ -11,10 +11,10 @@ interface ArenaMiniMapProps {
   hidden?: boolean;
 }
 
-// Proyeksi linier 1:1 Kampus V11 (X: -64..+64m, Z: -46..+62m) -> SVG 220x208
+// Proyeksi isotropik 1:1 Kampus V12 (220m x 195m: X -110..+110m, Z -90..+105m) -> SVG 220x208
 function worldToSvg(x: number, z: number): { sx: number; sy: number } {
-  const sx = 10 + ((x - -64.0) / 128.0) * 200;
-  const sy = 8 + ((z - -46.0) / 108.0) * 192;
+  const sx = 110 + x * 0.9;
+  const sy = 100 + (z - 7.5) * 0.9;
   return {
     sx: Math.max(8, Math.min(212, sx)),
     sy: Math.max(8, Math.min(200, sy)),
@@ -93,7 +93,7 @@ export function ArenaMiniMap({
     >
       <div className="flex items-center justify-between mb-2.5 px-0.5">
         <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-slate-900">
-          Peta Kampus &amp; Stadion V11
+          Peta Kampus &amp; Stadion V12
         </span>
         <button
           type="button"
@@ -107,243 +107,307 @@ export function ArenaMiniMap({
       </div>
 
       <div className="grid grid-cols-[152px_1fr] gap-3 items-center">
-        {/* KIRI: Master Site Plan CAD Interaktif V11 (1:1 Master Blueprint!) */}
+        {/* KIRI: Master Site Plan CAD Interaktif V12 (220m x 195m Campus + 68x88m Curved Stadium) */}
         <div className="rounded-2xl bg-slate-50/95 border border-slate-200/90 p-1.5 overflow-hidden">
           <svg viewBox="0 0 220 208" className="w-full h-[168px] block select-none">
-            {/* Jalan Raya Ring Road Mengelilingi Kampus */}
+            {/* Batas Tapak Kampus Natural 220m x 195m */}
             <rect
-              x="6"
-              y="6"
-              width="208"
-              height="196"
+              x="11"
+              y="12"
+              width="198"
+              height="176"
               rx="10"
               data-testid="minimap-svg-exterior"
               onClick={() => onSelectZone("EXTERIOR_CAMPUS")}
               className="cursor-pointer"
-              fill={activeZone === "EXTERIOR_CAMPUS" ? "#e2e8f0" : "#f1f5f9"}
-              stroke="#64748b"
-              strokeWidth="1.2"
-            />
-            <rect
-              x="12"
-              y="12"
-              width="196"
-              height="184"
-              rx="6"
-              fill="#f8fafc"
-              stroke="#cbd5e1"
+              fill={activeZone === "EXTERIOR_CAMPUS" ? "#dcfce7" : "#f1f5f9"}
+              stroke="#94a3b8"
               strokeWidth="0.9"
-              strokeDasharray="3 2"
             />
 
-            {/* BARAT: Drop-Off Bus Tim + Kompleks Pemain Barat (Away Utara, Mix/CCTV Tengah, Home Selatan) */}
+            {/* Jalan Raya Ring Road Ber-Fillet Halus (8.4m, R=18m) */}
             <rect
-              x="15"
-              y="42"
-              width="22"
-              height="92"
-              rx="3"
+              x="37.8"
+              y="37.3"
+              width="153.4"
+              height="126.4"
+              rx="20"
+              onClick={() => onSelectZone("EXTERIOR_CAMPUS")}
+              className="cursor-pointer"
+              fill="none"
+              stroke="#475569"
+              strokeWidth="7.5"
+            />
+            <rect
+              x="37.8"
+              y="37.3"
+              width="153.4"
+              height="126.4"
+              rx="20"
+              fill="none"
+              stroke="#f8fafc"
+              strokeWidth="0.7"
+              strokeDasharray="3 2.5"
+            />
+            {/* Area Kampus Interior di dalam Ring Road */}
+            <rect
+              x="41.6"
+              y="41.1"
+              width="145.8"
+              height="118.8"
+              rx="14"
+              onClick={() => onSelectZone("EXTERIOR_CAMPUS")}
+              className="cursor-pointer"
+              fill="#f8fafc"
+              stroke="#cbd5e1"
+              strokeWidth="0.6"
+            />
+
+            {/* BARAT: Drop-Off Bus Tim (x=-56.5m) + Lorong Lurus Bus-ke-Locker + Suites + Security NW */}
+            <rect
+              x="50.6"
+              y="71.6"
+              width="12.2"
+              height="43.2"
+              rx="2"
               onClick={() => onSelectZone("EXTERIOR_CAMPUS")}
               className="cursor-pointer"
               fill="#cbd5e1"
               stroke="#64748b"
+              strokeWidth="0.7"
+            />
+            <rect x="57.9" y="80.2" width="2.4" height="10.6" rx="0.8" fill="#334155" />
+            <rect
+              x="57.9"
+              y="95.7"
+              width="2.4"
+              height="10.6"
+              rx="0.8"
+              fill="#ffffff"
+              stroke="#dc2626"
+              strokeWidth="0.7"
+            />
+
+            {/* Relokasi Ruang Security & CCTV (Sayap NW: x=-51.5..-42.5, z=-30.5..-23.8) */}
+            <rect
+              x="63.6"
+              y="65.8"
+              width="8.1"
+              height="6.0"
+              rx="1.2"
+              data-testid="minimap-svg-security"
+              onClick={() => onSelectZone("SECURITY_CENTER")}
+              className="cursor-pointer"
+              fill={activeZone === "SECURITY_CENTER" ? "#0284c7" : "#bae6fd"}
+              stroke="#0369a1"
               strokeWidth="0.9"
             />
-            {/* 2 Bus Tim di Barat */}
-            <rect x="28" y="55" width="6" height="22" rx="1" fill="#334155" />
-            <rect x="28" y="99" width="6" height="22" rx="1" fill="#ffffff" stroke="#dc2626" strokeWidth="0.8" />
 
             {/* Podium Kompleks Pemain Barat */}
-            <rect x="42" y="45" width="28" height="86" rx="2.5" fill="#ffffff" stroke="#0f172a" strokeWidth="1.2" />
-            {/* Away Suite BSP (Utara Barat) */}
             <rect
-              x="44"
-              y="47"
-              width="24"
-              height="27"
-              rx="1.5"
+              x="63.0"
+              y="71.8"
+              width="16.4"
+              height="42.8"
+              rx="1.8"
+              fill="#ffffff"
+              stroke="#0f172a"
+              strokeWidth="1.0"
+            />
+            {/* Away Suite BSP (Barat-Utara) */}
+            <rect
+              x="63.3"
+              y="72.2"
+              width="15.0"
+              height="15.0"
+              rx="1.2"
               data-testid="minimap-svg-away-locker"
               onClick={() => onSelectZone("AWAY_LOCKER")}
               className="cursor-pointer"
               fill={activeZone.startsWith("AWAY_") ? "#dbeafe" : "#f8fafc"}
               stroke={activeZone.startsWith("AWAY_") ? "#2563eb" : "#475569"}
-              strokeWidth="1.0"
-            />
-            {/* Security CCTV + Mix Zone (Tengah Barat) */}
-            <rect
-              x="44"
-              y="76"
-              width="11"
-              height="24"
-              rx="1.5"
-              data-testid="minimap-svg-security"
-              onClick={() => onSelectZone("SECURITY_CENTER")}
-              className="cursor-pointer"
-              fill={activeZone === "SECURITY_CENTER" ? "#bae6fd" : "#e2e8f0"}
-              stroke="#475569"
               strokeWidth="0.9"
             />
+            {/* Lorong Lurus Bus-ke-Locker (6.8m) + Mix Zone (Barat Tengah) */}
             <rect
-              x="56"
-              y="76"
-              width="12"
-              height="24"
-              rx="1.5"
+              x="63.6"
+              y="90.2"
+              width="9.0"
+              height="6.1"
+              rx="0.8"
               data-testid="minimap-svg-tunnel"
               onClick={() => onSelectZone("PLAYER_TUNNEL")}
               className="cursor-pointer"
               fill={activeZone === "PLAYER_TUNNEL" ? "#fde68a" : "#f5f5f4"}
               stroke="#78716c"
-              strokeWidth="1.0"
+              strokeWidth="0.9"
             />
-            {/* Home Suite BTS (Selatan Barat) */}
             <rect
-              x="44"
-              y="102"
-              width="24"
-              height="27"
-              rx="1.5"
+              x="72.6"
+              y="87.9"
+              width="6.8"
+              height="10.6"
+              rx="0.8"
+              onClick={() => onSelectZone("PLAYER_TUNNEL")}
+              className="cursor-pointer"
+              fill={activeZone === "PLAYER_TUNNEL" ? "#fde68a" : "#f5f5f4"}
+              stroke="#78716c"
+              strokeWidth="0.9"
+            />
+            {/* Home Suite BTS (Barat-Selatan) */}
+            <rect
+              x="63.3"
+              y="99.3"
+              width="15.0"
+              height="15.0"
+              rx="1.2"
               data-testid="minimap-svg-home-locker"
               onClick={() => onSelectZone("HOME_LOCKER")}
               className="cursor-pointer"
               fill={activeZone.startsWith("HOME_") ? "#fee2e2" : "#f8fafc"}
               stroke={activeZone.startsWith("HOME_") ? "#dc2626" : "#475569"}
-              strokeWidth="1.0"
+              strokeWidth="0.9"
             />
 
-            {/* TENGAH: MAIN ARENA BOWL + NATURAL CONCOURSE KELILING */}
+            {/* TENGAH: MAIN ARENA 68m x 88m (Curved Corners R=8.5m) */}
             <g
               data-testid="minimap-svg-arena"
               onClick={() => onSelectZone("MAIN_ARENA")}
               className="cursor-pointer"
             >
               <rect
-                x="72"
-                y="28"
-                width="76"
-                height="120"
-                rx="12"
+                x="79.4"
+                y="53.6"
+                width="61.2"
+                height="79.2"
+                rx="7.6"
                 fill={activeZone === "MAIN_ARENA" ? "#eff6ff" : "#ffffff"}
                 stroke="#0f172a"
-                strokeWidth="1.5"
+                strokeWidth="1.4"
               />
-              {/* Ring Lorong Utama Natural */}
+              {/* Ring Grand Concourse 7.8m */}
               <rect
-                x="76"
-                y="32"
-                width="68"
-                height="112"
-                rx="8"
+                x="83.0"
+                y="57.2"
+                width="54.0"
+                height="72.0"
+                rx="5.5"
                 fill="none"
                 stroke="#a87c51"
-                strokeWidth="1.0"
-                strokeDasharray="3 2"
+                strokeWidth="0.9"
+                strokeDasharray="2.5 1.8"
               />
-              {/* Lapangan Futsal FIFA */}
-              <rect x="88" y="48" width="44" height="80" fill="#dbeafe" stroke="#1e3a8a" strokeWidth="1.1" />
-              <line x1="88" y1="88" x2="132" y2="88" stroke="#1e3a8a" strokeWidth="0.8" />
-              <circle cx="110" cy="88" r="7" fill="none" stroke="#1e3a8a" strokeWidth="0.8" />
+              {/* Lapangan Futsal FIFA 40m x 20m */}
+              <rect x="101" y="75.2" width="18" height="36" fill="#dbeafe" stroke="#1e3a8a" strokeWidth="1.0" />
+              <line x1="101" y1="93.2" x2="119" y2="93.2" stroke="#1e3a8a" strokeWidth="0.7" />
+              <circle cx="110" cy="93.2" r="3.4" fill="none" stroke="#1e3a8a" strokeWidth="0.7" />
             </g>
 
-            {/* Ramp Gate Pemain Barat Menurun (Tembus ke Tengah Lapangan!) */}
+            {/* Ramp Pemain Barat (-4.2 deg) */}
             <rect
-              x="68"
-              y="83"
-              width="20"
-              height="10"
+              x="79.4"
+              y="91.3"
+              width="17.3"
+              height="3.9"
               onClick={() => onSelectZone("PLAYER_TUNNEL")}
               className="cursor-pointer"
               fill={activeZone === "PLAYER_TUNNEL" ? "#fbbf24" : "#e7e5e4"}
               stroke="#78716c"
-              strokeWidth="1.1"
+              strokeWidth="0.9"
             />
 
-            {/* Commentator Skybox Barat (+6.55m) */}
+            {/* Commentator Suite Barat (+8.20m, 18m x 4.4m) */}
             <rect
-              x="73"
-              y="69"
-              width="6"
-              height="12"
-              rx="1"
+              x="79.9"
+              y="85.1"
+              width="4.0"
+              height="16.2"
+              rx="0.8"
               data-testid="minimap-svg-commentator"
               onClick={() => onSelectZone("COMMENTATOR_BOOTH")}
               className="cursor-pointer"
               fill={activeZone === "COMMENTATOR_BOOTH" ? "#dc2626" : "#fee2e2"}
               stroke="#b91c1c"
-              strokeWidth="0.9"
+              strokeWidth="0.8"
             />
 
-            {/* TIMUR ATAS TRIBUN (+6.55m): ELEVATED AC SKY-LOUNGE VIP BAR & RESTO + BALKON! */}
+            {/* Sky-Lounge VIP Timur (+8.20m, 36m x 9.2m termasuk Balkon Kantilever 3.4m) */}
             <rect
-              x="139"
-              y="66"
-              width="13"
-              height="44"
-              rx="2"
+              x="131.8"
+              y="77.0"
+              width="8.3"
+              height="32.4"
+              rx="1.5"
               data-testid="minimap-svg-sky-vip"
               onClick={() => onSelectZone("SKY_VIP_RESTO")}
               className="cursor-pointer"
               fill={activeZone === "SKY_VIP_RESTO" ? "#d97706" : "#fef3c7"}
               stroke="#b45309"
-              strokeWidth="1.35"
+              strokeWidth="1.2"
             />
 
-            {/* SELATAN: Main Entrance Kayu & Atrium + 2 Taman Kecil + Parkir Motor Beratap */}
+            {/* SELATAN: Atrium Selatan (Z=+44..+54m) & Main Entrance */}
             <rect
-              x="80"
-              y="148"
-              width="60"
-              height="14"
-              rx="2.5"
+              x="86.6"
+              y="132.8"
+              width="46.8"
+              height="9.0"
+              rx="1.8"
               data-testid="minimap-svg-lobby"
               onClick={() => onSelectZone("MAIN_LOBBY")}
               className="cursor-pointer"
               fill={activeZone === "MAIN_LOBBY" ? "#b48352" : "#f5ebe0"}
               stroke="#8c6239"
-              strokeWidth="1.2"
+              strokeWidth="1.1"
             />
-            {/* 2 Taman Kecil Selatan */}
-            <rect x="74" y="166" width="24" height="16" rx="2.5" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.9" />
-            <rect x="122" y="166" width="24" height="16" rx="2.5" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.9" />
-            {/* Parkiran Motor Beratap SW */}
+
+            {/* 4 Taman Kecil (Pocket Parks) */}
+            <rect x="86.8" y="144.3" width="12.2" height="6.8" rx="1.8" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.7" />
+            <rect x="121.0" y="144.3" width="12.2" height="6.8" rx="1.8" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.7" />
+            <rect x="48.7" y="53.8" width="11.9" height="7.7" rx="1.8" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.7" />
+            <rect x="48.7" y="122.2" width="11.9" height="7.7" rx="1.8" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.7" />
+
+            {/* SW: 44-Space Parkiran Motor Beratap Kanopi Lengkung */}
             <rect
-              x="16"
-              y="162"
-              width="50"
-              height="24"
-              rx="3"
+              x="48.8"
+              y="136.9"
+              width="27.9"
+              height="14.4"
+              rx="2.5"
               onClick={() => onSelectZone("EXTERIOR_CAMPUS")}
               className="cursor-pointer"
               fill="#e0f2fe"
               stroke="#0284c7"
-              strokeWidth="1.0"
+              strokeWidth="0.9"
             />
 
-            {/* TIMUR: Parkiran Mobil Luas + Pulau Pohon Rindang */}
+            {/* TIMUR: 48-Bay Parkiran Mobil + 4 Pulau Pohon Rindang */}
             <rect
-              x="156"
-              y="22"
-              width="46"
-              height="164"
-              rx="4"
+              x="146.9"
+              y="50.9"
+              width="35.6"
+              height="84.6"
+              rx="3"
               onClick={() => onSelectZone("EXTERIOR_CAMPUS")}
               className="cursor-pointer"
               fill="#cbd5e1"
               stroke="#475569"
-              strokeWidth="1.0"
+              strokeWidth="0.9"
             />
-            <rect x="176" y="38" width="6" height="44" rx="2" fill="#86efac" stroke="#16a34a" strokeWidth="0.7" />
-            <rect x="176" y="102" width="6" height="48" rx="2" fill="#86efac" stroke="#16a34a" strokeWidth="0.7" />
+            <rect x="163.7" y="69.8" width="2.2" height="18.5" rx="0.8" fill="#86efac" stroke="#16a34a" strokeWidth="0.6" />
+            <rect x="163.7" y="98.6" width="2.2" height="18.5" rx="0.8" fill="#86efac" stroke="#16a34a" strokeWidth="0.6" />
+            <rect x="149.8" y="61.8" width="13.1" height="2.4" rx="0.8" fill="#86efac" stroke="#16a34a" strokeWidth="0.6" />
+            <rect x="149.8" y="122.1" width="13.1" height="2.4" rx="0.8" fill="#86efac" stroke="#16a34a" strokeWidth="0.6" />
 
             {/* Indikator Kamera Real-Time + FOV Cone */}
-            <g ref={markerGroupRef} transform="translate(110 176) rotate(180)">
-              <path d="M 0 0 L -11 26 L 11 26 Z" fill="rgba(234,88,12,0.3)" />
-              <circle cx="0" cy="0" r="4.0" fill="#ea580c" stroke="#ffffff" strokeWidth="1.5" />
+            <g ref={markerGroupRef} transform="translate(110 196) rotate(180)">
+              <path d="M 0 0 L -10 22 L 10 22 Z" fill="rgba(234,88,12,0.3)" />
+              <circle cx="0" cy="0" r="3.8" fill="#ea580c" stroke="#ffffff" strokeWidth="1.4" />
             </g>
           </svg>
         </div>
 
-        {/* KANAN: Navigasi Zona V11 Lengkap & Rapi */}
+        {/* KANAN: Navigasi Zona V12 Lengkap & Rapi */}
         <div className="flex flex-col gap-1.5">
           <button
             type="button"

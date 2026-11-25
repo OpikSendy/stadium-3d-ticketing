@@ -19,9 +19,9 @@ import {
 } from "./OrganicFurnitureGeometry";
 
 /**
- * STADIUM SECURITY & CCTV COMMAND CENTER + 24H STAFF BREAK LOUNGE & PANTRY (Item 6 v7.1)
- * Terletak di ruang strategis balik dinding utara Mix Zone (x: -6.4..+6.4, z: -60.20..-51.45, center z = -55.82)
- * Terhubung fisik melalui Pintu RFID Nyata di dinding selatan ruang (x = 0, z = -51.45)!
+ * V12 Stage 2A — Relocated Security, Referee & CCTV Command Center + 24H Staff Break Lounge
+ * Sayap Barat-Utara Steril (NW Wing: x = -51.5 .. -42.5m, z = -30.5 .. -23.8m, elevasi +0.85m).
+ * Terhubung via Pintu RFID Kaca Timur (x = -42.5m, z = -25.9 .. -23.9m) ke Selasar Servis Mix Zone.
  */
 export function ArenaSecurityCenterMesh({
   slateTex,
@@ -42,10 +42,10 @@ export function ArenaSecurityCenterMesh({
       row: number;
     }> = [
       { id: "CAM-01", title: "MAIN COURT", type: "court", col: -1, row: 1 },
-      { id: "CAM-02", title: "TUNNEL & MIX ZONE", type: "tunnel", col: 0, row: 1 },
-      { id: "CAM-03", title: "GATE B TURNSTILES", type: "gates", col: 1, row: 1 },
+      { id: "CAM-02", title: "BUS CORRIDOR & MIX ZONE", type: "tunnel", col: 0, row: 1 },
+      { id: "CAM-03", title: "MAIN GATE TURNSTILES", type: "gates", col: 1, row: 1 },
       { id: "CAM-04", title: "EAST & WEST STANDS", type: "stands", col: -1, row: 0 },
-      { id: "CAM-05", title: "VIP SUITE CORRIDOR", type: "vip", col: 0, row: 0 },
+      { id: "CAM-05", title: "SKY-LOUNGE CORRIDOR", type: "vip", col: 0, row: 0 },
       { id: "CAM-06", title: "ACCESS TELEMETRY", type: "telemetry", col: 1, row: 0 },
     ];
     return specs.map((s) => ({
@@ -71,17 +71,16 @@ export function ArenaSecurityCenterMesh({
     [],
   );
 
-  // 2-Tier Curved Operator Console Geometries (cached via OrganicFurnitureGeometry)
   const consoleBase = useMemo(
-    () => getCurvedConsoleArcGeometry(3.15, 3.85, Math.PI * 0.26, Math.PI * 0.74, 0.72),
+    () => getCurvedConsoleArcGeometry(3.05, 3.72, Math.PI * 0.27, Math.PI * 0.73, 0.72),
     [],
   );
   const consoleTop = useMemo(
-    () => getCurvedConsoleArcGeometry(2.94, 3.96, Math.PI * 0.25, Math.PI * 0.75, 0.06),
+    () => getCurvedConsoleArcGeometry(2.86, 3.84, Math.PI * 0.26, Math.PI * 0.74, 0.06),
     [],
   );
   const consoleRiser = useMemo(
-    () => getCurvedConsoleArcGeometry(3.66, 3.98, Math.PI * 0.26, Math.PI * 0.74, 0.22),
+    () => getCurvedConsoleArcGeometry(3.54, 3.86, Math.PI * 0.27, Math.PI * 0.73, 0.22),
     [],
   );
 
@@ -95,71 +94,110 @@ export function ArenaSecurityCenterMesh({
     };
   }, [camFeeds, rackTex, shiftTex, evacTex, rugTex]);
 
-  const opAngles = [Math.PI * 0.33, Math.PI * 0.44, Math.PI * 0.56, Math.PI * 0.67];
+  const opAngles = [Math.PI * 0.34, Math.PI * 0.45, Math.PI * 0.55, Math.PI * 0.66];
 
-  // Semua koordinat lokal di dalam group berpusat di [0, 0, -55.82] (rentang lokal z: -4.38..+4.37, x: -6.4..+6.4)
+  // Center world: x = -47.0 (-51.5..-42.5, width 9.0m), z = -27.15 (-30.5..-23.8, depth 6.7m)
   return (
-    <group position={[0, 0, -55.82]}>
+    <group position={[-47.0, 0, -27.15]}>
       {/* Lantai Slate Gelap Antistatik Command Center */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0]} receiveShadow>
-        <planeGeometry args={[12.8, 8.8]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]} receiveShadow>
+        <planeGeometry args={[9.0, 6.7]} />
         <meshStandardMaterial map={slateTex || undefined} color="#2c3542" roughness={0.48} metalness={0.12} />
       </mesh>
 
-      {/* Plafon Slate + Recessed Architectural LED Strips + Cyan Cove Trim (Terbuka saat Cutaway!) */}
+      {/* Plafon Slate + Recessed Architectural Warm-Neutral Strips (Terbuka saat Cutaway!) */}
       {!isCutawayOverview && (
         <group>
           <mesh position={[0, 3.6, 0]}>
-            <boxGeometry args={[12.8, 0.14, 8.8]} />
-            <meshStandardMaterial color="#1f2633" roughness={0.84} />
+            <boxGeometry args={[9.15, 0.14, 6.85]} />
+            <meshStandardMaterial color="#252c38" roughness={0.82} />
           </mesh>
-          {[-2.2, 0.5, 2.8].map((zs, i) => (
+          {[-1.7, 0.4, 2.2].map((zs, i) => (
             <mesh key={`scl-${i}`} position={[0, 3.51, zs]}>
-              <boxGeometry args={[10.4, 0.04, 0.14]} />
-              <meshBasicMaterial color="#e0f2fe" />
+              <boxGeometry args={[7.4, 0.04, 0.12]} />
+              <meshBasicMaterial color="#fef3c7" />
             </mesh>
           ))}
         </group>
       )}
-      <mesh position={[0, 3.4, -4.22]}>
-        <boxGeometry args={[12.4, 0.05, 0.05]} />
-        <meshBasicMaterial color="#38bdf8" />
+      <mesh position={[0.4, 3.4, -3.22]}>
+        <boxGeometry args={[7.6, 0.04, 0.05]} />
+        <meshBasicMaterial color="#fef3c7" />
       </mesh>
 
-      {/* Dinding Utara Command Center (z = -4.36 lokal -> -60.18 world) */}
-      <mesh position={[0, 1.82, -4.32]} receiveShadow>
-        <boxGeometry args={[12.8, 3.64, 0.16]} />
+      {/* Dinding Perimeter Ruang Security NW (Travertine Luar / Slate Dalam) */}
+      {/* Dinding Utara (z = -3.35 -> world -30.5) */}
+      <mesh position={[0, 1.82, -3.35]} castShadow receiveShadow>
+        <boxGeometry args={[9.25, 3.64, 0.2]} />
         <meshStandardMaterial map={slateTex || undefined} color="#343f4f" roughness={0.72} />
       </mesh>
+      {/* Dinding Barat (x = -4.5 -> world -51.5) */}
+      <mesh position={[-4.5, 1.82, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.22, 3.64, 6.9]} />
+        <meshStandardMaterial color="#dad5cd" roughness={0.78} />
+      </mesh>
+      {/* Dinding Selatan (z = +3.35 -> world -23.8) */}
+      <mesh position={[0, 1.82, 3.35]} receiveShadow>
+        <boxGeometry args={[9.25, 3.64, 0.2]} />
+        <meshStandardMaterial map={slateTex || undefined} color="#343f4f" roughness={0.72} />
+      </mesh>
+      {/* Dinding Timur (x = +4.5 -> world -42.5) dengan Bukaan Pintu Kaca RFID ke Selasar Servis (z_l = +1.25..+3.25) */}
+      <mesh position={[4.5, 1.82, -1.05]} castShadow receiveShadow>
+        <boxGeometry args={[0.2, 3.64, 4.6]} />
+        <meshStandardMaterial color="#dad5cd" roughness={0.78} />
+      </mesh>
+      <mesh position={[4.5, 3.16, 2.25]}>
+        <boxGeometry args={[0.2, 0.96, 2.0]} />
+        <meshStandardMaterial color="#dad5cd" roughness={0.78} />
+      </mesh>
+      {[1.28, 3.22].map((zp, i) => (
+        <mesh key={`secdf-${i}`} position={[4.5, 1.34, zp]}>
+          <boxGeometry args={[0.24, 2.68, 0.08]} />
+          <meshStandardMaterial color="#8c6239" roughness={0.5} />
+        </mesh>
+      ))}
+      {/* Daun Pintu Kaca RFID Terbuka Ajar */}
+      <group position={[4.5, 0, 1.32]} rotation={[0, -0.45, 0]}>
+        <mesh position={[-0.48, 1.32, 0]}>
+          <boxGeometry args={[0.96, 2.6, 0.032]} />
+          <meshStandardMaterial
+            color="#e2e8f0"
+            transparent
+            opacity={0.22}
+            roughness={0.05}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
 
-      {/* Aksen Dinding Slat Kayu Oak Hangat di Zona Break & Pantry (Sisi Barat x = -6.20) */}
-      {[-3.6, -3.2, -2.8, -2.4, -2.0, -1.6, -1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4].map(
+      {/* Aksen Slat Kayu Oak Hangat di Dinding Barat Break Zone */}
+      {[-2.8, -2.4, -2.0, -1.6, -1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(
         (zs, i) => (
-          <mesh key={`sslat-${i}`} position={[-6.2, 1.66, zs]}>
+          <mesh key={`sslat-${i}`} position={[-4.36, 1.66, zs]}>
             <boxGeometry args={[0.05, 3.3, 0.12]} />
-            <meshStandardMaterial color="#966c47" roughness={0.62} />
+            <meshStandardMaterial color="#a67b51" roughness={0.58} />
           </mesh>
         ),
       )}
 
       {/* ==================== ZONA A: 6-SCREEN CCTV VIDEO WALL + 2-TIER CURVED CONSOLE + 3 SERVER RACKS ==================== */}
-      <mesh position={[1.18, 2.08, -4.16]}>
-        <boxGeometry args={[6.7, 2.55, 0.14]} />
+      <mesh position={[0.65, 2.08, -3.21]}>
+        <boxGeometry args={[6.15, 2.42, 0.12]} />
         <meshStandardMaterial color="#090d16" roughness={0.4} metalness={0.5} />
       </mesh>
       {camFeeds.map((cam, ci) => {
-        const angle = -cam.col * 0.09;
-        const x = 1.18 + cam.col * 2.06;
-        const z = -4.02 + Math.abs(cam.col) * 0.12;
-        const y = cam.row === 1 ? 2.64 : 1.5;
+        const angle = -cam.col * 0.08;
+        const x = 0.65 + cam.col * 1.94;
+        const z = -3.09 + Math.abs(cam.col) * 0.1;
+        const y = cam.row === 1 ? 2.62 : 1.52;
         return (
           <group key={`cam-${ci}`} position={[x, y, z]} rotation={[0, angle, 0]}>
             <mesh>
-              <boxGeometry args={[1.96, 1.08, 0.06]} />
+              <boxGeometry args={[1.84, 1.02, 0.06]} />
               <meshStandardMaterial color="#0f172a" metalness={0.6} roughness={0.3} />
             </mesh>
             <mesh position={[0, 0, 0.036]}>
-              <planeGeometry args={[1.88, 1.0]} />
+              <planeGeometry args={[1.76, 0.94]} />
               <meshBasicMaterial map={cam.tex} />
             </mesh>
           </group>
@@ -167,62 +205,57 @@ export function ArenaSecurityCenterMesh({
       })}
 
       {/* 2-Tier Curved Operator Console Desk (Walnut + Matte Charcoal) */}
-      <group position={[1.18, 0, 1.82]}>
+      <group position={[0.65, 0, 2.05]}>
         <mesh geometry={consoleBase} position={[0, 0.02, 0]} castShadow receiveShadow>
           <meshStandardMaterial color="#1e2532" roughness={0.55} metalness={0.22} />
         </mesh>
         <mesh geometry={consoleTop} position={[0, 0.74, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#42332a" roughness={0.36} />
+          <meshStandardMaterial color="#5c4230" roughness={0.38} />
         </mesh>
         <mesh geometry={consoleRiser} position={[0, 0.8, 0]}>
           <meshStandardMaterial color="#111827" roughness={0.45} />
         </mesh>
       </group>
 
-      {/* 4 Operator Workstations (Dual Monitors + Keyboard + PTZ Joystick + HT) & 4 Kursi Swivel Mesh */}
+      {/* 4 Operator Workstations & 4 Kursi Swivel Mesh */}
       {opAngles.map((ang, idx) => {
-        const wx = 1.18 + Math.cos(ang) * 3.44;
-        const wz = 1.82 - Math.sin(ang) * 3.44;
-        const cx = 1.18 + Math.cos(ang) * 2.62;
-        const cz = 1.82 - Math.sin(ang) * 2.62;
+        const wx = 0.65 + Math.cos(ang) * 3.34;
+        const wz = 2.05 - Math.sin(ang) * 3.34;
+        const cx = 0.65 + Math.cos(ang) * 2.54;
+        const cz = 2.05 - Math.sin(ang) * 2.54;
         const rotY = ang - Math.PI / 2;
         return (
           <React.Fragment key={`opws-${idx}`}>
             <group position={[wx, 0.8, wz]} rotation={[0, rotY, 0]}>
-              {[-0.25, 0.25].map((mx, mi) => (
-                <group key={`dm-${mi}`} position={[mx, 0.26, -0.2]} rotation={[0, mi === 0 ? 0.14 : -0.14, 0]}>
+              {[-0.24, 0.24].map((mx, mi) => (
+                <group key={`dm-${mi}`} position={[mx, 0.26, -0.18]} rotation={[0, mi === 0 ? 0.14 : -0.14, 0]}>
                   <mesh>
-                    <boxGeometry args={[0.45, 0.27, 0.024]} />
+                    <boxGeometry args={[0.42, 0.25, 0.024]} />
                     <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.35} />
                   </mesh>
                   {camFeeds.length > 0 && (
                     <mesh position={[0, 0, 0.015]}>
-                      <planeGeometry args={[0.41, 0.23]} />
+                      <planeGeometry args={[0.38, 0.21]} />
                       <meshBasicMaterial map={camFeeds[(idx + mi * 3) % camFeeds.length].tex} />
                     </mesh>
                   )}
-                  <mesh position={[0, -0.16, -0.02]}>
-                    <boxGeometry args={[0.045, 0.19, 0.04]} />
+                  <mesh position={[0, -0.15, -0.02]}>
+                    <boxGeometry args={[0.042, 0.18, 0.04]} />
                     <meshStandardMaterial color="#334155" metalness={0.7} />
                   </mesh>
                 </group>
               ))}
-              {/* Keyboard + PTZ Joystick + Security HT Walkie-Talkie */}
               <mesh position={[-0.08, 0.02, 0.1]}>
-                <boxGeometry args={[0.35, 0.02, 0.13]} />
+                <boxGeometry args={[0.34, 0.02, 0.12]} />
                 <meshStandardMaterial color="#0f172a" roughness={0.4} />
               </mesh>
-              <mesh position={[0.24, 0.03, 0.1]}>
-                <boxGeometry args={[0.14, 0.04, 0.14]} />
+              <mesh position={[0.23, 0.03, 0.1]}>
+                <boxGeometry args={[0.13, 0.04, 0.13]} />
                 <meshStandardMaterial color="#1e293b" roughness={0.35} />
               </mesh>
-              <mesh position={[0.24, 0.09, 0.1]}>
+              <mesh position={[0.23, 0.09, 0.1]}>
                 <cylinderGeometry args={[0.014, 0.02, 0.1, 8]} />
                 <meshStandardMaterial color="#0f172a" metalness={0.6} />
-              </mesh>
-              <mesh position={[-0.33, 0.09, 0.07]}>
-                <boxGeometry args={[0.05, 0.15, 0.038]} />
-                <meshStandardMaterial color="#111827" roughness={0.5} />
               </mesh>
             </group>
             <SwivelOperatorChair position={[cx, 0, cz]} rotationY={rotY} accentColor="#1f2937" />
@@ -230,29 +263,28 @@ export function ArenaSecurityCenterMesh({
         );
       })}
 
-      {/* 3 Lemari Server Rack 42U Berlampu LED + Peta Evakuasi + APAR Merah 3D (Dinding Timur x = +5.75) */}
-      {[-2.6, -1.5, -0.4].map((zr, ri) => (
-        <group key={`srk-${ri}`} position={[5.76, 1.15, zr]}>
+      {/* 3 Lemari Server Rack 42U + Peta Evakuasi + APAR Merah 3D (Dinding Barat x_l = -3.95) */}
+      {[-2.65, -1.62, -0.58].map((zr, ri) => (
+        <group key={`srk-${ri}`} position={[-3.9, 1.15, zr]}>
           <mesh castShadow>
-            <boxGeometry args={[0.92, 2.3, 0.9]} />
+            <boxGeometry args={[0.84, 2.3, 0.86]} />
             <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.35} />
           </mesh>
           {rackTex && (
-            <mesh position={[-0.47, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-              <planeGeometry args={[0.8, 2.12]} />
+            <mesh position={[0.43, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <planeGeometry args={[0.76, 2.12]} />
               <meshBasicMaterial map={rackTex} />
             </mesh>
           )}
         </group>
       ))}
       {evacTex && (
-        <mesh position={[6.22, 1.78, 1.55]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[1.75, 1.32]} />
+        <mesh position={[-4.34, 1.78, 0.68]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[1.55, 1.16]} />
           <meshBasicMaterial map={evacTex} />
         </mesh>
       )}
-      {/* APAR Tabung Pemadam Kebakaran Merah 3D */}
-      <group position={[5.92, 0, 2.75]}>
+      <group position={[-4.02, 0, 1.65]}>
         <mesh position={[0, 0.28, 0]} castShadow>
           <cylinderGeometry args={[0.085, 0.085, 0.52, 14]} />
           <meshStandardMaterial color="#dc2626" roughness={0.28} metalness={0.3} />
@@ -267,93 +299,79 @@ export function ArenaSecurityCenterMesh({
         </mesh>
       </group>
 
-      {/* ==================== ZONA B (SAYAP BARAT): 24H STAFF BREAK LOUNGE, GLASS FRIDGE, PANTRY & LOCKERS ==================== */}
-      {/* Karpet Tenun Zona Break */}
-      <mesh position={[-4.05, 0.02, 0.85]} receiveShadow>
-        <boxGeometry args={[3.35, 0.02, 3.4]} />
+      {/* ==================== ZONA B (BARAT-SELATAN): 24H STAFF BREAK LOUNGE, PANTRY & LOCKERS ==================== */}
+      <mesh position={[-2.55, 0.028, 1.92]} receiveShadow>
+        <boxGeometry args={[2.75, 0.02, 2.25]} />
         <meshStandardMaterial map={rugTex || undefined} color="#3a4351" roughness={0.92} />
       </mesh>
-
-      {/* Sofa Organik IKEA-Style 2-Seater + Meja Break Oval Walnut + Tanaman Monstera */}
       <OrganicIkeaSofa2Seater
-        position={[-5.25, 0.02, 0.9]}
-        rotationY={Math.PI / 2}
+        position={[-2.65, 0.028, 2.65]}
+        rotationY={Math.PI}
         fabricColor="#d5ccc0"
         pillowColors={["#475569", "#6b7f72"]}
       />
-      <OvalWalnutCoffeeTable position={[-3.82, 0.02, 0.9]} rotationY={Math.PI / 2} rx={0.78} rz={0.44} />
-      <PottedMonsteraPlant position={[-5.62, 0.02, -0.58]} />
+      <OvalWalnutCoffeeTable position={[-2.45, 0.028, 1.52]} rotationY={0} rx={0.72} rz={0.4} />
+      <PottedMonsteraPlant position={[-3.95, 0.028, 2.75]} />
 
-      {/* Staff Pantry Counter: Espresso Machine, Electric Kettle & Hot/Cold Water Dispenser */}
-      <group position={[-5.65, 0, -1.85]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Staff Pantry Counter di Dinding Selatan (x_l = -0.25, z_l = +2.85) */}
+      <group position={[-0.25, 0, 2.85]} rotation={[0, Math.PI, 0]}>
         <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.75, 0.92, 0.68]} />
+          <boxGeometry args={[1.65, 0.92, 0.64]} />
           <meshStandardMaterial color="#272f3d" roughness={0.55} />
         </mesh>
         <mesh position={[0, 0.94, 0]}>
-          <boxGeometry args={[1.8, 0.06, 0.72]} />
+          <boxGeometry args={[1.7, 0.06, 0.68]} />
           <meshStandardMaterial color="#dcd8d0" roughness={0.32} />
         </mesh>
-        {/* Espresso Machine Chrome */}
-        <mesh position={[-0.42, 1.15, -0.04]} castShadow>
-          <boxGeometry args={[0.38, 0.36, 0.34]} />
+        <mesh position={[-0.4, 1.15, -0.04]} castShadow>
+          <boxGeometry args={[0.36, 0.36, 0.32]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
         </mesh>
-        <mesh position={[-0.42, 1.07, 0.13]}>
-          <boxGeometry args={[0.32, 0.18, 0.03]} />
-          <meshStandardMaterial color="#0f172a" />
-        </mesh>
-        {/* Kettle Listrik */}
         <mesh position={[0.02, 1.08, -0.04]}>
           <cylinderGeometry args={[0.075, 0.095, 0.22, 12]} />
           <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.25} />
         </mesh>
-        {/* Water Dispenser + Galon Biru */}
-        <mesh position={[0.45, 1.19, -0.04]}>
+        <mesh position={[0.42, 1.19, -0.04]}>
           <boxGeometry args={[0.34, 0.44, 0.34]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.35} />
         </mesh>
-        <mesh position={[0.45, 1.58, -0.04]}>
+        <mesh position={[0.42, 1.58, -0.04]}>
           <cylinderGeometry args={[0.13, 0.13, 0.36, 14]} />
-          <meshStandardMaterial color="#38bdf8" transparent opacity={0.55} roughness={0.1} />
+          <meshStandardMaterial color="#93c5fd" transparent opacity={0.55} roughness={0.1} />
         </mesh>
       </group>
 
-      {/* Papan Jadwal Shift 24 Jam (Backlit) di Atas Pantry */}
+      {/* Papan Jadwal Shift 24 Jam (Nama Staf Indonesia Autentik) di Atas Pantry */}
       {shiftTex && (
-        <mesh position={[-6.12, 2.02, -1.85]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[1.62, 1.08]} />
+        <mesh position={[-0.25, 2.02, 3.22]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[1.55, 1.04]} />
           <meshBasicMaterial map={shiftTex} />
         </mesh>
       )}
 
-      {/* Kulkas Minuman & Snack Pintu Kaca Menyala di Sudut Utara-Barat */}
-      <IlluminatedGlassFridge position={[-5.62, 0, -3.4]} rotationY={Math.PI / 2} height={1.88} />
-
-      {/* 3 Loker Perlengkapan Sekuriti (Rompi, Senter, HT Cadangan) di Dinding Utara-Barat */}
-      {[-4.15, -3.55, -2.95].map((xl, li) => (
-        <group key={`seclkr-${li}`} position={[xl, 1.05, -3.96]}>
+      {/* Kulkas Minuman & Snack + 2 Loker Sekuriti */}
+      <IlluminatedGlassFridge position={[1.1, 0, 2.88]} rotationY={Math.PI} height={1.84} />
+      {[1.85, 2.45].map((xl, li) => (
+        <group key={`seclkr-${li}`} position={[xl, 1.05, 2.95]}>
           <mesh castShadow>
-            <boxGeometry args={[0.56, 2.1, 0.54]} />
+            <boxGeometry args={[0.54, 2.1, 0.52]} />
             <meshStandardMaterial color="#1f2937" metalness={0.45} roughness={0.42} />
           </mesh>
-          <mesh position={[0, 0.85, 0.28]}>
-            <boxGeometry args={[0.44, 0.04, 0.02]} />
-            <meshBasicMaterial color={li === 1 ? "#38bdf8" : "#10b981"} />
+          <mesh position={[0, 0.85, -0.27]}>
+            <boxGeometry args={[0.42, 0.04, 0.02]} />
+            <meshBasicMaterial color={li === 0 ? "#10b981" : "#f59e0b"} />
           </mesh>
-          <mesh position={[0.2, 0.08, 0.29]}>
+          <mesh position={[-0.18, 0.08, -0.28]}>
             <boxGeometry args={[0.03, 0.18, 0.04]} />
             <meshStandardMaterial color="#cbd5e1" metalness={0.85} />
           </mesh>
         </group>
       ))}
 
-      {/* Proximity Dynamic Light Pool Khusus Security Command Center (3 lampu optimal -> 60 FPS!) */}
       {lightsActive && (
         <>
-          <pointLight position={[1.2, 3.15, -0.5]} intensity={34} distance={18} color="#f8fafc" />
-          <pointLight position={[-4.2, 3.05, 0.6]} intensity={28} distance={14} color="#fef3c7" />
-          <pointLight position={[1.1, 2.1, -3.1]} intensity={14} distance={10} color="#38bdf8" />
+          <pointLight position={[0.5, 3.05, -0.6]} intensity={32} distance={16} color="#fff7ed" />
+          <pointLight position={[-2.6, 2.95, 1.4]} intensity={26} distance={14} color="#fef3c7" />
         </>
       )}
     </group>

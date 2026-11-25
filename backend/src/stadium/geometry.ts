@@ -39,7 +39,7 @@ export const VENUE_SUGBK = {
   slug: "indonesia-futsal-arena",
   name: "Indonesia Futsal Arena",
   city: "Jakarta",
-  capacity: 784,
+  capacity: 1186,
 };
 
 export const SEED_MATCHES: MatchSpec[] = [
@@ -67,17 +67,17 @@ export const SEED_MATCHES: MatchSpec[] = [
   },
 ];
 
-// Geometri Lapangan Futsal Indoor v7 (20m x 40m) dengan 780 Kursi Lipat Ergonomis:
-// - Timur & Barat (42m): 3 Blok x 6 Baris x 13 Kursi (T-1..T-3, B-1..B-3) + 2 tangga aisle 2.20m (z = ±6.60m)
-// - Selatan (29.6m): 2 Blok x 6 Baris x 14 Kursi (S-1..S-2) + tangga tengah 2.40m
-// - Utara (mengapit Lorong 5m): 2 Blok x 6 Baris x 12 Kursi (U-1..U-2) + tangga samping 1.17m
-// Sinkron presisi 1:1 dengan IndoorArenaMesh.tsx v7:
-// BASE_STEP_H=1.70, FRONT_TREAD=1.45 (68cm legroom Baris 1!), ROW_DEPTH=1.05, ROW_RISE=0.50
+// Geometri Lapangan Futsal Indoor V12 (20m x 40m) dengan 1.186 Kursi Lipat Ergonomis (9 Baris):
+// - Timur (42m): 3 Blok x 9 Baris x 13 Kursi (T-1..T-3, 351 kursi) + 2 tangga aisle 2.20m (z = ±6.60m)
+// - Barat (42m): 3 Blok x 9 Baris x 13 Kursi minus 20 kursi bukaan terowongan pemain (B-1..B-3, 331 kursi)
+// - Utara & Selatan (29.6m): masing-masing 2 Blok x 9 Baris x 14 Kursi (U-1..U-2 & S-1..S-2, 252 + 252 kursi)
+// Sinkron presisi 1:1 dengan IndoorArenaMesh.tsx V12:
+// BASE_STEP_H=1.70, FRONT_TREAD=1.45 (68cm legroom Baris 1!), ROW_DEPTH=1.05, ROW_RISE=0.50, TOP_CONCOURSE_H=6.20
 export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[] } {
   const blocks: BlockSpec[] = [];
   const seats: SeatSpec[] = [];
 
-  const ROWS = 6;
+  const ROWS = 9;
   const ROW_DEPTH = 1.05;
   const ROW_RISE = 0.5;
   const BASE_SEAT_Y = 2.13; // 1.70m top dinding retaining pit tribun + 0.43m tinggi kaki kursi lipat

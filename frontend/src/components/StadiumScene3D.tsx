@@ -71,48 +71,49 @@ function ArenaLightingAndIBL({
         ]}
       />
 
-      {/* Matahari Studio Arsitektural Lembut dengan Shadow-Map Luas Melingkupi Kampus Parkir & Stadion V11 */}
+      {/* Matahari Studio Arsitektural Lembut dengan Shadow-Map Luas Melingkupi Kampus Parkir & Stadion V12 (220m x 195m) */}
       <directionalLight
-        position={[32, 58, 36]}
+        position={[42, 74, 46]}
         intensity={isDaylight ? (isCutawayOverview ? 1.55 : 1.42) : 0.88}
         color={isDaylight ? "#ffffff" : "#e2e8f0"}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-left={-78}
-        shadow-camera-right={78}
-        shadow-camera-top={78}
-        shadow-camera-bottom={-78}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-left={-118}
+        shadow-camera-right={118}
+        shadow-camera-top={118}
+        shadow-camera-bottom={-118}
         shadow-camera-near={5}
-        shadow-camera-far={210}
-        shadow-bias={-0.0005}
+        shadow-camera-far={260}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
       />
 
       {!isCutawayOverview && (
         <>
-          <pointLight position={[0, 14.5, -12]} intensity={isDaylight ? 115 : 150} distance={56} color="#f8fafc" />
-          <pointLight position={[0, 14.5, 12]} intensity={isDaylight ? 115 : 150} distance={56} color="#f8fafc" />
+          <pointLight position={[0, 16.5, -14]} intensity={isDaylight ? 130 : 165} distance={68} color="#f8fafc" />
+          <pointLight position={[0, 16.5, 14]} intensity={isDaylight ? 130 : 165} distance={68} color="#f8fafc" />
         </>
       )}
 
       <Environment resolution={64} frames={1}>
-        {[-16, 0, 16].map((zOff) => (
+        {[-22, 0, 22].map((zOff) => (
           <React.Fragment key={`lf-${zOff}`}>
             <Lightformer
               form="rect"
               intensity={isDaylight ? 3.2 : 2.1}
               color="#ffffff"
-              position={[-8, 16.0, zOff]}
+              position={[-12, 17.5, zOff]}
               rotation={[Math.PI / 2, 0, 0]}
-              scale={[5.4, 2.6, 1]}
+              scale={[6.4, 3.0, 1]}
             />
             <Lightformer
               form="rect"
               intensity={isDaylight ? 3.2 : 2.1}
               color="#ffffff"
-              position={[8, 16.0, zOff]}
+              position={[12, 17.5, zOff]}
               rotation={[Math.PI / 2, 0, 0]}
-              scale={[5.4, 2.6, 1]}
+              scale={[6.4, 3.0, 1]}
             />
           </React.Fragment>
         ))}
@@ -120,17 +121,17 @@ function ArenaLightingAndIBL({
           form="rect"
           intensity={isDaylight ? 1.25 : 0.42}
           color="#e2e8f0"
-          position={[24, 12, 0]}
+          position={[33.5, 13, 0]}
           rotation={[0, -Math.PI / 2, 0]}
-          scale={[46, 4.0, 1]}
+          scale={[64, 5.0, 1]}
         />
         <Lightformer
           form="rect"
           intensity={isDaylight ? 1.25 : 0.42}
           color="#e2e8f0"
-          position={[-24, 12, 0]}
+          position={[-33.5, 13, 0]}
           rotation={[0, Math.PI / 2, 0]}
-          scale={[46, 4.0, 1]}
+          scale={[64, 5.0, 1]}
         />
       </Environment>
     </>
@@ -161,9 +162,9 @@ function SpatialCameraRig({
   const { camera, gl } = useThree();
   const controlsRef = useRef<any>(null);
 
-  const desiredPos = useRef(new THREE.Vector3(0.0, 50.0, 72.0));
-  const desiredTarget = useRef(new THREE.Vector3(0.0, 0.0, -12.0));
-  const desiredFov = useRef(45);
+  const desiredPos = useRef(new THREE.Vector3(0.0, 84.0, 122.0));
+  const desiredTarget = useRef(new THREE.Vector3(0.0, 0.0, 4.0));
+  const desiredFov = useRef(46);
   const transitioning = useRef(false);
 
   // Smooth Waypoint Corridor Glide state (meluncur mulus melewati pintu & lorong nyata!)
@@ -371,20 +372,20 @@ function SpatialCameraRig({
     if (stageMode === "STAND" && selectedStand) {
       if (selectedStand === "EAST") {
         desiredFov.current = 58;
-        desiredPos.current.set(-10.2, 5.45, 0.0);
-        desiredTarget.current.set(18.5, 3.65, 0.0);
+        desiredPos.current.set(-11.5, 6.4, 0.0);
+        desiredTarget.current.set(20.5, 4.2, 0.0);
       } else if (selectedStand === "WEST") {
         desiredFov.current = 58;
-        desiredPos.current.set(10.2, 5.45, 0.0);
-        desiredTarget.current.set(-18.5, 4.1, 0.0);
+        desiredPos.current.set(11.5, 6.4, 0.0);
+        desiredTarget.current.set(-20.5, 4.4, 0.0);
       } else if (selectedStand === "NORTH") {
         desiredFov.current = 54;
-        desiredPos.current.set(0.0, 5.1, -3.2);
-        desiredTarget.current.set(0.0, 3.85, -29.2);
+        desiredPos.current.set(0.0, 6.0, -4.5);
+        desiredTarget.current.set(0.0, 4.2, -31.5);
       } else {
         desiredFov.current = 54;
-        desiredPos.current.set(0.0, 5.1, 3.2);
-        desiredTarget.current.set(0.0, 3.85, 29.2);
+        desiredPos.current.set(0.0, 6.0, 4.5);
+        desiredTarget.current.set(0.0, 4.2, 31.5);
       }
       transitioning.current = true;
       applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, desiredFov.current);
@@ -667,7 +668,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.03 : 1.0,
         }}
-        camera={{ position: [0.0, 68.0, 98.0], fov: 46, near: 0.04, far: 440 }}
+        camera={{ position: [0.0, 84.0, 122.0], fov: 46, near: 0.18, far: 460 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} isCutawayOverview={isCutawayOverview} />
         <ArenaExteriorCampusMesh isDaylight={props.isDaylight} />

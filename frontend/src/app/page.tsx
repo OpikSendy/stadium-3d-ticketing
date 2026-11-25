@@ -42,47 +42,47 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · 784 Kursi + Sky-VIP Resto (+6.55m) & 4 Dek Fungsional Sudut",
+    subtitle: "Indonesia Futsal Arena · 1.186 Kursi (9 Baris +6.20m) · Sky-Lounge (+8.20m) & 4 Dek Sudut",
     querySlug: "",
   },
   SKY_VIP_RESTO: {
-    title: "Garuda Sky-Lounge · AC VIP Bar, Resto & Balkon (+6.55m)",
-    subtitle: "Tribun Timur · Ruang Full-AC 20°C, Marble Bar, 4 Meja Fine-Dining & Balkon Nonton Terbuka",
+    title: "Garuda Sky-Lounge · AC VIP Bar, Resto & Balkon (+8.20m)",
+    subtitle: "Tribun Timur · 36m × 9.2m (Indoor AC 5.8m + Balkon Kantilever 3.4m) · Marble Bar & Fine-Dining",
     querySlug: "sky-vip",
   },
   EXTERIOR_CAMPUS: {
-    title: "Kampus Eksterior · Parkir Mobil, Motor Beratap, Bus Tim & Taman",
-    subtitle: "32 Mobil + 38 Motor Beratap + 2 Bus Tim + 4 Taman Kecil + Plaza Pejalan Kaki & Boom-Gate",
+    title: "Kampus Eksterior V12 · Parkir Mobil, Motor Kanopi, Bus Tim & Taman",
+    subtitle: "Tapak 220m × 195m · 48 Mobil + 44 Motor Kanopi Lengkung + 2 Bus Tim (x=-56.5m) & 4 Taman Kecil",
     querySlug: "exterior",
   },
   MAIN_LOBBY: {
-    title: "Main Entrance Kayu & Batu · Pemeriksaan Tiket QR",
-    subtitle: "Kanopi Kayu Oak Natural, Pusat Informasi, Garuda Store & 6× Portal QR Batu-Kayu Kalem",
+    title: "Main Entrance Kayu & Batu · Atrium Selatan (Z=+54m)",
+    subtitle: "Kanopi Kayu Oak Natural, Pusat Informasi, Garuda Store & 7× Portal QR Batu-Kayu Kalem",
     querySlug: "lobby",
   },
   WEST_PROMENADE: {
-    title: "Lorong Utama Barat (5.6m) · Menuju Gate D & Gate A",
-    subtitle: "Aksen Batu & Kayu Sederhana, Steril dari Terowongan Pemain Barat, Bangku Oak & Tanaman",
+    title: "Grand Concourse Barat (7.8m × 4.4m) · Menuju Gate D & Gate A",
+    subtitle: "Selasar Bawah Tribun 9-Baris, Steril dari Terowongan Pemain, Ruang Wasit & Ruang Komisioner/VAR",
     querySlug: "west-promenade",
   },
   UNDERSTAND_CORRIDOR: {
-    title: "Lorong Utama Timur · Booth Jualan, Mushola, Wudhu & Toilet Terpisah",
-    subtitle: "Booth Snack/Kopi Detail, Ruang Mushola Kering, Tempat Wudhu Terpisah & Toilet Terpisah",
+    title: "Grand Concourse Timur (7.8m × 4.4m) · Pavilion, Mushola, Wudhu & Toilet",
+    subtitle: "Ceruk 3.8m Terpisah: Grand Snack/Coffee/Merch (11m), Mushola Kering (7.2m), Wudhu (4.8m) & Toilet (8.4m)",
     querySlug: "understand",
   },
   COMMENTATOR_BOOTH: {
-    title: "Broadcast & Commentator Skybox · Tribun Barat",
-    subtitle: "Elevasi +6.55m Tepat di Atas Gate Pemain Menurun · Multicam Broadcast & Audio Mixer",
+    title: "Broadcast & Commentator Suite · Skybox Barat (+8.20m)",
+    subtitle: "Suite 18m × 4.4m di Atas Ramp Pemain · Meja Komentator, Replay Director & Tribun Media",
     querySlug: "commentator",
   },
   PLAYER_TUNNEL: {
-    title: "Gate Pemain Menurun Barat & Mix Zone · GARUDA ARENA",
-    subtitle: "Ramp Menurun (-4.34°) di Bawah Komentator · Penghubung Home BTS, Away BSP & Lapangan",
+    title: "Lorong Lurus Bus-ke-Locker (6.8m) & Ramp Pemain Barat",
+    subtitle: "Akses Lurus x=-51.5..-41.5m ke Home BTS & Away BSP · Mix Zone & Ramp Menurun (-4.2°)",
     querySlug: "tunnel",
   },
   SECURITY_CENTER: {
-    title: "Security, Referee & CCTV Command Center (Barat)",
-    subtitle: "6-Screen Live CCTV Video Wall, Ruang Wasit, 4 Consoles, Server 42U & Pantry",
+    title: "Security, Referee & CCTV Command Center (Sayap NW)",
+    subtitle: "Relokasi Steril NW (x=-51.5..-42.5m) · 6-Screen Live CCTV, Server 42U & Shift Roster",
     querySlug: "security",
   },
   HOME_LOCKER: {
@@ -132,27 +132,27 @@ function getBlockGateWayfinding(blockCode?: string | null): {
   const code = (blockCode || "").toUpperCase();
   if (code === "T-1" || code === "T-2" || code === "U-2") {
     return {
-      routeText: "Main Entrance → Checkpoint QR → Lorong Timur → Tangga Gate B (+4.2m)",
+      routeText: "Main Entrance → Checkpoint QR → Lorong Timur → Tangga Gate B (+6.20m)",
       gateLabel: "Gate B",
       targetZone: "UNDERSTAND_CORRIDOR",
     };
   }
   if (code === "T-3" || code === "S-2") {
     return {
-      routeText: "Main Entrance → Checkpoint QR → Lorong Timur → Tangga Gate C (+4.2m)",
+      routeText: "Main Entrance → Checkpoint QR → Lorong Timur → Tangga Gate C (+6.20m)",
       gateLabel: "Gate C",
       targetZone: "UNDERSTAND_CORRIDOR",
     };
   }
   if (code === "B-1" || code === "B-2" || code === "U-1") {
     return {
-      routeText: "Main Entrance → Checkpoint QR → Lorong Barat → Tangga Gate A (+4.2m)",
+      routeText: "Main Entrance → Checkpoint QR → Lorong Barat → Tangga Gate A (+6.20m)",
       gateLabel: "Gate A",
       targetZone: "WEST_PROMENADE",
     };
   }
   return {
-    routeText: "Main Entrance → Checkpoint QR → Lorong Barat → Tangga Gate D (+4.2m)",
+    routeText: "Main Entrance → Checkpoint QR → Lorong Barat → Tangga Gate D (+6.20m)",
     gateLabel: "Gate D",
     targetZone: "WEST_PROMENADE",
   };
@@ -201,8 +201,8 @@ export default function GarudaFutsalSportPage() {
   const selectedSeatsRef = useRef<SeatItem[]>([]);
   const cameraTelemetryRef = useRef<CameraTelemetry>({
     x: 0.0,
-    y: 44.0,
-    z: 56.0,
+    y: 84.0,
+    z: 122.0,
     yawRad: Math.PI,
     zone: "MAIN_ARENA",
   });
@@ -1262,7 +1262,7 @@ export default function GarudaFutsalSportPage() {
         </header>
       )}
 
-      {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only — 6 Baris x 12..14 Kursi Dinamis) */}
+      {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only — 9 Baris x 13..14 Kursi Dinamis) */}
       {stageMode === "BLOCK" && seatGridOpen && activeBlockObj && (
         <aside
           data-testid="seat-grid-picker"
@@ -1275,7 +1275,7 @@ export default function GarudaFutsalSportPage() {
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 Pilih 1 s/d {MAX_SEATS_PER_ORDER} kursi · Baris 1 (depan) s/d Baris{" "}
-                {rowNumbersInActiveBlock.length || 6}
+                {rowNumbersInActiveBlock.length || 9}
               </p>
             </div>
             <button
