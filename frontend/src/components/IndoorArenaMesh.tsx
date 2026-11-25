@@ -832,7 +832,7 @@ export function IndoorArenaMesh({
             <React.Fragment key={`blk-ew-${idx}`}>
               <WallLabel
                 text={`BLOK T-${idx + 1}`}
-                position={[OUTER_WALL_X - 0.36, 6.35, zCenter]}
+                position={[OUTER_WALL_X - 0.36, 5.65, zCenter]}
                 rotation={[0, -Math.PI / 2, 0]}
                 size={[3.8, 0.82]}
                 fg={wallSignColor}
@@ -873,7 +873,7 @@ export function IndoorArenaMesh({
 
           <WallLabel text="UTARA" position={[0, 11.45, -OUTER_WALL_Z + 0.36]} rotation={[0, 0, 0]} size={[6.2, 1.45]} fg={wallSignColor} fontSize={92} />
           <WallLabel text="SELATAN" position={[0, 11.45, OUTER_WALL_Z - 0.36]} rotation={[0, Math.PI, 0]} size={[7.4, 1.45]} fg={wallSignColor} fontSize={92} />
-          <WallLabel text="TIMUR" position={[OUTER_WALL_X - 0.36, 9.8, 0]} rotation={[0, -Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
+          <WallLabel text="TIMUR" position={[OUTER_WALL_X - 0.36, 10.65, 0]} rotation={[0, -Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
           <WallLabel text="BARAT" position={[-OUTER_WALL_X + 0.36, 10.65, 0]} rotation={[0, Math.PI / 2, 0]} size={[6.8, 1.75]} fg={wallSignColor} fontSize={100} />
 
           {/* Pilar Kolom & Jendela Clerestory */}

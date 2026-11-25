@@ -96,6 +96,14 @@ export function ArenaBackOfHouseMesh({
         <meshStandardMaterial color="#cbd5e1" map={concretePbr?.map} roughness={0.86} />
       </mesh>
 
+      {/* Atap Eksterior Pracetak Utuh Kompleks Pemain Barat (Tertutup rapi dari luar saat !isCutawayOverview!) */}
+      {!isCutawayOverview && (
+        <mesh position={[-33.3, 4.82, 0]} castShadow receiveShadow>
+          <boxGeometry args={[18.4, 0.22, 48.6]} />
+          <meshStandardMaterial color="#d8d4cc" map={concretePbr?.map} roughness={0.78} />
+        </mesh>
+      )}
+
       {/* Seluruh Kompleks Back-of-House Dirotasi Presisi 90° ke Sisi Barat (Menghadap Timur +X Lurus ke Tengah Lapangan!) */}
       <group position={[18.2, 0.85, 0]} rotation={[0, Math.PI / 2, 0]}>
         {/* Dinding Perimeter Belakang & Samping Eksterior Kompleks Pemain Barat */}

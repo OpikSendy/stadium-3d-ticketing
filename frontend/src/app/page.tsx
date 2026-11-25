@@ -42,57 +42,52 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · 780 Kursi Ergonomis + 4 Flush Corner VIP Suites",
+    subtitle: "Indonesia Futsal Arena · 784 Kursi + Sky-VIP Resto (+6.55m) & 4 Dek Fungsional Sudut",
     querySlug: "",
   },
+  SKY_VIP_RESTO: {
+    title: "Garuda Sky-Lounge · AC VIP Bar, Resto & Balkon (+6.55m)",
+    subtitle: "Tribun Timur · Ruang Full-AC 20°C, Marble Bar, 4 Meja Fine-Dining & Balkon Nonton Terbuka",
+    querySlug: "sky-vip",
+  },
+  EXTERIOR_CAMPUS: {
+    title: "Kampus Eksterior · Parkir Mobil, Motor Beratap, Bus Tim & Taman",
+    subtitle: "32 Mobil + 38 Motor Beratap + 2 Bus Tim + 4 Taman Kecil + Plaza Pejalan Kaki & Boom-Gate",
+    querySlug: "exterior",
+  },
   MAIN_LOBBY: {
-    title: "Grand Mall Atrium · Main Entrance & Ticket Checkpoint",
-    subtitle: "Drop-Off Forecourt, Pusat Informasi & Tiket, Garuda Store & Kopi Arena, 8× QR Flap-Gates",
+    title: "Main Entrance Kayu & Batu · Pemeriksaan Tiket QR",
+    subtitle: "Kanopi Kayu Oak Natural, Pusat Informasi, Garuda Store & 6× Portal QR Batu-Kayu Kalem",
     querySlug: "lobby",
   },
   WEST_PROMENADE: {
     title: "Lorong Utama Barat (5.6m) · Menuju Gate D & Gate A",
-    subtitle: "Promenade Mall Bebas Halangan, Dinding Solid Rapat, Snack & Coffee Bar, Toilet & Mushola",
+    subtitle: "Aksen Batu & Kayu Sederhana, Steril dari Terowongan Pemain Barat, Bangku Oak & Tanaman",
     querySlug: "west-promenade",
   },
   UNDERSTAND_CORRIDOR: {
-    title: "Lorong Utama Timur (5.6m) · Menuju Gate C & Gate B",
-    subtitle: "Promenade Mall Bebas Halangan, Dinding Solid Rapat, Snack & Coffee Bar, Toilet & Mushola",
+    title: "Lorong Utama Timur · Booth Jualan, Mushola, Wudhu & Toilet Terpisah",
+    subtitle: "Booth Snack/Kopi Detail, Ruang Mushola Kering, Tempat Wudhu Terpisah & Toilet Terpisah",
     querySlug: "understand",
-  },
-  CORNER_VIP: {
-    title: "VIP Corner Suite · Pitchside Box NE (+1.70m)",
-    subtitle: "Mentok Tembok 0.00m · Sofa 2-Seater -> TV 55\", 2 Kursi Comfort -> Arena, Kulkas Kaca & Espresso",
-    querySlug: "vip-corner",
   },
   COMMENTATOR_BOOTH: {
     title: "Broadcast & Commentator Skybox · Tribun Barat",
-    subtitle: "Elevasi +6.55m · Cantilever Steel Brackets, Tangga Akses Kaca & Multicam Mixer",
+    subtitle: "Elevasi +6.55m Tepat di Atas Gate Pemain Menurun · Multicam Broadcast & Audio Mixer",
     querySlug: "commentator",
   },
   PLAYER_TUNNEL: {
-    title: "Lorong & Mix Zone · GARUDA ARENA",
-    subtitle: "Penghubung Home BTS, Away BSP, Twin VIP Lounge, Security & Lapangan",
+    title: "Gate Pemain Menurun Barat & Mix Zone · GARUDA ARENA",
+    subtitle: "Ramp Menurun (-4.34°) di Bawah Komentator · Penghubung Home BTS, Away BSP & Lapangan",
     querySlug: "tunnel",
   },
-  VIP_WEST: {
-    title: "VIP Hospitality Lounge Barat",
-    subtitle: "Sofa Organik IKEA-Style, OLED TV 65\", Minibar Kulkas & Mesin Espresso",
-    querySlug: "vip-west",
-  },
-  VIP_EAST: {
-    title: "VIP Hospitality Lounge Timur",
-    subtitle: "Sofa Organik IKEA-Style, OLED TV 65\", Minibar Kulkas & Mesin Espresso",
-    querySlug: "vip-east",
-  },
   SECURITY_CENTER: {
-    title: "Security & CCTV Command Center",
-    subtitle: "6-Screen Live CCTV Video Wall, 4 Consoles, Server 42U & 24h Break Pantry",
+    title: "Security, Referee & CCTV Command Center (Barat)",
+    subtitle: "6-Screen Live CCTV Video Wall, Ruang Wasit, 4 Consoles, Server 42U & Pantry",
     querySlug: "security",
   },
   HOME_LOCKER: {
     title: "Suite Home (BTS) · L-Shape Locker & Briefing",
-    subtitle: "Bintang Timur · 13-Unit Loker Oak L-Shape, Layar 75\" & Pintu Kaca ke Gym/Spa",
+    subtitle: "Bintang Timur · Sayap Barat-Selatan · 13-Unit Loker Oak, Layar 75\" & Akses ke Gym/Spa",
     querySlug: "home-locker",
   },
   HOME_GYM: {
@@ -107,7 +102,7 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
   },
   AWAY_LOCKER: {
     title: "Suite Away (BSP) · L-Shape Locker & Briefing",
-    subtitle: "Black Steel · 13-Unit Loker Walnut L-Shape, Layar 75\" & Pintu Kaca ke Gym/Spa",
+    subtitle: "Black Steel · Sayap Barat-Utara · 13-Unit Loker Walnut, Layar 75\" & Akses ke Gym/Spa",
     querySlug: "away-locker",
   },
   AWAY_GYM: {
@@ -264,8 +259,20 @@ export default function GarudaFutsalSportPage() {
           const qSeat = params.get("seat")?.toLowerCase() || "";
           const qView = params.get("view")?.toLowerCase() || "";
 
-          if (qZone === "tunnel") {
+          if (qZone === "tunnel" || qZone === "player-gate") {
             setActiveZone("PLAYER_TUNNEL");
+            setCameraSnapTick((t) => t + 1);
+          } else if (
+            qZone === "sky-vip" ||
+            qZone === "vip" ||
+            qZone === "vip-corner" ||
+            qZone === "vip-west" ||
+            qZone === "vip-east"
+          ) {
+            setActiveZone("SKY_VIP_RESTO");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "exterior" || qZone === "parking" || qZone === "campus") {
+            setActiveZone("EXTERIOR_CAMPUS");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "lobby") {
             setActiveZone("MAIN_LOBBY");
@@ -276,17 +283,8 @@ export default function GarudaFutsalSportPage() {
           } else if (qZone === "understand") {
             setActiveZone("UNDERSTAND_CORRIDOR");
             setCameraSnapTick((t) => t + 1);
-          } else if (qZone === "vip-corner") {
-            setActiveZone("CORNER_VIP");
-            setCameraSnapTick((t) => t + 1);
           } else if (qZone === "commentator") {
             setActiveZone("COMMENTATOR_BOOTH");
-            setCameraSnapTick((t) => t + 1);
-          } else if (qZone === "vip-west") {
-            setActiveZone("VIP_WEST");
-            setCameraSnapTick((t) => t + 1);
-          } else if (qZone === "vip-east") {
-            setActiveZone("VIP_EAST");
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "security" || qZone === "cctv") {
             setActiveZone("SECURITY_CENTER");

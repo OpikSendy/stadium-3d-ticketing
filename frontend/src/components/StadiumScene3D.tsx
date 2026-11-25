@@ -9,6 +9,8 @@ import { IndoorArenaMesh } from "./IndoorArenaMesh";
 import { ArenaCorridorsMesh } from "./ArenaCorridorsMesh";
 import { ArenaBackOfHouseMesh } from "./ArenaBackOfHouseMesh";
 import { ArenaLobbyAndUnderStandMesh } from "./ArenaLobbyAndUnderStandMesh";
+import { ArenaSkyVipRestoMesh } from "./ArenaSkyVipRestoMesh";
+import { ArenaExteriorCampusMesh } from "./ArenaExteriorCampusMesh";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
 import {
   ArenaZoneId,
@@ -58,7 +60,7 @@ function ArenaLightingAndIBL({
         attach="background"
         args={[isDaylight ? (isCutawayOverview ? "#e8edf4" : "#cbd5e1") : "#0b1120"]}
       />
-      {!isDaylight && <fog attach="fog" args={["#0b1120", 72, 175]} />}
+      {!isDaylight && <fog attach="fog" args={["#0b1120", 92, 235]} />}
 
       <ambientLight intensity={isDaylight ? (isCutawayOverview ? 0.62 : 0.44) : 0.24} />
       <hemisphereLight
@@ -69,20 +71,20 @@ function ArenaLightingAndIBL({
         ]}
       />
 
-      {/* Matahari Studio Arsitektural Lembut dengan Shadow-Map Luas Melingkupi Kompleks 48.4m x 95m */}
+      {/* Matahari Studio Arsitektural Lembut dengan Shadow-Map Luas Melingkupi Kampus Parkir & Stadion V11 */}
       <directionalLight
-        position={[28, 52, 30]}
+        position={[32, 58, 36]}
         intensity={isDaylight ? (isCutawayOverview ? 1.55 : 1.42) : 0.88}
         color={isDaylight ? "#ffffff" : "#e2e8f0"}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-camera-left={-65}
-        shadow-camera-right={65}
-        shadow-camera-top={65}
-        shadow-camera-bottom={-75}
+        shadow-camera-left={-78}
+        shadow-camera-right={78}
+        shadow-camera-top={78}
+        shadow-camera-bottom={-78}
         shadow-camera-near={5}
-        shadow-camera-far={160}
+        shadow-camera-far={210}
         shadow-bias={-0.0005}
       />
 
@@ -575,8 +577,12 @@ function SpatialCameraRig({
           const prevZ = camera.position.z;
           camera.position.x += walkDeltaVec.current.x;
           camera.position.z += walkDeltaVec.current.z;
-          if (activeZone === "COMMENTATOR_BOOTH") {
-            clampCameraToSolidArena(camera.position, null, "COMMENTATOR_BOOTH", false, false);
+          if (
+            activeZone === "COMMENTATOR_BOOTH" ||
+            activeZone === "SKY_VIP_RESTO" ||
+            activeZone === "EXTERIOR_CAMPUS"
+          ) {
+            clampCameraToSolidArena(camera.position, null, activeZone, false, false);
           } else {
             clampToWalkablePortalGraph(camera.position);
           }
@@ -586,7 +592,11 @@ function SpatialCameraRig({
           controlsRef.current.target.z += movedZ;
           controlsRef.current.update();
 
-          if (activeZone !== "COMMENTATOR_BOOTH") {
+          if (
+            activeZone !== "COMMENTATOR_BOOTH" &&
+            activeZone !== "SKY_VIP_RESTO" &&
+            activeZone !== "EXTERIOR_CAMPUS"
+          ) {
             const detected = detectWalkableZone(camera.position.x, camera.position.z, activeZone);
             if (detected !== walkedZoneRef.current && detected !== "MAIN_ARENA") {
               walkedZoneRef.current = detected;
@@ -657,9 +667,10 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.03 : 1.0,
         }}
-        camera={{ position: [0.0, 56.0, 84.0], fov: 45, near: 0.04, far: 360 }}
+        camera={{ position: [0.0, 68.0, 98.0], fov: 46, near: 0.04, far: 440 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} isCutawayOverview={isCutawayOverview} />
+        <ArenaExteriorCampusMesh isDaylight={props.isDaylight} />
         <IndoorArenaMesh
           isDaylight={props.isDaylight}
           scoreboard={props.scoreboard}
@@ -671,6 +682,10 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           isCutawayOverview={isCutawayOverview}
         />
         <ArenaBackOfHouseMesh activeZone={activeZone} isCutawayOverview={isCutawayOverview} />
+        <ArenaSkyVipRestoMesh
+          isCutawayOverview={isCutawayOverview}
+          lightsActive={activeZone === "SKY_VIP_RESTO"}
+        />
         <ArenaLobbyAndUnderStandMesh
           isCutawayOverview={isCutawayOverview}
           lightsActive={

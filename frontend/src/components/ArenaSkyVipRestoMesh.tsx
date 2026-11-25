@@ -256,25 +256,25 @@ export function ArenaSkyVipRestoMesh({
           ))}
         </group>
 
-        {/* 4. DINDING DALAM KAYU WALNUT HANGAT (Belakang Timur, Ujung Utara Bar, & Ujung Selatan) */}
-        <mesh position={[2.96, 1.55, 0]} receiveShadow>
+        {/* 4. DINDING DALAM KAYU WALNUT HANGAT (x_local=2.42 -> world 23.52m tepat di depan dinding stadion 23.60m!) */}
+        <mesh position={[2.42, 1.55, 0]} receiveShadow>
           <boxGeometry args={[0.08, 3.1, 25.4]} />
           <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
         </mesh>
-        <mesh position={[1.5, 1.55, -12.68]} receiveShadow>
-          <boxGeometry args={[2.98, 3.1, 0.1]} />
+        <mesh position={[1.22, 1.55, -12.68]} receiveShadow>
+          <boxGeometry args={[2.46, 3.1, 0.1]} />
           <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
         </mesh>
-        {/* Dinding Selatan menyisakan pintu masuk VIP selebar 1.35m di dekat belakang (x_local = 1.6..2.9) */}
-        <mesh position={[0.78, 1.55, 12.68]} receiveShadow>
-          <boxGeometry args={[1.56, 3.1, 0.1]} />
+        {/* Dinding Selatan menyisakan pintu masuk VIP selebar 1.15m di dekat belakang */}
+        <mesh position={[0.65, 1.55, 12.68]} receiveShadow>
+          <boxGeometry args={[1.32, 3.1, 0.1]} />
           <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
         </mesh>
         {/* 2 Layar Thermostat Pengatur Suhu Ruangan Ber-AC ("AC CLIMATE · 20.0°C COOL") */}
         {acDisplayTex &&
-          [-6.5, 6.5].map((za, ai) => (
-            <mesh key={`acd-${ai}`} position={[2.9, 2.25, za]} rotation={[0, -Math.PI / 2, 0]}>
-              <planeGeometry args={[0.78, 0.16]} />
+          [-6.2, 6.2].map((za, ai) => (
+            <mesh key={`acd-${ai}`} position={[2.36, 2.22, za]} rotation={[0, -Math.PI / 2, 0]}>
+              <planeGeometry args={[0.88, 0.18]} />
               <meshBasicMaterial map={acDisplayTex} />
             </mesh>
           ))}
