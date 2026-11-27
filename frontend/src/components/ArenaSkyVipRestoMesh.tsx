@@ -525,12 +525,80 @@ export function ArenaSkyVipRestoMesh({
         )}
       </group>
 
-      {/* ==================== TANGGA AKSES PRIVAT SKY-LOUNGE VIP DARI CONCOURSE TIMUR (+6.20m -> +8.20m) ==================== */}
+      {/* ==================== TANGGA AKSES PRIVAT SKY-LOUNGE VIP (+6.20m -> +8.20m, V16 Full Structural) ==================== */}
       <group position={[31.8, TOP_CONCOURSE_H, 18.0]}>
-        <mesh position={[0, 1.91, 0.65]} receiveShadow>
-          <boxGeometry args={[1.6, 0.18, 1.3]} />
-          <meshStandardMaterial color="#d6d3cd" roughness={0.68} />
+        {/* Upper Landing Slab (+2.00m) + 2 Kolom Baja Penopang ke Lantai Concourse */}
+        <mesh position={[0, 1.91, 0.65]} castShadow receiveShadow>
+          <boxGeometry args={[1.64, 0.18, 1.32]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.38} />
         </mesh>
+        <mesh position={[0, 2.01, 0.65]} receiveShadow>
+          <boxGeometry args={[1.54, 0.03, 1.24]} />
+          <meshStandardMaterial map={oakTex || undefined} color="#b08254" roughness={0.48} />
+        </mesh>
+        {[-0.72, 0.72].map((cx, ci) => (
+          <mesh key={`skcol-${ci}`} position={[cx, 0.94, 1.22]} castShadow>
+            <boxGeometry args={[0.1, 1.88, 0.1]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.72} roughness={0.3} />
+          </mesh>
+        ))}
+
+        {/* Twin Dark-Steel Stringer Beams Menopang 10 Anak Tangga (angle = atan2(2.0, 3.0) = 0.588 rad) */}
+        {[-0.74, 0.74].map((sx, si) => (
+          <group key={`skstr-${si}`} position={[sx, 0, 0]}>
+            <mesh position={[0, 0.96, 2.8]} rotation={[0.588, 0, 0]} castShadow>
+              <boxGeometry args={[0.09, 0.24, 3.66]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.74} roughness={0.3} />
+            </mesh>
+            {/* Panel Kaca Tempered Samping Tangga */}
+            <mesh position={[0, 1.48, 2.8]} rotation={[0.588, 0, 0]}>
+              <boxGeometry args={[0.028, 0.88, 3.6]} />
+              <meshStandardMaterial
+                color="#dbeafe"
+                transparent
+                opacity={0.24}
+                roughness={0.05}
+                metalness={0.22}
+                depthWrite={false}
+              />
+            </mesh>
+            {/* Stainless Handrail Sejajar Sudut Tangga (box/tube along Z -> rotX = +0.588 rad!) */}
+            <mesh position={[0, 1.96, 2.8]} rotation={[0.588, 0, 0]}>
+              <boxGeometry args={[0.048, 0.045, 3.68]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+            </mesh>
+            {/* Handrail & Kaca Datar di Sisi Upper Landing (+2.00m) */}
+            <mesh position={[0, 2.48, 0.65]}>
+              <boxGeometry args={[0.028, 0.9, 1.28]} />
+              <meshStandardMaterial
+                color="#dbeafe"
+                transparent
+                opacity={0.24}
+                roughness={0.05}
+                depthWrite={false}
+              />
+            </mesh>
+            <mesh position={[0, 2.95, 0.65]}>
+              <boxGeometry args={[0.048, 0.045, 1.32]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+            </mesh>
+            {/* 3 Tiang Post Penopang Handrail */}
+            <mesh position={[0, 2.48, 1.28]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.96, 8]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, 1.48, 2.8]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.96, 8]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, 0.5, 4.28]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.96, 8]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.2} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* 10 Anak Tangga Kayu Oak + Under-Tread LED Hangat */}
         {stairSteps.map((k) => {
           const rise = 2.0 / stairSteps.length;
           const run = 3.0 / stairSteps.length;
@@ -539,20 +607,16 @@ export function ArenaSkyVipRestoMesh({
           return (
             <group key={`skst-${k}`}>
               <mesh position={[0, yTop, zPos]} castShadow receiveShadow>
-                <boxGeometry args={[1.48, 0.11, run + 0.03]} />
+                <boxGeometry args={[1.44, 0.09, run + 0.03]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#b08254" roughness={0.5} />
               </mesh>
-              <mesh position={[0, yTop - 0.045, zPos + run * 0.45]}>
-                <boxGeometry args={[1.36, 0.018, 0.02]} />
+              <mesh position={[0, yTop - 0.042, zPos + run * 0.45]}>
+                <boxGeometry args={[1.34, 0.018, 0.02]} />
                 <meshBasicMaterial color="#fef3c7" />
               </mesh>
             </group>
           );
         })}
-        <mesh position={[-0.72, 1.95, 2.8]} rotation={[0.58, 0, 0]}>
-          <cylinderGeometry args={[0.022, 0.022, 3.65, 8]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-        </mesh>
       </group>
     </group>
   );
