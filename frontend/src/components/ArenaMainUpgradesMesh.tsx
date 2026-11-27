@@ -7,6 +7,7 @@ import {
   createSignTexture,
   createWasteBinLabelTexture,
   createWoodPlankTexture,
+  createGateHeaderTexture
 } from "./ArenaTextures";
 import {
   DualStreamWasteBin,
@@ -18,6 +19,10 @@ import {
   OUTER_WALL_Z,
   TOP_CONCOURSE_H,
 } from "./IndoorArenaMesh";
+import {
+  ArchitecturalDoor3D,
+  RealisticElevatorPortal3D,
+} from "./shared/ArchitecturalDoors";
 
 const SKYBOX_ELEVATION_Y = 8.2;
 
@@ -148,7 +153,7 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
           </mesh>
         )}
 
-        {/* Dinding Samping Utara & Selatan (Pintu Kaca Akses Tangga Broadcast di Selatan z = +9.0m) */}
+        {/* Dinding Samping Utara & Selatan (Pintu Baja RFID Broadcast di Selatan z = +9.0m) */}
         <group>
           <mesh position={[0, 0.85, -suiteLength / 2 + 0.07]}>
             <boxGeometry args={[suiteDepth - 0.12, 0.85, 0.14]} />
@@ -165,29 +170,28 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
               depthWrite={false}
             />
           </mesh>
-          <mesh position={[0.72, 1.54, suiteLength / 2 - 0.07]}>
-            <boxGeometry args={[2.9, 2.2, 0.14]} />
+          {/* Dinding Selatan Kanan & Kiri Pintu + Pintu Baja RFID 3D (0% celah!) */}
+          <mesh position={[0.72, 1.56, suiteLength / 2 - 0.07]}>
+            <boxGeometry args={[2.9, 2.22, 0.14]} />
             <meshStandardMaterial color="#1f2735" roughness={0.5} />
           </mesh>
-          <mesh position={[-1.25, 1.48, suiteLength / 2 - 0.07]}>
-            <boxGeometry args={[0.96, 2.04, 0.04]} />
-            <meshStandardMaterial
-              color="#bae6fd"
-              transparent
-              opacity={0.26}
-              roughness={0.06}
-              metalness={0.22}
-              depthWrite={false}
-            />
+          <mesh position={[-1.98, 1.56, suiteLength / 2 - 0.07]}>
+            <boxGeometry args={[0.42, 2.22, 0.14]} />
+            <meshStandardMaterial color="#1f2735" roughness={0.5} />
           </mesh>
-          <mesh position={[-0.85, 1.44, suiteLength / 2]}>
-            <cylinderGeometry args={[0.014, 0.014, 0.44, 8]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
-          </mesh>
+          <ArchitecturalDoor3D
+            position={[-1.25, 0.47, suiteLength / 2 - 0.07]}
+            rotY={0}
+            width={1.04}
+            height={2.18}
+            variant="security_rfid_steel"
+            frameDepth={0.18}
+            triggerDistance={3.0}
+          />
           {accessSignTex && (
-            <mesh position={[-1.25, 2.58, suiteLength / 2 + 0.02]}>
+            <mesh position={[-1.25, 2.58, suiteLength / 2 + 0.04]}>
               <planeGeometry args={[1.18, 0.25]} />
-              <meshBasicMaterial map={accessSignTex} />
+              <meshBasicMaterial map={accessSignTex} polygonOffset polygonOffsetFactor={-2} />
             </mesh>
           )}
         </group>
@@ -204,10 +208,10 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
           </mesh>
         ))}
 
-        {/* Sekat Kaca Akustik Antar-Segmen (z = ±3.1m) dengan Bukaan Pintu Penghubung 1.1m */}
+        {/* Sekat Kaca Akustik Antar-Segmen (z = ±3.1m) + Pintu Kaca Penghubung Auto-Open */}
         {[-3.1, 3.1].map((zp, pi) => (
-          <group key={`cdiv-${pi}`} position={[0.45, 1.54, zp]}>
-            <mesh position={[0.55, 0, 0]}>
+          <group key={`cdiv-${pi}`} position={[0, 0, zp]}>
+            <mesh position={[1.0, 1.58, 0]}>
               <boxGeometry args={[2.1, 2.2, 0.06]} />
               <meshStandardMaterial
                 color="#e0f2fe"
@@ -217,10 +221,23 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
                 depthWrite={false}
               />
             </mesh>
-            <mesh position={[0.55, -0.7, 0]}>
+            <mesh position={[1.0, 0.88, 0]}>
               <boxGeometry args={[2.1, 0.8, 0.08]} />
               <meshStandardMaterial color="#27272a" roughness={0.5} />
             </mesh>
+            <mesh position={[-1.82, 1.58, 0]}>
+              <boxGeometry args={[0.56, 2.2, 0.08]} />
+              <meshStandardMaterial color="#27272a" roughness={0.5} />
+            </mesh>
+            <ArchitecturalDoor3D
+              position={[-0.8, 0.47, 0]}
+              rotY={0}
+              width={1.48}
+              height={2.18}
+              variant="double_glass"
+              frameDepth={0.12}
+              triggerDistance={2.8}
+            />
           </group>
         ))}
 
@@ -455,9 +472,8 @@ function BroadcastCommentatorBooth({ isCutawayOverview }: { isCutawayOverview: b
 }
 
 /**
- * 2. EMPAT LORONG & TANGGA MASUK PENONTON NYATA (REAL VOMITORY STAIRWELLS + WAYFINDING V8-3)
- * Menghubungkan lantai dasar (y=0.0m) naik 16 anak tangga beton berlampu LED menuju Ring Concourse (+4.20m),
- * dilengkapi Pintu Kaca Portal, Marka Panah Lantai, dan Papan Penunjuk Arah Blok yang jelas!
+ * 2. EMPAT GATE NAIK ARSITEKTURAL (V14B — Deep Oak-Travertine Surround, Illuminated Gate Badge A-D,
+ *    Acoustic Stair Soffit, Glass Guardrail +6.20m & Sleek Dark-Steel Upper Portal)
  */
 function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: boolean }) {
   const oakTex = useMemo(
@@ -468,47 +484,58 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
     if (typeof document === "undefined") return [];
     const specs = [
       {
-        label: "GATE A  ·  TRIBUN BARAT",
+        letter: "A",
+        title: "GATE A  ·  TRIBUN BARAT",
+        sub: "BLOK B-1 · B-2 · U-1   |   NAIK KE +6.20m",
         dirText: "↑ BLOK B-1 · B-2 · B-3   |   BLOK U-1 →",
+        accent: "#059669",
         xSign: -1 as const,
         zSign: -1 as const,
       },
       {
-        label: "GATE B  ·  TRIBUN TIMUR",
+        letter: "B",
+        title: "GATE B  ·  TRIBUN TIMUR",
+        sub: "BLOK T-1 · T-2 · U-2   |   NAIK KE +6.20m",
         dirText: "← BLOK U-2   |   BLOK T-1 · T-2 · T-3 ↑",
+        accent: "#0284c7",
         xSign: 1 as const,
         zSign: -1 as const,
       },
       {
-        label: "GATE C  ·  TRIBUN TIMUR",
+        letter: "C",
+        title: "GATE C  ·  TRIBUN TIMUR",
+        sub: "BLOK T-3 · S-2 · SKY VIP   |   NAIK KE +6.20m",
         dirText: "↑ BLOK T-3 · T-2 · T-1   |   BLOK S-2 →",
+        accent: "#0284c7",
         xSign: 1 as const,
         zSign: 1 as const,
       },
       {
-        label: "GATE D  ·  TRIBUN BARAT",
+        letter: "D",
+        title: "GATE D  ·  TRIBUN BARAT",
+        sub: "BLOK B-3 · S-1 · MUSHOLA   |   NAIK KE +6.20m",
         dirText: "← BLOK S-1   |   BLOK B-3 · B-2 · B-1 ↑",
+        accent: "#059669",
         xSign: -1 as const,
         zSign: 1 as const,
       },
     ];
-    // V11-4: Estetika Batu Arena (#dedad2) & Huruf Abu-Arang Kalem (#292524) — Tidak Gelap/Terang Mencolok!
     return specs.map((s) => ({
       ...s,
-      tex: createSignTexture(s.label, {
-        width: 720,
-        height: 112,
-        bg: "#dedad2",
-        fg: "#292524",
-        fontSize: 44,
-      }),
+      headerTex: createGateHeaderTexture(s.letter, s.title, s.sub, s.accent),
+      upperExitTex: createGateHeaderTexture(
+        s.letter,
+        `GATE ${s.letter}  ·  KELUAR KE LOBBY`,
+        "TURUN KE CONCOURSE BAWAH (0.00m)",
+        "#d97706",
+      ),
       dirTex: createSignTexture(s.dirText, {
         width: 820,
         height: 92,
-        bg: "#e5e0d8",
-        fg: "#334155",
+        bg: "#0f172a",
+        fg: "#f8fafc",
         fontSize: 33,
-        border: "#b8b0a4",
+        border: s.accent,
       }),
     }));
   }, []);
@@ -521,10 +548,9 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     ctx.clearRect(0, 0, 256, 512);
-    // Marka arah batu-sage lembut (tidak mencolok!)
-    ctx.fillStyle = "rgba(132, 148, 138, 0.24)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
     ctx.fillRect(36, 0, 184, 512);
-    ctx.fillStyle = "#94a39b";
+    ctx.fillStyle = "#10b981";
     ctx.fillRect(36, 0, 8, 512);
     ctx.fillRect(212, 0, 8, 512);
     ctx.strokeStyle = "#f8fafc";
@@ -550,10 +576,10 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
         ? createSignTexture("NAIK ↑", {
             width: 320,
             height: 76,
-            bg: "#dedad2",
-            fg: "#292524",
-            fontSize: 32,
-            border: "#b8b0a4",
+            bg: "#065f46",
+            fg: "#ffffff",
+            fontSize: 34,
+            border: "#34d399",
           })
         : null,
     [],
@@ -564,10 +590,10 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
         ? createSignTexture("↓ TURUN", {
             width: 320,
             height: 76,
-            bg: "#dedad2",
-            fg: "#292524",
-            fontSize: 32,
-            border: "#b8b0a4",
+            bg: "#1e293b",
+            fg: "#f8fafc",
+            fontSize: 34,
+            border: "#94a3b8",
           })
         : null,
     [],
@@ -577,7 +603,8 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
     return () => {
       oakTex?.dispose();
       gateSpecs.forEach((g) => {
-        g.tex.dispose();
+        g.headerTex.dispose();
+        g.upperExitTex.dispose();
         g.dirTex.dispose();
       });
       arrowFloorTex?.dispose();
@@ -592,7 +619,6 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
   return (
     <group>
       {gateSpecs.map((g, idx) => {
-        // V12: Sinkron 1:1 dengan bukaan stairwell Stage 1: |X| = 16.50..20.50m (cx = ±18.50m), |Z| = 27.60..34.80m (center ±31.20m)
         const cx = g.xSign * 18.5;
         const upperMouthZ = g.zSign * 27.6;
         const faceCorridorYaw = g.zSign > 0 ? 0 : Math.PI;
@@ -600,33 +626,46 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
         const dirSignZ = -g.zSign;
 
         return (
-          <group key={`vomp-v12-${idx}`}>
-            {/* ==================== RECESSED 3.84m-WIDE BIDIRECTIONAL GATE STAIRCASE (0.00m -> +6.20m) ==================== */}
+          <group key={`vomp-v14b-${idx}`}>
+            {/* ==================== RECESSED 3.84m-WIDE BIDIRECTIONAL GATE STAIRCASE ==================== */}
             <group position={[cx, 0, g.zSign * 31.2]}>
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, g.zSign * 3.85]} receiveShadow>
-                <planeGeometry args={[3.9, 1.4]} />
-                <meshStandardMaterial color="#d8e0ea" roughness={0.36} />
+              {/* Karpet/Landing Masuk Anti-Selip + Marka Jalur Naik/Turun */}
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, g.zSign * 4.05]} receiveShadow>
+                <planeGeometry args={[4.2, 1.75]} />
+                <meshStandardMaterial color="#cfd7e2" roughness={0.45} />
               </mesh>
               {upLaneTex && (
                 <mesh
                   rotation={[-Math.PI / 2, 0, faceCorridorYaw]}
-                  position={[-0.95, 0.024, g.zSign * 4.1]}
+                  position={[-0.98, 0.025, g.zSign * 4.35]}
                 >
-                  <planeGeometry args={[1.22, 0.26]} />
-                  <meshBasicMaterial map={upLaneTex} />
+                  <planeGeometry args={[1.28, 0.28]} />
+                  <meshBasicMaterial map={upLaneTex} polygonOffset polygonOffsetFactor={-2} />
                 </mesh>
               )}
               {downLaneTex && (
                 <mesh
                   rotation={[-Math.PI / 2, 0, faceCorridorYaw]}
-                  position={[0.95, 0.024, g.zSign * 4.1]}
+                  position={[0.98, 0.025, g.zSign * 4.35]}
                 >
-                  <planeGeometry args={[1.22, 0.26]} />
-                  <meshBasicMaterial map={downLaneTex} />
+                  <planeGeometry args={[1.28, 0.28]} />
+                  <meshBasicMaterial map={downLaneTex} polygonOffset polygonOffsetFactor={-2} />
                 </mesh>
               )}
 
-              {/* FLIGHT BAWAH (12 Anak Tangga Lebar 3.84m: y = 0.00m -> +3.10m, localZ: +3.50 -> +0.50) */}
+              {/* Pembatas Tengah Kaca-Stainless di Mulut Tangga (memisah lajur Naik & Turun) */}
+              <group position={[0, 0, g.zSign * 4.2]}>
+                <mesh position={[0, 0.48, 0]} castShadow>
+                  <cylinderGeometry args={[0.045, 0.055, 0.96, 10]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+                </mesh>
+                <mesh position={[0, 0.56, -g.zSign * 0.35]}>
+                  <boxGeometry args={[0.03, 0.72, 0.7]} />
+                  <meshStandardMaterial color="#dbeafe" transparent opacity={0.28} roughness={0.06} depthWrite={false} />
+                </mesh>
+              </group>
+
+              {/* FLIGHT BAWAH (12 Anak Tangga + Nosing Gelap Anti-Selip + Under-Tread LED) */}
               {flightSteps.map((k) => {
                 const rise = halfConcH / flightSteps.length;
                 const run = 3.0 / flightSteps.length;
@@ -638,15 +677,20 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                       <boxGeometry args={[3.84, h, run + 0.02]} />
                       <meshStandardMaterial color={k % 2 === 0 ? "#e2e8f0" : "#d5dde8"} roughness={0.68} />
                     </mesh>
+                    {/* Nosing anti-selip charcoal di tepi depan pijakan */}
+                    <mesh position={[0, h + 0.005, localZ + g.zSign * (run * 0.42)]}>
+                      <boxGeometry args={[3.76, 0.012, 0.04]} />
+                      <meshStandardMaterial color="#334155" roughness={0.8} />
+                    </mesh>
                     <mesh position={[0, h - 0.028, localZ + g.zSign * (run * 0.51)]}>
-                      <boxGeometry args={[3.72, 0.022, 0.025]} />
+                      <boxGeometry args={[3.72, 0.02, 0.024]} />
                       <meshBasicMaterial color="#fef3c7" />
                     </mesh>
                   </group>
                 );
               })}
 
-              {/* BORDES ISTIRAHAT DATAR LEBAR PENUH (+3.10m, 3.86m x 1.00m) */}
+              {/* BORDES ISTIRAHAT (+3.10m) */}
               <mesh position={[0, halfConcH / 2, 0]} receiveShadow>
                 <boxGeometry args={[3.86, halfConcH, 1.0]} />
                 <meshStandardMaterial color="#e2e8f0" roughness={0.68} />
@@ -656,7 +700,7 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                 <meshBasicMaterial color="#fef3c7" />
               </mesh>
 
-              {/* FLIGHT ATAS (12 Anak Tangga Lebar 3.84m: y = +3.10m -> +6.20m, localZ: -0.50 -> -3.50) */}
+              {/* FLIGHT ATAS (+3.10m -> +6.20m) */}
               {flightSteps.map((k) => {
                 const rise = halfConcH / flightSteps.length;
                 const run = 3.0 / flightSteps.length;
@@ -668,15 +712,19 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                       <boxGeometry args={[3.84, h - (halfConcH - 0.2), run + 0.02]} />
                       <meshStandardMaterial color={k % 2 === 0 ? "#e2e8f0" : "#d5dde8"} roughness={0.68} />
                     </mesh>
+                    <mesh position={[0, h + 0.005, localZ + g.zSign * (run * 0.42)]}>
+                      <boxGeometry args={[3.76, 0.012, 0.04]} />
+                      <meshStandardMaterial color="#334155" roughness={0.8} />
+                    </mesh>
                     <mesh position={[0, h - 0.028, localZ + g.zSign * (run * 0.51)]}>
-                      <boxGeometry args={[3.72, 0.022, 0.025]} />
+                      <boxGeometry args={[3.72, 0.02, 0.024]} />
                       <meshBasicMaterial color="#fef3c7" />
                     </mesh>
                   </group>
                 );
               })}
 
-              {/* 3 JALUR BRUSHED STAINLESS-STEEL TUBULAR HANDRAIL */}
+              {/* 3 JALUR BRUSHED STAINLESS HANDRAIL */}
               {[-1.82, 0.0, 1.82].map((xh, hi) => (
                 <group key={`ghr-${hi}`}>
                   <mesh
@@ -711,96 +759,159 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
                 </group>
               ))}
 
-              {/* PORTAL TANGGA GATE BAWAH BERKONSEP BATU ARENA & KAYU OAK (|Z| = 34.80m) */}
-              <group position={[0, 0, g.zSign * 3.6]} rotation={[0, faceCorridorYaw, 0]}>
-                {[-1.96, 1.96].map((xp, pi) => (
-                  <mesh key={`gpil-${pi}`} position={[xp, 2.2, 0]} castShadow receiveShadow>
-                    <boxGeometry args={[0.28, 4.4, 0.36]} />
-                    <meshStandardMaterial color="#dad5cd" roughness={0.78} />
-                  </mesh>
+              {/* ==================== PORTAL BAWAH GATE ARSITEKTURAL (|Z| = 34.80m — Deep Surround + LED Halo + Bold Badge) ==================== */}
+              <group position={[0, 0, g.zSign * 3.68]} rotation={[0, faceCorridorYaw, 0]}>
+                {/* Pilar Samping Batu Travertine Tebal (0.72m dalam) */}
+                {[-2.04, 2.04].map((xp, pi) => (
+                  <group key={`gpil-${pi}`} position={[xp, 0, 0]}>
+                    <mesh position={[0, 2.86, 0]} castShadow receiveShadow>
+                      <boxGeometry args={[0.42, 5.72, 0.72]} />
+                      <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+                    </mesh>
+                    {/* Aksen Kisi Kayu Oak Vertikal di Muka Pilar */}
+                    <mesh position={[0, 2.0, 0.37]}>
+                      <boxGeometry args={[0.24, 3.85, 0.05]} />
+                      <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
+                    </mesh>
+                    {/* Strip Baja Gelap Sisi Luar */}
+                    <mesh position={[pi === 0 ? -0.22 : 0.22, 2.86, 0.16]}>
+                      <boxGeometry args={[0.05, 5.72, 0.44]} />
+                      <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.38} />
+                    </mesh>
+                  </group>
                 ))}
-                <mesh position={[0, 4.12, 0]} castShadow receiveShadow>
-                  <boxGeometry args={[4.2, 0.58, 0.38]} />
-                  <meshStandardMaterial color="#dad5cd" roughness={0.78} />
+
+                {/* Dinding Penutup Atas Penuh Hingga Plafon Concourse (+3.65m .. +5.72m — 0% celah!) */}
+                <mesh position={[0, 4.685, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[4.5, 2.07, 0.72]} />
+                  <meshStandardMaterial color="#dad5cd" roughness={0.76} />
                 </mesh>
-                {[-1.78, 1.78].map((xr, ri) => (
-                  <mesh key={`grev-${ri}`} position={[xr, 1.9, -0.02]}>
-                    <boxGeometry args={[0.08, 3.8, 0.32]} />
-                    <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
-                  </mesh>
+
+                {/* Bingkai Dalam Kayu Oak Hangat (Recessed Deep Lining + Warm LED Halo) */}
+                {[-1.81, 1.81].map((xr, ri) => (
+                  <React.Fragment key={`grev-${ri}`}>
+                    <mesh position={[xr, 1.82, 0]}>
+                      <boxGeometry args={[0.08, 3.64, 0.68]} />
+                      <meshStandardMaterial map={oakTex || undefined} color="#9e7047" roughness={0.48} />
+                    </mesh>
+                    <mesh position={[xr - Math.sign(xr) * 0.05, 1.82, 0.26]}>
+                      <boxGeometry args={[0.025, 3.52, 0.03]} />
+                      <meshBasicMaterial color="#fef3c7" />
+                    </mesh>
+                  </React.Fragment>
                 ))}
-                <mesh position={[0, 3.8, -0.02]}>
-                  <boxGeometry args={[3.64, 0.06, 0.32]} />
-                  <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
+                {/* Plafon Masuk Portal Kayu Oak + Linear Light Bar */}
+                <mesh position={[0, 3.64, 0]}>
+                  <boxGeometry args={[3.72, 0.08, 0.7]} />
+                  <meshStandardMaterial map={oakTex || undefined} color="#9e7047" roughness={0.48} />
                 </mesh>
-                <mesh position={[0, 4.12, 0.2]}>
-                  <planeGeometry args={[3.2, 0.42]} />
-                  <meshBasicMaterial map={g.tex} />
+                <mesh position={[0, 3.59, 0.18]}>
+                  <boxGeometry args={[3.52, 0.025, 0.08]} />
+                  <meshBasicMaterial color="#fffbeb" />
+                </mesh>
+
+                {/* Header Fascia Gelap Illuminated Ber-Badge Huruf Besar (GATE A/B/C/D) */}
+                <mesh position={[0, 4.28, 0.36]} castShadow>
+                  <boxGeometry args={[4.18, 0.86, 0.14]} />
+                  <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.38} />
+                </mesh>
+                <mesh position={[0, 4.28, 0.45]}>
+                  <planeGeometry args={[4.02, 0.74]} />
+                  <meshBasicMaterial map={g.headerTex} polygonOffset polygonOffsetFactor={-4} />
                 </mesh>
               </group>
 
-              {/* GUARDRAIL PIPA STAINLESS LUBANG TANGGA DI CONCOURSE ATAS (+6.20m) */}
+              {/* ==================== GUARDRAIL KACA TEMPERED FRAMELESS LUBANG TANGGA DI +6.20m ==================== */}
               {[-1.98, 1.98].map((xr, ri) => (
                 <group key={`top-srail-${ri}`} position={[xr, TOP_CONCOURSE_H, 0]}>
-                  <mesh position={[0, 0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.024, 0.024, 7.16, 8]} />
+                  {/* Kanstin Beton Rendah 16cm */}
+                  <mesh position={[0, 0.08, 0]} receiveShadow>
+                    <boxGeometry args={[0.14, 0.16, 7.28]} />
+                    <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+                  </mesh>
+                  {/* Panel Kaca Tempered Bening */}
+                  <mesh position={[0, 0.58, 0]}>
+                    <boxGeometry args={[0.03, 0.88, 7.16]} />
+                    <meshStandardMaterial
+                      color="#dbeafe"
+                      transparent
+                      opacity={0.24}
+                      roughness={0.05}
+                      metalness={0.22}
+                      depthWrite={false}
+                    />
+                  </mesh>
+                  {/* Top Handrail Brushed Stainless */}
+                  <mesh position={[0, 1.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                    <cylinderGeometry args={[0.026, 0.026, 7.22, 8]} />
                     <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
                   </mesh>
-                  <mesh position={[0, 0.48, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.016, 0.016, 7.16, 8]} />
-                    <meshStandardMaterial color="#cbd5e1" metalness={0.84} roughness={0.22} />
-                  </mesh>
-                  {[-3.45, -1.15, 1.15, 3.45].map((zp, pi) => (
-                    <mesh key={`sp-${pi}`} position={[0, 0.46, zp]}>
-                      <cylinderGeometry args={[0.02, 0.02, 0.92, 8]} />
+                  {[-3.48, -1.16, 1.16, 3.48].map((zp, pi) => (
+                    <mesh key={`sp-${pi}`} position={[0, 0.56, zp]}>
+                      <cylinderGeometry args={[0.022, 0.022, 0.96, 8]} />
                       <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
                     </mesh>
                   ))}
                 </group>
               ))}
-              <group position={[0, TOP_CONCOURSE_H, g.zSign * 3.56]}>
-                <mesh position={[0, 0.92, 0]} rotation={[0, 0, Math.PI / 2]}>
-                  <cylinderGeometry args={[0.024, 0.024, 4.0, 8]} />
-                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+              {/* Guardrail Kaca Ujung Belakang Lubang Tangga */}
+              <group position={[0, TOP_CONCOURSE_H, g.zSign * 3.58]}>
+                <mesh position={[0, 0.08, 0]} receiveShadow>
+                  <boxGeometry args={[4.1, 0.16, 0.14]} />
+                  <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
                 </mesh>
-                <mesh position={[0, 0.48, 0]} rotation={[0, 0, Math.PI / 2]}>
-                  <cylinderGeometry args={[0.016, 0.016, 4.0, 8]} />
-                  <meshStandardMaterial color="#cbd5e1" metalness={0.84} roughness={0.22} />
+                <mesh position={[0, 0.58, 0]}>
+                  <boxGeometry args={[3.94, 0.88, 0.03]} />
+                  <meshStandardMaterial
+                    color="#dbeafe"
+                    transparent
+                    opacity={0.24}
+                    roughness={0.05}
+                    metalness={0.22}
+                    depthWrite={false}
+                  />
+                </mesh>
+                <mesh position={[0, 1.04, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.026, 0.026, 4.04, 8]} />
+                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
                 </mesh>
               </group>
             </group>
 
-            {/* ==================== PORTAL TANGGA GATE ATAS (+6.20m) DI |Z| = 27.60m ==================== */}
+            {/* ==================== PORTAL ATAS GATE (+6.20m) — Dark Steel + Oak + Double-Sided Illuminated Header ==================== */}
             <group position={[cx, TOP_CONCOURSE_H, upperMouthZ]} rotation={[0, faceArenaYaw, 0]}>
-              <mesh position={[-1.96, 1.48, 0]} castShadow receiveShadow>
-                <boxGeometry args={[0.28, 2.96, 0.36]} />
-                <meshStandardMaterial color="#dad5cd" roughness={0.78} />
+              {[-2.02, 2.02].map((xp, pi) => (
+                <mesh key={`ugp-${pi}`} position={[xp, 1.44, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[0.26, 2.88, 0.42]} />
+                  <meshStandardMaterial color="#1e293b" metalness={0.62} roughness={0.36} />
+                </mesh>
+              ))}
+              <mesh position={[0, 2.74, 0]} castShadow receiveShadow>
+                <boxGeometry args={[4.3, 0.62, 0.46]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.62} roughness={0.36} />
               </mesh>
-              <mesh position={[1.96, 1.48, 0]} castShadow receiveShadow>
-                <boxGeometry args={[0.28, 2.96, 0.36]} />
-                <meshStandardMaterial color="#dad5cd" roughness={0.78} />
-              </mesh>
-              <mesh position={[0, 2.86, 0]} castShadow receiveShadow>
-                <boxGeometry args={[4.2, 0.46, 0.38]} />
-                <meshStandardMaterial color="#dad5cd" roughness={0.78} />
-              </mesh>
-              {[-1.78, 1.78].map((xr, ri) => (
-                <mesh key={`ugrev-${ri}`} position={[xr, 1.32, 0]}>
-                  <boxGeometry args={[0.08, 2.64, 0.32]} />
+              {[-1.85, 1.85].map((xr, ri) => (
+                <mesh key={`ugrev-${ri}`} position={[xr, 1.24, 0]}>
+                  <boxGeometry args={[0.07, 2.48, 0.38]} />
                   <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
                 </mesh>
               ))}
-              <mesh position={[0, 2.61, 0]}>
-                <boxGeometry args={[3.64, 0.06, 0.32]} />
+              <mesh position={[0, 2.42, 0]}>
+                <boxGeometry args={[3.78, 0.06, 0.38]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
               </mesh>
-              <mesh position={[0, 2.86, 0.2]}>
-                <planeGeometry args={[3.1, 0.4]} />
-                <meshBasicMaterial map={g.tex} />
+              {/* Signage 2-Sisi: Menghadap Arena (KELUAR KE LOBBY) & Menghadap Tangga Naik (GATE A-D) */}
+              <mesh position={[0, 2.74, 0.25]}>
+                <planeGeometry args={[3.6, 0.5]} />
+                <meshBasicMaterial map={g.upperExitTex} polygonOffset polygonOffsetFactor={-4} />
+              </mesh>
+              <mesh position={[0, 2.74, -0.25]} rotation={[0, Math.PI, 0]}>
+                <planeGeometry args={[3.6, 0.5]} />
+                <meshBasicMaterial map={g.headerTex} polygonOffset polygonOffsetFactor={-4} />
               </mesh>
             </group>
 
-            {/* ==================== MARKA PANAH LANTAI CONCOURSE + PAPAN ARAH BLOK KALEM ==================== */}
+            {/* ==================== MARKA PANAH LANTAI & PAPAN ARAH BLOK (+6.20m) ==================== */}
             {arrowFloorTex && (
               <group>
                 <mesh
@@ -826,15 +937,15 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
               >
                 <mesh>
                   <boxGeometry args={[3.0, 0.44, 0.08]} />
-                  <meshStandardMaterial color="#dad5cd" roughness={0.68} />
+                  <meshStandardMaterial color="#0f172a" roughness={0.5} />
                 </mesh>
-                <mesh position={[0, 0, 0.045]}>
+                <mesh position={[0, 0, 0.05]}>
                   <planeGeometry args={[2.9, 0.36]} />
-                  <meshBasicMaterial map={g.dirTex} />
+                  <meshBasicMaterial map={g.dirTex} polygonOffset polygonOffsetFactor={-2} />
                 </mesh>
-                <mesh position={[0, 0, -0.045]} rotation={[0, Math.PI, 0]}>
+                <mesh position={[0, 0, -0.05]} rotation={[0, Math.PI, 0]}>
                   <planeGeometry args={[2.9, 0.36]} />
-                  <meshBasicMaterial map={g.dirTex} />
+                  <meshBasicMaterial map={g.dirTex} polygonOffset polygonOffsetFactor={-2} />
                 </mesh>
                 {[-1.15, 1.15].map((xr, ri) => (
                   <mesh key={`drod-${ri}`} position={[xr, 0.65, 0]}>
@@ -852,154 +963,170 @@ function SpectatorVomitoryPortals({ isCutawayOverview }: { isCutawayOverview: bo
 }
 
 /**
- * 2B. EMPAT TANGGA SERVIS TURUN TRIBUN KE ARENA (+1.70m -> 0.00m) BER-LANDING DATAR ATAS & BAWAH (V9-1)
- * - Flat Upper Landing Platform (1.26m x 1.00m datar di y=+1.70m tepat di luar pintu STAFF ONLY -> tidak langsung miring!)
- * - 8 Anak Tangga Beton Anti-Selip (z = ±22.15 .. ±24.31) + Nosing Kuning + Under-Tread Amber LED + Handrail Stainless Ber-Tiang
- * - Flat Rubber Ground Safety Pad (1.32m x 0.85m, y=0.015m) di kaki tangga lantai arena!
+ * V15 — 2 UNIT PANORAMIC GLASS LIFTS TERINTEGRASI DI CORE GATE C & GATE D
+ * Menggunakan RealisticElevatorPortal3D (0 mm celah ke plafon + layar lantai digital + pintu geser proximity).
  */
-function PitchsideServiceStaircases() {
-  const staffSignTex = useMemo(
+function PanoramicArenaLifts({ isCutawayOverview }: { isCutawayOverview: boolean }) {
+  const oakTex = useMemo(
+    () => (typeof document !== "undefined" ? createWoodPlankTexture("oak", 2, 2) : null),
+    [],
+  );
+  const liftSignTex = useMemo(
     () =>
       typeof document !== "undefined"
-        ? createSignTexture("STAFF · OFFICIALS", {
-            width: 384,
-            height: 84,
+        ? createSignTexture("LIFT  ·  DIFABEL & VIP", {
+            width: 512,
+            height: 96,
             bg: "#0f172a",
-            fg: "#fbbf24",
-            fontSize: 36,
-            border: "#f59e0b",
+            fg: "#f8fafc",
+            fontSize: 38,
+            border: "#10b981",
           })
         : null,
     [],
   );
 
-  useEffect(() => () => staffSignTex?.dispose(), [staffSignTex]);
+  useEffect(() => {
+    return () => {
+      oakTex?.dispose();
+      liftSignTex?.dispose();
+    };
+  }, [oakTex, liftSignTex]);
 
-  const corners: Array<[-1 | 1, -1 | 1]> = [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
+  const lifts: Array<{ xSign: -1 | 1; x: number; z: number; carY: number }> = [
+    { xSign: 1, x: 22.05, z: 33.4, carY: 0.04 },   // Core Gate C (SE)
+    { xSign: -1, x: -22.05, z: 33.4, carY: 6.24 }, // Core Gate D (SW)
   ];
-  const steps = [0, 1, 2, 3, 4, 5, 6, 7];
+  const shaftH = isCutawayOverview ? 8.95 : 9.15;
+  const upperPortalH = shaftH - TOP_CONCOURSE_H - 0.06;
 
   return (
     <group>
-      {corners.map(([xSign, zSign], idx) => {
-        const stairX = xSign * 14.16;
-        const landingCenterZ = zSign * 21.65; // Pijakan datar atas: |z| = 21.15 .. 22.15 (panjang 1.00m di y = +1.70m!)
-        const stairStartZ = zSign * 22.15; // Anak tangga mulai turun di |z| = 22.15 .. 24.31 (8 step x 0.27m = 2.16m!)
-        const groundPadCenterZ = zSign * 24.73; // Pijakan karet datar bawah: |z| = 24.31 .. 25.15 (aman di dalam pit 25.20!)
+      {lifts.map((lf, idx) => (
+        <group key={`plift-v15-${idx}`} position={[lf.x, 0, lf.z]}>
+          {/* Landing Terrazzo Penyambung ke Concourse Selatan */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 1.55]} receiveShadow>
+            <planeGeometry args={[2.7, 1.4]} />
+            <meshStandardMaterial color="#d8d3c9" roughness={0.42} />
+          </mesh>
 
-        return (
-          <group key={`pstaff-${idx}`}>
-            {/* 1. FLAT UPPER LANDING PLATFORM (+1.70m datar tepat di luar pintu kaca STAFF ONLY!) */}
-            <mesh position={[stairX, 0.85, landingCenterZ]} receiveShadow>
-              <boxGeometry args={[1.26, 1.7, 1.0]} />
-              <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
+          {/* Dinding Pengapit Travertine Lantai Dasar + Penutup Atas Penuh (y = 3.04..5.72m -> 0 mm celah hitam!) */}
+          <mesh position={[-lf.xSign * 1.24, 2.86, 0.25]} receiveShadow>
+            <boxGeometry args={[0.18, 5.72, 2.9]} />
+            <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+          </mesh>
+          <mesh position={[lf.xSign * 1.26, 2.86, 0.25]} castShadow receiveShadow>
+            <boxGeometry args={[0.22, 5.72, 2.9]} />
+            <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+          </mesh>
+          <mesh position={[0, 4.38, 1.16]} receiveShadow>
+            <boxGeometry args={[2.56, 2.68, 0.22]} />
+            <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+          </mesh>
+
+          {/* 4 Tiang Rangka Baja Gelap Shaft */}
+          {[
+            [-1.14, -1.14],
+            [1.14, -1.14],
+            [-1.14, 1.14],
+            [1.14, 1.14],
+          ].map(([cx, cz], ci) => (
+            <mesh key={`lc-${ci}`} position={[cx, shaftH / 2, cz]} castShadow>
+              <boxGeometry args={[0.12, shaftH, 0.12]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.72} roughness={0.3} />
             </mesh>
-            <mesh position={[stairX, 1.708, stairStartZ - zSign * 0.04]}>
-              <boxGeometry args={[1.18, 0.016, 0.05]} />
-              <meshBasicMaterial color="#f59e0b" />
-            </mesh>
+          ))}
 
-            {/* 2. 8 ANAK TANGGA BETON SERVIS LANDAI (+1.70m -> 0.00m) + UNDER-TREAD LED HANGAT */}
-            {steps.map((k) => {
-              const rise = 1.7 / steps.length;
-              const tread = 2.16 / steps.length;
-              const h = 1.7 - (k + 1) * rise;
-              const sz = stairStartZ + zSign * ((k + 0.5) * tread);
-              const boxH = Math.max(0.12, h + rise);
-              return (
-                <group key={`psst-${k}`}>
-                  <mesh position={[stairX, boxH / 2, sz]} receiveShadow>
-                    <boxGeometry args={[1.22, boxH, tread + 0.02]} />
-                    <meshStandardMaterial color={k % 2 === 0 ? "#cbd5e1" : "#bcc6d4"} roughness={0.82} />
-                  </mesh>
-                  <mesh position={[stairX, boxH + 0.008, sz + zSign * (tread * 0.42)]}>
-                    <boxGeometry args={[1.14, 0.016, 0.032]} />
-                    <meshBasicMaterial color="#f59e0b" />
-                  </mesh>
-                  <mesh position={[stairX, boxH - 0.035, sz + zSign * (tread * 0.51)]}>
-                    <boxGeometry args={[1.1, 0.018, 0.02]} />
-                    <meshBasicMaterial color="#fef3c7" />
-                  </mesh>
-                </group>
-              );
-            })}
-
-            {/* 3. FLAT RUBBER GROUND SAFETY PAD DI KAKI TANGGA LANTAI ARENA (y = 0.00m) */}
-            <mesh position={[stairX, 0.015, groundPadCenterZ]} receiveShadow>
-              <boxGeometry args={[1.32, 0.03, 0.84]} />
-              <meshStandardMaterial color="#181c24" roughness={0.9} />
-            </mesh>
-            <mesh position={[stairX, 0.006, groundPadCenterZ]}>
-              <boxGeometry args={[1.38, 0.012, 0.9]} />
-              <meshBasicMaterial color="#f59e0b" />
-            </mesh>
-
-            {/* Dinding Cheek Pengaman Beton Sisi Lapangan (x = ±13.52) */}
-            <mesh position={[xSign * 13.52, 0.46, stairStartZ + zSign * 1.08]} receiveShadow>
-              <boxGeometry args={[0.12, 0.92, 2.22]} />
-              <meshStandardMaterial color="#94a3b8" roughness={0.78} />
-            </mesh>
-
-            {/* Handrail Stainless Datar di Upper Landing + Miring Sepanjang 8 Anak Tangga + Tiang Penopang Kokoh! */}
-            {[xSign * 13.52, xSign * 14.74].map((xh, hi) => (
-              <group key={`shr-${hi}`}>
-                {/* Handrail datar di atas Upper Landing */}
-                <mesh position={[xh, 2.6, landingCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
-                  <cylinderGeometry args={[0.022, 0.022, 1.04, 8]} />
-                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
-                </mesh>
-                {/* Handrail miring mengikuti tangga (2.16m run, 1.70m rise -> L=2.75m, rotX = -zSign * 0.904 rad) */}
-                <mesh
-                  position={[xh, 1.75, stairStartZ + zSign * 1.08]}
-                  rotation={[-zSign * 0.904, 0, 0]}
-                >
-                  <cylinderGeometry args={[0.022, 0.022, 2.78, 8]} />
-                  <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
-                </mesh>
-                {/* 3 Tiang Penopang Vertikal: Pangkal Landing, Sudut Turun, & Kaki Tangga */}
-                <mesh position={[xh, 2.15, zSign * 21.18]}>
-                  <cylinderGeometry args={[0.018, 0.018, 0.9, 8]} />
-                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
-                </mesh>
-                <mesh position={[xh, 2.15, stairStartZ]}>
-                  <cylinderGeometry args={[0.018, 0.018, 0.9, 8]} />
-                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
-                </mesh>
-                <mesh position={[xh, 0.48, stairStartZ + zSign * 2.16]}>
-                  <cylinderGeometry args={[0.018, 0.018, 0.94, 8]} />
-                  <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.22} />
-                </mesh>
-              </group>
-            ))}
-
-            {/* Marka Plakat Lantai Datar STAFF · OFFICIALS di Bordes Atas (+1.70m — TANPA PINTU KACA PENGHALANG TANGGA!) */}
-            {staffSignTex && (
-              <mesh
-                rotation={[-Math.PI / 2, 0, xSign > 0 ? -Math.PI / 2 : Math.PI / 2]}
-                position={[xSign * 15.05, 1.712, landingCenterZ]}
-              >
-                <planeGeometry args={[0.88, 0.22]} />
-                <meshBasicMaterial map={staffSignTex} />
+          {/* Ring Transom Shaft */}
+          {[0.08, 3.05, TOP_CONCOURSE_H, shaftH - 0.08].map((ry, ri) => (
+            <group key={`lr-${ri}`} position={[0, ry, 0]}>
+              <mesh position={[0, 0, -1.14]}>
+                <boxGeometry args={[2.38, 0.14, 0.12]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.32} />
               </mesh>
-            )}
+              <mesh position={[-1.14, 0, 0]}>
+                <boxGeometry args={[0.12, 0.14, 2.38]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.32} />
+              </mesh>
+              <mesh position={[1.14, 0, 0]}>
+                <boxGeometry args={[0.12, 0.14, 2.38]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.32} />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Dinding Kaca Panoramik 3 Sisi + Penutup Atap Shaft */}
+          <mesh position={[0, shaftH / 2, -1.14]}>
+            <boxGeometry args={[2.18, shaftH - 0.16, 0.04]} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.22} roughness={0.05} metalness={0.25} depthWrite={false} />
+          </mesh>
+          {[-1.14, 1.14].map((sx, si) => (
+            <mesh key={`lsg-${si}`} position={[sx, shaftH / 2, 0]}>
+              <boxGeometry args={[0.04, shaftH - 0.16, 2.18]} />
+              <meshStandardMaterial color="#dbeafe" transparent opacity={0.22} roughness={0.05} metalness={0.25} depthWrite={false} />
+            </mesh>
+          ))}
+          <mesh position={[0, shaftH, 0]} castShadow>
+            <boxGeometry args={[2.46, 0.14, 2.46]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.35} />
+          </mesh>
+
+          {/* Portal Lift Lantai Dasar (G) & Upper Concourse (L1) — 0% Celah Hitam + Pintu Geser Proximity! */}
+          <RealisticElevatorPortal3D
+            position={[0, 0.015, 1.16]}
+            floorLabel="G"
+            totalHeight={3.05}
+            portalWidth={2.38}
+            doorOpenWidth={1.24}
+            doorHeight={2.24}
+            signTex={liftSignTex}
+          />
+          <RealisticElevatorPortal3D
+            position={[0, TOP_CONCOURSE_H, 1.16]}
+            floorLabel="L1"
+            totalHeight={upperPortalH}
+            portalWidth={2.38}
+            doorOpenWidth={1.24}
+            doorHeight={2.16}
+            signTex={liftSignTex}
+          />
+
+          {/* Kabin Lift 3D di Dalam Shaft (Interior Kayu Oak + Handrail + Plafon LED Hangat) */}
+          <group position={[0, lf.carY, 0]}>
+            <mesh position={[0, 0.06, 0]}>
+              <boxGeometry args={[1.96, 0.12, 1.96]} />
+              <meshStandardMaterial color="#334155" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 1.22, -0.94]}>
+              <boxGeometry args={[1.92, 2.24, 0.06]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.48} />
+            </mesh>
+            <mesh position={[0, 0.96, -0.86]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.02, 0.02, 1.65, 8]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.16} />
+            </mesh>
+            <mesh position={[0, 2.34, 0]}>
+              <boxGeometry args={[1.96, 0.08, 1.96]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.6} />
+            </mesh>
+            <mesh position={[0, 2.29, 0]}>
+              <boxGeometry args={[1.4, 0.02, 1.4]} />
+              <meshBasicMaterial color="#fffbeb" />
+            </mesh>
           </group>
-        );
-      })}
+        </group>
+      ))}
     </group>
   );
 }
 
 /**
- * 2C. EMPAT FASILITAS FUNGSIONAL SUDUT PITCHSIDE (+1.70m — V11-4, Menggantikan Bekas Corner VIP 1:1 sesuai Mockup Item 4!)
- * - Sudut SW & SE: Tribun Ramah Disabilitas / Wheelchair Viewing Deck (3 Petak Biru + 3 Kursi Roda 3D + Kursi Pendamping + Ramp)
- * - Sudut NW: Dek Kamera Siaran TV & Fotografer Media (2 Kamera Broadcast Tripod Lensa Telefoto + Meja Liputan 3 Laptop)
- * - Sudut NE: Pos Medis, Paramedis & Tandu Darurat (Tandu Roda Oranye, Lemari AED/P3K Hijau, Meja Tas Trauma Medis & Kursi Siaga)
+ * V14 — ELEVATED WHEELCHAIR / ACCESSIBLE VIEWING DECKS (+6.20m Upper Concourse):
+ * POV Lurus & Luas (10 Slot Total):
+ * - South Left & Right (6 slot di belakang Baris 9 Selatan menghadap -Z)
+ * - East NE & SE (4 slot di belakang Baris 9 Timur di luar kanopi Sky-VIP |Z|>18.0, dekat Lift Timur!)
  */
-function FunctionalCornerPlatforms() {
+function ElevatedWheelchairDecks() {
   const oakTex = useMemo(
     () => (typeof document !== "undefined" ? createWoodPlankTexture("oak", 2, 2) : null),
     [],
@@ -1016,7 +1143,6 @@ function FunctionalCornerPlatforms() {
     g.strokeStyle = "#ffffff";
     g.lineWidth = 12;
     g.strokeRect(14, 14, 228, 228);
-    // Simbol Kursi Roda Internasional Putih Bersih
     g.beginPath();
     g.arc(116, 162, 42, 0.35, Math.PI * 1.65);
     g.stroke();
@@ -1035,351 +1161,167 @@ function FunctionalCornerPlatforms() {
     return tex;
   }, []);
 
-  const firstAidSignTex = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const g = c.getContext("2d");
-    if (!g) return null;
-    g.fillStyle = "#15803d";
-    g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = 14;
-    g.strokeRect(12, 12, 232, 232);
-    g.fillStyle = "#ffffff";
-    g.fillRect(102, 48, 52, 160);
-    g.fillRect(48, 102, 160, 52);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }, []);
-
   useEffect(() => {
     return () => {
       oakTex?.dispose();
       wheelchairBayTex?.dispose();
-      firstAidSignTex?.dispose();
     };
-  }, [oakTex, wheelchairBayTex, firstAidSignTex]);
+  }, [oakTex, wheelchairBayTex]);
+
+  const WheelchairUnit = ({ pos, rotY }: { pos: [number, number, number]; rotY: number }) => (
+    <group position={pos} rotation={[0, rotY, 0]}>
+      {wheelchairBayTex && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
+          <planeGeometry args={[1.05, 1.24]} />
+          <meshBasicMaterial map={wheelchairBayTex} polygonOffset polygonOffsetFactor={-2} />
+        </mesh>
+      )}
+      {[-0.28, 0.28].map((wx, wi) => (
+        <group key={`wh-${wi}`} position={[wx, 0.3, -0.08]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh>
+            <torusGeometry args={[0.28, 0.022, 8, 18]} />
+            <meshStandardMaterial color="#18181b" roughness={0.75} />
+          </mesh>
+          <mesh>
+            <torusGeometry args={[0.23, 0.01, 6, 16]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.46, 0.02]} castShadow>
+        <boxGeometry args={[0.46, 0.05, 0.44]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.65} />
+      </mesh>
+      <mesh position={[0, 0.72, -0.18]} castShadow>
+        <boxGeometry args={[0.46, 0.48, 0.05]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.65} />
+      </mesh>
+    </group>
+  );
+
+  const CompanionSeat = ({ pos, rotY }: { pos: [number, number, number]; rotY: number }) => (
+    <group position={pos} rotation={[0, rotY, 0]}>
+      <mesh position={[0, 0.42, 0]} castShadow>
+        <boxGeometry args={[0.44, 0.05, 0.42]} />
+        <meshStandardMaterial color="#334155" roughness={0.58} />
+      </mesh>
+      <mesh position={[0, 0.68, -0.19]} castShadow>
+        <boxGeometry args={[0.44, 0.46, 0.05]} />
+        <meshStandardMaterial color="#334155" roughness={0.58} />
+      </mesh>
+      {[
+        [-0.18, -0.16],
+        [0.18, -0.16],
+        [-0.18, 0.16],
+        [0.18, 0.16],
+      ].map(([lx, lz], li) => (
+        <mesh key={`cs-${li}`} position={[lx, 0.21, lz]}>
+          <cylinderGeometry args={[0.015, 0.015, 0.42, 6]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.7} />
+        </mesh>
+      ))}
+    </group>
+  );
 
   return (
     <group>
-      {/* ==================== 1. SUDUT SW & SE: DEK KURSOR RODA & DISABILITAS (5.6m x 5.2m, top +1.85m, |X|=16.10..21.70, |Z|=21.15..26.35) ==================== */}
-      {([-1, 1] as Array<-1 | 1>).map((xSign, di) => {
-        const cx = xSign * 18.9;
-        const cz = 23.75;
-        const faceYaw = xSign > 0 ? -Math.PI / 2 : Math.PI / 2;
-        return (
-          <group key={`difabel-${di}`} position={[cx, BASE_STEP_H, cz]}>
-            {/* Pelat Dek Kayu Oak + Jalur Akses Batu Belakang (y = +1.70..+1.85m) */}
-            <mesh position={[-xSign * 0.52, 0.075, 0]} receiveShadow>
-              <boxGeometry args={[4.52, 0.15, 5.16]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#c89a68" roughness={0.48} />
-            </mesh>
-            <mesh position={[xSign * 2.26, 0.075, 0]} receiveShadow>
-              <boxGeometry args={[1.04, 0.15, 5.16]} />
-              <meshStandardMaterial color="#d6d3cd" roughness={0.72} />
-            </mesh>
-            <mesh position={[xSign * 2.7, 0.96, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.022, 0.022, 4.6, 8]} />
-              <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-            </mesh>
-            {/* Pagar Kaca Pengaman Depan (+1.85m, menyisakan celah akses servis 1.1m di |Z|=21.15..22.25) */}
-            <mesh position={[-xSign * 2.74, 0.58, 0.56]}>
-              <boxGeometry args={[0.035, 0.86, 4.0]} />
-              <meshStandardMaterial
-                color="#dbeafe"
-                transparent
-                opacity={0.22}
-                roughness={0.05}
-                metalness={0.2}
-                depthWrite={false}
-              />
-            </mesh>
-            <mesh position={[-xSign * 2.74, 1.02, 0.56]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.022, 0.022, 4.02, 8]} />
-              <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-            </mesh>
-
-            {/* 3 Petak Marka Biru Kursi Roda + 3 Unit Kursi Roda 3D Detail + 2 Kursi Pendamping */}
-            {[-1.55, 0.0, 1.55].map((bz, bi) => (
-              <group key={`wcbay-${bi}`} position={[-xSign * 1.92, 0.155, bz]}>
-                {wheelchairBayTex && (
-                  <mesh rotation={[-Math.PI / 2, 0, faceYaw]}>
-                    <planeGeometry args={[1.18, 0.96]} />
-                    <meshBasicMaterial map={wheelchairBayTex} />
-                  </mesh>
-                )}
-                <group position={[xSign * 0.08, 0, 0]} rotation={[0, faceYaw, 0]}>
-                  {[-0.28, 0.28].map((wx, wi) => (
-                    <group key={`wh-${wi}`} position={[wx, 0.3, -0.08]} rotation={[0, Math.PI / 2, 0]}>
-                      <mesh>
-                        <torusGeometry args={[0.28, 0.022, 8, 20]} />
-                        <meshStandardMaterial color="#18181b" roughness={0.75} />
-                      </mesh>
-                      <mesh>
-                        <torusGeometry args={[0.23, 0.01, 6, 18]} />
-                        <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-                      </mesh>
-                      <mesh rotation={[Math.PI / 2, 0, 0]}>
-                        <cylinderGeometry args={[0.03, 0.03, 0.04, 8]} />
-                        <meshStandardMaterial color="#94a3b8" metalness={0.8} />
-                      </mesh>
-                    </group>
-                  ))}
-                  {[-0.22, 0.22].map((fx, fi) => (
-                    <mesh key={`fc-${fi}`} position={[fx, 0.09, 0.24]} rotation={[0, 0, Math.PI / 2]}>
-                      <cylinderGeometry args={[0.08, 0.08, 0.025, 12]} />
-                      <meshStandardMaterial color="#18181b" roughness={0.75} />
-                    </mesh>
-                  ))}
-                  <mesh position={[0, 0.46, 0.02]} castShadow>
-                    <boxGeometry args={[0.46, 0.05, 0.44]} />
-                    <meshStandardMaterial color="#1e293b" roughness={0.65} />
-                  </mesh>
-                  <mesh position={[0, 0.72, -0.18]} castShadow>
-                    <boxGeometry args={[0.46, 0.48, 0.05]} />
-                    <meshStandardMaterial color="#1e293b" roughness={0.65} />
-                  </mesh>
-                  {[-0.24, 0.24].map((ax, ai) => (
-                    <mesh key={`wa-${ai}`} position={[ax, 0.62, 0.02]}>
-                      <boxGeometry args={[0.04, 0.04, 0.38]} />
-                      <meshStandardMaterial color="#334155" />
-                    </mesh>
-                  ))}
-                </group>
-              </group>
-            ))}
-            {[-0.78, 0.78].map((czOff, ci) => (
-              <group key={`comp-${ci}`} position={[-xSign * 1.84, 0.155, czOff]} rotation={[0, faceYaw, 0]}>
-                <mesh position={[0, 0.42, 0]} castShadow>
-                  <boxGeometry args={[0.42, 0.05, 0.4]} />
-                  <meshStandardMaterial color="#334155" roughness={0.6} />
-                </mesh>
-                <mesh position={[0, 0.66, -0.18]} castShadow>
-                  <boxGeometry args={[0.42, 0.44, 0.05]} />
-                  <meshStandardMaterial color="#334155" roughness={0.6} />
-                </mesh>
-                {[
-                  [-0.18, -0.16],
-                  [0.18, -0.16],
-                  [-0.18, 0.16],
-                  [0.18, 0.16],
-                ].map(([lx, lz], li) => (
-                  <mesh key={`cl-${li}`} position={[lx, 0.21, lz]}>
-                    <cylinderGeometry args={[0.014, 0.014, 0.42, 6]} />
-                    <meshStandardMaterial color="#1e293b" metalness={0.7} />
-                  </mesh>
-                ))}
-              </group>
-            ))}
-          </group>
-        );
-      })}
-
-      {/* ==================== 2. SUDUT NW: DEK KAMERA SIARAN TV & MEDIA (5.6m x 5.2m, top +1.85m, 1:1 Mockup Item 4) ==================== */}
-      <group position={[-18.9, BASE_STEP_H, -23.75]}>
-        <mesh position={[0, 0.075, 0]} receiveShadow>
-          <boxGeometry args={[5.56, 0.15, 5.16]} />
-          <meshStandardMaterial map={oakTex || undefined} color="#bf9261" roughness={0.5} />
-        </mesh>
-        <mesh position={[2.74, 0.58, -0.56]}>
-          <boxGeometry args={[0.035, 0.86, 4.0]} />
-          <meshStandardMaterial
-            color="#dbeafe"
-            transparent
-            opacity={0.22}
-            roughness={0.05}
-            metalness={0.2}
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[2.74, 1.02, -0.56]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.022, 0.022, 4.02, 8]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
-        </mesh>
-
-        {/* 2 Kamera Siaran TV Lensa Putih Panjang + Kabel SDI Melingkar */}
-        {[-1.18, 1.18].map((kz, ki) => (
-          <group key={`tvcam-${ki}`} position={[1.45, 0.15, kz]} rotation={[0, Math.atan2(18.9, 23.75 + kz), 0]}>
-            {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((ang, li) => (
-              <mesh
-                key={`tleg-${li}`}
-                position={[Math.sin(ang) * 0.24, 0.56, Math.cos(ang) * 0.24]}
-                rotation={[Math.cos(ang) * -0.28, 0, Math.sin(ang) * 0.28]}
-              >
-                <cylinderGeometry args={[0.022, 0.016, 1.18, 8]} />
-                <meshStandardMaterial color="#18181b" metalness={0.72} roughness={0.3} />
-              </mesh>
-            ))}
-            <mesh position={[0, 1.16, 0]}>
-              <cylinderGeometry args={[0.09, 0.11, 0.14, 12]} />
-              <meshStandardMaterial color="#27272a" metalness={0.7} roughness={0.3} />
-            </mesh>
-            <mesh position={[0, 1.34, -0.06]} castShadow>
-              <boxGeometry args={[0.26, 0.26, 0.44]} />
-              <meshStandardMaterial color="#18181b" roughness={0.45} metalness={0.4} />
-            </mesh>
-            <mesh position={[0, 1.33, 0.36]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.088, 0.078, 0.5, 14]} />
-              <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.35} />
-            </mesh>
-            <mesh position={[0, 1.33, 0.62]} rotation={[Math.PI / 2, 0, 0]}>
-              <boxGeometry args={[0.22, 0.08, 0.18]} />
-              <meshStandardMaterial color="#0f172a" roughness={0.5} />
-            </mesh>
-            <mesh position={[-0.42, 0.02, -0.3]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.24, 0.026, 8, 18]} />
-              <meshStandardMaterial color="#1e293b" roughness={0.75} />
-            </mesh>
-          </group>
-        ))}
-
-        {/* Meja Kerja Hitam Media + 3 Laptop + 3 Bangku Bulat */}
-        <group position={[-0.95, 0.15, 0]}>
-          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.78, 0.88, 3.8]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.5} />
+      {/* 1. SOUTH ELEVATED ACCESSIBLE DECKS (Left & Right di belakang Baris 9 Selatan, menghadap -Z) */}
+      {([-1, 1] as Array<-1 | 1>).map((xSign, si) => (
+        <group key={`sacc-${si}`} position={[xSign * 8.0, TOP_CONCOURSE_H, 36.8]}>
+          {/* Platform Kayu Oak Raised +0.18m */}
+          <mesh position={[0, 0.09, 0]} castShadow receiveShadow>
+            <boxGeometry args={[7.2, 0.18, 2.5]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#b98b5a" roughness={0.48} />
           </mesh>
-          {[-1.25, 0.0, 1.25].map((lz, li) => (
-            <React.Fragment key={`mpr-${li}`}>
-              <group position={[0.08, 0.89, lz]} rotation={[0, Math.PI / 2, 0]}>
-                <mesh>
-                  <boxGeometry args={[0.38, 0.015, 0.26]} />
-                  <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.25} />
-                </mesh>
-                <mesh position={[0, 0.12, -0.12]} rotation={[0.25, 0, 0]}>
-                  <boxGeometry args={[0.38, 0.24, 0.014]} />
-                  <meshStandardMaterial color="#1e293b" />
-                </mesh>
-                <mesh position={[0, 0.12, -0.112]} rotation={[0.25, 0, 0]}>
-                  <planeGeometry args={[0.34, 0.21]} />
-                  <meshBasicMaterial color="#e2e8f0" />
-                </mesh>
-              </group>
-              <group position={[-0.75, 0, lz]}>
-                <mesh position={[0, 0.56, 0]}>
-                  <cylinderGeometry args={[0.19, 0.19, 0.05, 14]} />
-                  <meshStandardMaterial color="#475569" roughness={0.55} />
-                </mesh>
-                <mesh position={[0, 0.28, 0]}>
-                  <cylinderGeometry args={[0.026, 0.042, 0.56, 8]} />
-                  <meshStandardMaterial color="#334155" metalness={0.7} />
-                </mesh>
-              </group>
+          {/* Ramp Landai Akses Kursi Roda di Sisi Luar */}
+          <mesh position={[xSign * 4.4, 0.08, 0]} rotation={[0, 0, xSign * -0.11]} receiveShadow>
+            <boxGeometry args={[1.7, 0.06, 2.3]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.82} />
+          </mesh>
+          {/* Pagar Pengaman Belakang & Handrail Depan */}
+          <mesh position={[0, 1.06, -1.18]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.022, 0.022, 7.1, 8]} />
+            <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
+          </mesh>
+          {/* 3 Slot Kursi Roda + 3 Kursi Pendamping */}
+          {[-2.4, 0.0, 2.4].map((bx, bi) => (
+            <React.Fragment key={`sw-${bi}`}>
+              <WheelchairUnit pos={[bx - 0.36, 0.18, -0.3]} rotY={Math.PI} />
+              <CompanionSeat pos={[bx + 0.56, 0.18, -0.25]} rotY={Math.PI} />
             </React.Fragment>
           ))}
         </group>
-      </group>
+      ))}
 
-      {/* ==================== 3. SUDUT NE: POS MEDIS, PARAMEDIS & TANDU DARURAT (5.6m x 5.2m, top +1.85m, 1:1 Mockup Item 4) ==================== */}
-      <group position={[18.9, BASE_STEP_H, -23.75]}>
-        <mesh position={[0, 0.075, 0]} receiveShadow>
-          <boxGeometry args={[5.56, 0.15, 5.16]} />
-          <meshStandardMaterial color="#dce1e7" roughness={0.62} />
-        </mesh>
-        <mesh position={[-2.74, 0.58, -0.56]}>
-          <boxGeometry args={[0.035, 0.86, 4.0]} />
-          <meshStandardMaterial
-            color="#dbeafe"
-            transparent
-            opacity={0.22}
-            roughness={0.05}
-            metalness={0.2}
-            depthWrite={false}
-          />
-        </mesh>
-
-        {/* Plakat Palang Hijau Medis + Kotak Lemari AED & P3K */}
-        {firstAidSignTex && (
-          <group position={[0.45, 1.65, -2.42]}>
-            <mesh position={[0, 0.5, 0]}>
-              <planeGeometry args={[0.44, 0.44]} />
-              <meshBasicMaterial map={firstAidSignTex} />
-            </mesh>
-            <mesh position={[0, -0.05, 0.1]} castShadow>
-              <boxGeometry args={[0.56, 0.56, 0.2]} />
-              <meshStandardMaterial color="#16a34a" roughness={0.42} />
-            </mesh>
-            <mesh position={[0, -0.05, 0.205]}>
-              <planeGeometry args={[0.34, 0.34]} />
-              <meshBasicMaterial map={firstAidSignTex} />
-            </mesh>
-          </group>
-        )}
-
-        {/* Tandu Roda Oranye Berangka Chrome X-Scissor */}
-        <group position={[-0.65, 0.15, -0.75]} rotation={[0, 0.32, 0]}>
-          <mesh position={[-0.22, 0.68, 0]} castShadow>
-            <boxGeometry args={[1.55, 0.1, 0.6]} />
-            <meshStandardMaterial color="#f97316" roughness={0.48} />
+      {/* 2. EAST ELEVATED ACCESSIBLE DECKS (NE dekat Lift Timur & SE di luar Sky-VIP |Z|>18.0, menghadap -X) */}
+      {([-1, 1] as Array<-1 | 1>).map((zSign, ei) => (
+        <group key={`eacc-${ei}`} position={[26.4, TOP_CONCOURSE_H, zSign * 19.6]}>
+          <mesh position={[0, 0.09, 0]} castShadow receiveShadow>
+            <boxGeometry args={[2.5, 0.18, 2.8]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#b98b5a" roughness={0.48} />
           </mesh>
-          <mesh position={[0.72, 0.78, 0]} rotation={[0, 0, 0.35]} castShadow>
-            <boxGeometry args={[0.5, 0.09, 0.6]} />
-            <meshStandardMaterial color="#f97316" roughness={0.48} />
+          <mesh position={[0, 0.08, zSign * 2.1]} rotation={[zSign * 0.12, 0, 0]} receiveShadow>
+            <boxGeometry args={[2.3, 0.06, 1.5]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.82} />
           </mesh>
-          <mesh position={[0, 0.62, 0]}>
-            <boxGeometry args={[2.06, 0.04, 0.64]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.82} roughness={0.22} />
+          <mesh position={[-1.18, 1.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.022, 0.022, 2.7, 8]} />
+            <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
           </mesh>
-          {[-0.68, 0.68].map((sx, si) =>
-            [-0.27, 0.27].map((sz, szi) => (
-              <React.Fragment key={`strw-${si}-${szi}`}>
-                <mesh position={[sx, 0.34, sz]} rotation={[0, 0, si === 0 ? 0.45 : -0.45]}>
-                  <cylinderGeometry args={[0.018, 0.018, 0.68, 8]} />
-                  <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.22} />
-                </mesh>
-                <mesh position={[sx, 0.06, sz]} rotation={[Math.PI / 2, 0, 0]}>
-                  <cylinderGeometry args={[0.06, 0.06, 0.03, 10]} />
-                  <meshStandardMaterial color="#1e293b" roughness={0.7} />
-                </mesh>
-              </React.Fragment>
-            )),
-          )}
+          <WheelchairUnit pos={[-0.3, 0.18, -0.78]} rotY={-Math.PI / 2} />
+          <CompanionSeat pos={[-0.25, 0.18, 0.05]} rotY={-Math.PI / 2} />
+          <WheelchairUnit pos={[-0.3, 0.18, 0.85]} rotY={-Math.PI / 2} />
         </group>
+      ))}
+    </group>
+  );
+}
 
-        {/* Meja Putih Medis + Tas Medis Merah + Tangga Keselamatan Kuning */}
-        <group position={[1.15, 0.15, 0.85]}>
-          <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.76, 0.04, 1.55]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.35} />
-          </mesh>
-          {[
-            [-0.32, -0.68],
-            [0.32, -0.68],
-            [-0.32, 0.68],
-            [0.32, 0.68],
-          ].map(([lx, lz], li) => (
-            <mesh key={`mtl-${li}`} position={[lx, 0.36, lz]}>
-              <cylinderGeometry args={[0.018, 0.018, 0.72, 8]} />
-              <meshStandardMaterial color="#94a3b8" metalness={0.75} />
+/**
+ * V14 — COMPACT PITCHSIDE OPS (Kamera Siaran TV & Tandu Medis Ringkas di Ceruk Segitiga Sudut Lapangan).
+ */
+function CompactPitchsideOps() {
+  const camPositions: Array<{ pos: [number, number, number]; yaw: number }> = [
+    { pos: [-15.7, 0.01, -22.2], yaw: Math.PI / 4 },
+    { pos: [15.7, 0.01, -22.2], yaw: -Math.PI / 4 },
+    { pos: [-15.7, 0.01, 22.2], yaw: (Math.PI * 3) / 4 },
+  ];
+
+  return (
+    <group>
+      {camPositions.map((c, ci) => (
+        <group key={`pcam-${ci}`} position={c.pos} rotation={[0, c.yaw, 0]}>
+          {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((ang, li) => (
+            <mesh
+              key={`plg-${li}`}
+              position={[Math.sin(ang) * 0.22, 0.56, Math.cos(ang) * 0.22]}
+              rotation={[Math.cos(ang) * -0.26, 0, Math.sin(ang) * 0.26]}
+            >
+              <cylinderGeometry args={[0.02, 0.015, 1.16, 8]} />
+              <meshStandardMaterial color="#18181b" metalness={0.72} roughness={0.3} />
             </mesh>
           ))}
-          <mesh position={[0, 0.88, -0.24]} castShadow>
-            <boxGeometry args={[0.4, 0.28, 0.58]} />
-            <meshStandardMaterial color="#dc2626" roughness={0.55} />
+          <mesh position={[0, 1.28, -0.05]} castShadow>
+            <boxGeometry args={[0.24, 0.24, 0.42]} />
+            <meshStandardMaterial color="#18181b" roughness={0.45} metalness={0.4} />
           </mesh>
-          <mesh position={[-0.205, 0.88, -0.24]}>
-            <boxGeometry args={[0.01, 0.06, 0.54]} />
-            <meshBasicMaterial color="#fde047" />
+          <mesh position={[0, 1.28, 0.34]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.08, 0.072, 0.46, 12]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.35} />
           </mesh>
-          <mesh position={[0, 0.83, 0.36]} castShadow>
-            <boxGeometry args={[0.28, 0.18, 0.3]} />
-            <meshStandardMaterial color="#b91c1c" roughness={0.5} />
-          </mesh>
-          {/* Tangga Keselamatan Kuning Petugas Medis */}
-          <group position={[-0.85, 0, 1.15]}>
-            <mesh position={[0, 0.11, 0.18]} castShadow>
-              <boxGeometry args={[0.44, 0.22, 0.26]} />
-              <meshStandardMaterial color="#eab308" roughness={0.45} />
-            </mesh>
-            <mesh position={[0, 0.22, -0.06]} castShadow>
-              <boxGeometry args={[0.44, 0.44, 0.26]} />
-              <meshStandardMaterial color="#eab308" roughness={0.45} />
-            </mesh>
-          </group>
         </group>
+      ))}
+
+      {/* Tandu Darurat Oranye & Kotak Medis di Ceruk Sudut SE Apron */}
+      <group position={[15.9, 0.01, 22.3]} rotation={[0, -Math.PI / 4, 0]}>
+        <mesh position={[0, 0.64, 0]} castShadow>
+          <boxGeometry args={[1.85, 0.09, 0.58]} />
+          <meshStandardMaterial color="#f97316" roughness={0.48} />
+        </mesh>
+        <mesh position={[0, 0.32, 0]}>
+          <boxGeometry args={[1.65, 0.58, 0.5]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.78} roughness={0.25} />
+        </mesh>
       </group>
     </group>
   );
@@ -1484,45 +1426,83 @@ function GroundCornerOperationalRooms() {
               <meshBasicMaterial color="#fffbeb" />
             </mesh>
 
-            {/* Fasad Depan Menghadap Concourse: Bingkai Kayu Oak + Kaca Bening + Pintu Masuk + Plakat Nama */}
-            <mesh position={[frontX, 0.45, -1.35]} receiveShadow>
-              <boxGeometry args={[0.18, 0.9, 2.9]} />
+            {/* Fasad Depan V15 Menghadap Concourse: Jendela Kaca Bermullion Rapat + Pintu 3D Tertutup + Lintel */}
+            {/* 1. Bay Jendela Kaca (localZ = -2.75 .. +0.35, lebar 3.10m) */}
+            <mesh position={[frontX, 0.45, -1.2]} receiveShadow>
+              <boxGeometry args={[0.2, 0.9, 3.12]} />
               <meshStandardMaterial color="#dad5cd" roughness={0.74} />
             </mesh>
-            <mesh position={[frontX, 1.75, -1.35]}>
-              <boxGeometry args={[0.05, 1.7, 2.75]} />
+            <mesh position={[frontX, 0.92, -1.2]}>
+              <boxGeometry args={[0.24, 0.05, 3.14]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.35} />
+            </mesh>
+            <mesh position={[frontX, 1.72, -1.2]}>
+              <boxGeometry args={[0.05, 1.56, 3.06]} />
               <meshStandardMaterial
                 color="#dbeafe"
                 transparent
-                opacity={0.22}
-                roughness={0.06}
+                opacity={0.24}
+                roughness={0.05}
+                metalness={0.22}
                 depthWrite={false}
               />
             </mesh>
-            <mesh position={[frontX, 2.82, 0]} receiveShadow>
-              <boxGeometry args={[0.22, 0.56, 5.8]} />
+            {/* Mullion Kaca Vertikal Rapat */}
+            {[-2.74, -1.7, -0.68, 0.35].map((zm, mi) => (
+              <mesh key={`gcr-m-${mi}`} position={[frontX, 1.72, zm]}>
+                <boxGeometry args={[0.14, 1.62, 0.08]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.34} />
+              </mesh>
+            ))}
+
+            {/* 2. Bay Pintu 3D Tertutup Rapat (localZ = +0.35 .. +2.75, center +1.55) */}
+            {(() => {
+              const isWide = rm.key === "se" || rm.key === "ne";
+              const doorW = isWide ? 1.68 : 1.2;
+              const pierW = (2.4 - doorW) / 2;
+              const doorVariant =
+                rm.key === "ne"
+                  ? "double_glass"
+                  : rm.key === "nw"
+                    ? "double_frosted"
+                    : "security_rfid_steel";
+              return (
+                <>
+                  <mesh position={[frontX, 1.25, 0.35 + pierW / 2]} receiveShadow>
+                    <boxGeometry args={[0.2, 2.5, pierW + 0.02]} />
+                    <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+                  </mesh>
+                  <mesh position={[frontX, 1.25, 2.75 - pierW / 2]} receiveShadow>
+                    <boxGeometry args={[0.2, 2.5, pierW + 0.02]} />
+                    <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+                  </mesh>
+                  <ArchitecturalDoor3D
+                    position={[frontX, 0.02, 1.55]}
+                    rotY={faceConcourseYaw}
+                    width={doorW}
+                    height={2.46}
+                    variant={doorVariant}
+                    isDouble={isWide}
+                    oakTex={oakTex}
+                    frameDepth={0.22}
+                    triggerDistance={3.2}
+                  />
+                </>
+              );
+            })()}
+
+            {/* 3. Lintel Penutup Atas Menerus 5.80m (y = 2.48..3.10m -> 0 mm celah!) + Signage */}
+            <mesh position={[frontX, 2.79, 0]} receiveShadow>
+              <boxGeometry args={[0.24, 0.62, 5.8]} />
               <meshStandardMaterial color="#dad5cd" roughness={0.76} />
-            </mesh>
-            {/* Daun Pintu Kayu-Kaca (SE = Pintu Servis Ganda Baja-Kayu) */}
-            <mesh position={[frontX, 1.25, 1.45]} castShadow>
-              <boxGeometry args={[0.08, 2.5, rm.key === "se" ? 1.8 : 1.15]} />
-              <meshStandardMaterial
-                map={oakTex || undefined}
-                color={rm.key === "se" ? "#78716c" : "#a87c51"}
-                roughness={0.5}
-              />
-            </mesh>
-            <mesh position={[frontX, 1.55, 0.2]} castShadow>
-              <boxGeometry args={[0.2, 2.6, 0.16]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
             </mesh>
             {rm.signTex && (
               <mesh
-                position={[frontX + rm.xSign * 0.13, 2.82, 0]}
+                position={[frontX + rm.xSign * 0.145, 2.79, 0]}
                 rotation={[0, faceConcourseYaw, 0]}
               >
                 <planeGeometry args={[3.4, 0.42]} />
-                <meshBasicMaterial map={rm.signTex} />
+                <meshBasicMaterial map={rm.signTex} polygonOffset polygonOffsetFactor={-4} />
               </mesh>
             )}
 
@@ -1691,6 +1671,9 @@ function StadiumConcourseWasteBins() {
     { pos: [5.5, TOP_CONCOURSE_H, nsBinZ], rotY: Math.PI },
     { pos: [-5.5, TOP_CONCOURSE_H, -nsBinZ], rotY: 0 },
     { pos: [5.5, TOP_CONCOURSE_H, -nsBinZ], rotY: 0 },
+
+    { pos: [-2.2, TOP_CONCOURSE_H, nsBinZ + 0.4], rotY: Math.PI },
+    { pos: [2.2, TOP_CONCOURSE_H, nsBinZ + 0.4], rotY: Math.PI },
   ];
 
   return (
@@ -1722,8 +1705,9 @@ export function ArenaMainUpgradesMesh({
     <group>
       <BroadcastCommentatorBooth isCutawayOverview={isCutawayOverview} />
       <SpectatorVomitoryPortals isCutawayOverview={isCutawayOverview} />
-      <PitchsideServiceStaircases />
-      <FunctionalCornerPlatforms />
+      <PanoramicArenaLifts isCutawayOverview={isCutawayOverview} />
+      <ElevatedWheelchairDecks />
+      <CompactPitchsideOps />
       <GroundCornerOperationalRooms />
       <StadiumConcourseWasteBins />
     </group>
