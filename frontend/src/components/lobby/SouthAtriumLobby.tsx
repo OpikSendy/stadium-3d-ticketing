@@ -265,35 +265,34 @@ export function SouthAtriumLobby({
         <meshStandardMaterial color="#dad5cd" roughness={0.78} />
       </mesh>
 
-      {/* Dinding Samping Timur Atrium: Terbuka Portal 4.0m (z = +48.0..+52.0) Menuju Garuda Food Hall (Fase 4)! */}
+      {/* Dinding Samping Timur Atrium: Portal 3.4m (z = +49.8..+53.2) Menuju Glass-Oak Gallery Food Hall */}
       <group position={[25.9, 0, 0]}>
-        <mesh position={[0, 2.9, 46.0]} castShadow receiveShadow>
-          <boxGeometry args={[0.36, 5.8, 4.0]} />
+        <mesh position={[0, 2.9, 46.9]} castShadow receiveShadow>
+          <boxGeometry args={[0.36, 5.8, 5.8]} />
           <meshStandardMaterial color="#dad5cd" roughness={0.78} />
         </mesh>
-        <mesh position={[0, 2.9, 52.95]} castShadow receiveShadow>
-          <boxGeometry args={[0.36, 5.8, 1.9]} />
+        <mesh position={[0, 2.9, 53.55]} castShadow receiveShadow>
+          <boxGeometry args={[0.36, 5.8, 0.7]} />
           <meshStandardMaterial color="#dad5cd" roughness={0.78} />
         </mesh>
-        <mesh position={[0, 4.7, 50.0]} castShadow receiveShadow>
-          <boxGeometry args={[0.36, 2.2, 4.0]} />
+        <mesh position={[0, 4.34, 51.5]} castShadow receiveShadow>
+          <boxGeometry args={[0.36, 2.92, 3.4]} />
           <meshStandardMaterial color="#dad5cd" roughness={0.78} />
         </mesh>
-        {/* Kusen Kayu Oak Portal Food Hall + Signage */}
-        {[48.05, 51.95].map((zp, pi) => (
-          <mesh key={`fhp-${pi}`} position={[0, 1.8, zp]}>
-            <boxGeometry args={[0.42, 3.6, 0.14]} />
+        {[49.82, 53.18].map((zp, pi) => (
+          <mesh key={`fhp-${pi}`} position={[0, 1.44, zp]}>
+            <boxGeometry args={[0.42, 2.88, 0.12]} />
             <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
           </mesh>
         ))}
-        <mesh position={[0, 3.62, 50.0]}>
-          <boxGeometry args={[0.42, 0.14, 4.05]} />
+        <mesh position={[0, 2.9, 51.5]}>
+          <boxGeometry args={[0.42, 0.12, 3.48]} />
           <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
         </mesh>
         {foodHallDirTex && (
-          <mesh position={[-0.22, 4.18, 50.0]} rotation={[0, -Math.PI / 2, 0]}>
-            <planeGeometry args={[3.4, 0.44]} />
-            <meshBasicMaterial map={foodHallDirTex} polygonOffset polygonOffsetFactor={-2} />
+          <mesh position={[-0.22, 3.48, 51.5]} rotation={[0, -Math.PI / 2, 0]}>
+            <planeGeometry args={[3.2, 0.42]} />
+            <meshBasicMaterial map={foodHallDirTex} polygonOffset polygonOffsetFactor={-4} />
           </mesh>
         )}
       </group>
