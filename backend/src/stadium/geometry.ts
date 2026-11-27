@@ -39,7 +39,7 @@ export const VENUE_SUGBK = {
   slug: "indonesia-futsal-arena",
   name: "Indonesia Futsal Arena",
   city: "Jakarta",
-  capacity: 1186,
+  capacity: 1178,
 };
 
 export const SEED_MATCHES: MatchSpec[] = [
@@ -190,8 +190,8 @@ export function generateSugbkGeometry(): { blocks: BlockSpec[]; seats: SeatSpec[
         const posY = BASE_SEAT_Y + r * ROW_RISE;
 
         for (let c = 0; c < COLS; c++) {
-          // V11-1: Bukaan West Midfield Player Vomitory (BLOK B-2 Baris 1-4, kolom tengah c=4..8) di depan Commentator!
-          if (cfg.standCode === "WEST" && b === 1 && r < 4 && c >= 4 && c <= 8) {
+          // V14: Bukaan West Midfield Player Vomitory (BLOK B-2 Baris 1-4, kolom c=3..9 -> 64cm clearance dari dinding terowongan!)
+          if (cfg.standCode === "WEST" && b === 1 && r < 4 && c >= 3 && c <= 9) {
             continue;
           }
           const offsetAlong = alongCenter - blockWidth / 2 + c * seatSpacing;

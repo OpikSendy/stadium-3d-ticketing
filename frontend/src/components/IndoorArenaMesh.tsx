@@ -59,20 +59,82 @@ function makeRoundedRectHolePath(w: number, l: number, rad: number): THREE.Path 
   return p;
 }
 
-function roofArchY(x: number, baseY = 15.1, rise = 4.5, halfSpan = 33.5): number {
+const ROOF_HALF_SPAN = 35.4;
+const ROOF_HALF_LEN = 45.4;
+const ROOF_CORNER_R = 9.9; // Konsentris +1.4m dari dinding 34x44 R=8.5
+const ROOF_BASE_Y = 15.15;
+const ROOF_RISE = 4.65;
+
+function roofArchY(
+  x: number,
+  baseY = ROOF_BASE_Y,
+  rise = ROOF_RISE,
+  halfSpan = ROOF_HALF_SPAN,
+): number {
   const t = Math.min(1, Math.abs(x) / halfSpan);
   return baseY + rise * (1 - t * t);
 }
 
+function roundedRectZMax(x: number, hw: number, hl: number, r: number): number {
+  const ax = Math.abs(x);
+  const cx = hw - r;
+  if (ax <= cx) return hl;
+  const dx = Math.min(r, ax - cx);
+  return hl - r + Math.sqrt(Math.max(0, r * r - dx * dx));
+}
+
+function roundedRectXMax(z: number, hw: number, hl: number, r: number): number {
+  const az = Math.abs(z);
+  const cz = hl - r;
+  if (az <= cz) return hw;
+  const dz = Math.min(r, az - cz);
+  return hw - r + Math.sqrt(Math.max(0, r * r - dz * dz));
+}
+
+function mergeNonIndexedGeometries(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const nonIndexed = parts.map((p) => {
+    const g = p.index ? p.toNonIndexed() : p;
+    if (!g.getAttribute("normal")) g.computeVertexNormals();
+    return g;
+  });
+  let totalVerts = 0;
+  for (const g of nonIndexed) totalVerts += g.getAttribute("position").count;
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  let offset = 0;
+
+  for (const g of nonIndexed) {
+    const pos = g.getAttribute("position");
+    const norm = g.getAttribute("normal");
+    for (let i = 0; i < pos.count; i++) {
+      const idx = (offset + i) * 3;
+      positions[idx] = pos.getX(i);
+      positions[idx + 1] = pos.getY(i);
+      positions[idx + 2] = pos.getZ(i);
+      normals[idx] = norm.getX(i);
+      normals[idx + 1] = norm.getY(i);
+      normals[idx + 2] = norm.getZ(i);
+    }
+    offset += pos.count;
+    g.dispose();
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 /**
- * Membangun perimeter loop halus untuk bangunan rounded-chamfer (R = 8.5m) agar
- * overhang atap 2.6m dan sabuk fasad lengkung tidak memiliki celah sudut.
+ * Membangun perimeter loop halus untuk bangunan rounded-chamfer (R = 8.5m).
  */
 function sampleRoundedRectLoop(
   hw: number,
   hl: number,
   rad: number,
-  cornerSegments = 8,
+  cornerSegments = 10,
 ): Array<{ x: number; z: number; nx: number; nz: number }> {
   const cx = hw - rad;
   const cz = hl - rad;
@@ -120,12 +182,10 @@ function buildAngledOverhangRingGeometry(
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  // Bottom soffit + Top sloped fascia + Outer rim
   for (let i = 0; i < n; i++) {
     const pIn = innerPts[i];
     const pOut = outerPts[i];
     const u = i / n;
-    // 0: inner bottom, 1: outer bottom, 2: outer top, 3: inner top
     positions.push(pIn.x, yInner, pIn.z);
     positions.push(pOut.x, yOuter, pOut.z);
     positions.push(pOut.x, yOuter + thickness, pOut.z);
@@ -137,11 +197,8 @@ function buildAngledOverhangRingGeometry(
     const nxt = (i + 1) % n;
     const b0 = i * 4;
     const b1 = nxt * 4;
-    // Bottom soffit (facing down)
     indices.push(b0 + 0, b0 + 1, b1 + 1, b0 + 0, b1 + 1, b1 + 0);
-    // Outer fascia
     indices.push(b0 + 1, b0 + 2, b1 + 2, b0 + 1, b1 + 2, b1 + 1);
-    // Top surface
     indices.push(b0 + 2, b0 + 3, b1 + 3, b0 + 2, b1 + 3, b1 + 2);
   }
 
@@ -153,22 +210,278 @@ function buildAngledOverhangRingGeometry(
   return geom;
 }
 
-function buildVaultedRoofGeometry(
-  halfSpan: number,
-  lengthZ: number,
+/**
+ * Kubah atap lengkung yang mengikuti kontur rounded-rectangle gedung secara eksak (nol sudut menonjol!).
+ */
+function buildRoundedVaultedRoofGeometry(
+  hw: number,
+  hl: number,
+  r: number,
   baseY: number,
   rise: number,
-  segX = 28,
+  archHalfSpan: number,
+  segX = 44,
+  segZ = 22,
 ): THREE.BufferGeometry {
-  const geom = new THREE.PlaneGeometry(halfSpan * 2, lengthZ, segX, 1);
-  geom.rotateX(-Math.PI / 2);
-  const pos = geom.getAttribute("position");
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    pos.setY(i, roofArchY(x, baseY, rise, halfSpan));
+  const colsZ = segZ + 1;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let ix = 0; ix <= segX; ix++) {
+    // Cosine distribution memberi kepadatan titik lebih tinggi di ujung lengkung Timur/Barat
+    const u = ix / segX;
+    const x = -hw * Math.cos(u * Math.PI);
+    const y = roofArchY(x, baseY, rise, archHalfSpan);
+    const zMax = roundedRectZMax(x, hw, hl, r);
+    for (let iz = 0; iz <= segZ; iz++) {
+      const v = iz / segZ;
+      const z = -zMax + v * (2 * zMax);
+      positions.push(x, y, z);
+      uvs.push(u, v);
+    }
   }
+
+  for (let ix = 0; ix < segX; ix++) {
+    for (let iz = 0; iz < segZ; iz++) {
+      const a = ix * colsZ + iz;
+      const b = (ix + 1) * colsZ + iz;
+      const c = ix * colsZ + (iz + 1);
+      const d = (ix + 1) * colsZ + (iz + 1);
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
   geom.computeVertexNormals();
   return geom;
+}
+
+/**
+ * Lis Tepi / Fascia Atap 360° (ketebalan 0.40m menutup sandwich antara atap luar dan plafon akustik).
+ */
+function buildVaultedRoofRimGeometry(
+  hw: number,
+  hl: number,
+  r: number,
+  baseY: number,
+  rise: number,
+  archHalfSpan: number,
+  thickness = 0.4,
+): THREE.BufferGeometry {
+  const pts = sampleRoundedRectLoop(hw, hl, r, 12);
+  const n = pts.length;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const yTop = roofArchY(p.x, baseY, rise, archHalfSpan) + 0.03;
+    const yBot = yTop - thickness;
+    positions.push(p.x, yBot, p.z);
+    positions.push(p.x, yTop, p.z);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const nxt = (i + 1) % n;
+    const a0 = i * 2;
+    const a1 = a0 + 1;
+    const b0 = nxt * 2;
+    const b1 = b0 + 1;
+    indices.push(a0, a1, b0, a1, b1, b0);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * 360° Curtain-Wall Kaca Transparan menutup seluruh celah (Timur, Barat, Utara, Selatan & 4 Sudut Lengkung)
+ * mulai dari puncak dinding atas (y=12.55m) menancap presisi ke dalam soffit atap lengkung!
+ */
+function build360CurtainWallGlassGeometry(
+  hw: number,
+  hl: number,
+  r: number,
+  yBottom: number,
+  roofBaseY: number,
+  roofRise: number,
+  roofHalfSpan: number,
+): THREE.BufferGeometry {
+  const pts = sampleRoundedRectLoop(hw, hl, r, 14);
+  const n = pts.length;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const yTop = roofArchY(p.x, roofBaseY, roofRise, roofHalfSpan) - 0.1;
+    const u = i / n;
+    positions.push(p.x, yBottom, p.z);
+    positions.push(p.x, yTop, p.z);
+    uvs.push(u * 24, 0, u * 24, 1);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const nxt = (i + 1) % n;
+    const a0 = i * 2;
+    const a1 = a0 + 1;
+    const b0 = nxt * 2;
+    const b1 = b0 + 1;
+    indices.push(a0, a1, b0, a1, b1, b0);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * Rangka Baja Curtain-Wall 360° (1 Merged BufferGeometry = 1 Draw Call!):
+ * - Mullion vertikal rapat (~2.8m) di sekeliling straights + 4 sudut lengkung
+ * - 3 tingkat transom horizontal yang otomatis berhenti mulus di lengkungan atap
+ * - Header beam lengkung atas & sill beam bawah penutup sambungan 0mm.
+ */
+function build360CurtainWallSteelFrameGeometry(
+  hw: number,
+  hl: number,
+  r: number,
+  yBottom: number,
+  roofBaseY: number,
+  roofRise: number,
+  roofHalfSpan: number,
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  const addBeam = (a: THREE.Vector3, b: THREE.Vector3, w: number, d: number) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 0.04) return;
+    const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+    const geom = new THREE.BoxGeometry(w, len, d);
+    const quat = new THREE.Quaternion().setFromUnitVectors(upVec, dir.clone().normalize());
+    const mat = new THREE.Matrix4().compose(mid, quat, new THREE.Vector3(1, 1, 1));
+    geom.applyMatrix4(mat);
+    parts.push(geom);
+  };
+
+  // Sample perimeter padat untuk rangka kontinu
+  const loop = sampleRoundedRectLoop(hw, hl, r, 10);
+  const n = loop.length;
+  const transomYs = [14.15, 15.85, 17.55];
+
+  for (let i = 0; i < n; i++) {
+    const p0 = loop[i];
+    const p1 = loop[(i + 1) % n];
+    const yTop0 = roofArchY(p0.x, roofBaseY, roofRise, roofHalfSpan) - 0.14;
+    const yTop1 = roofArchY(p1.x, roofBaseY, roofRise, roofHalfSpan) - 0.14;
+
+    // Header beam lengkung atas & sill beam bawah
+    addBeam(
+      new THREE.Vector3(p0.x, yTop0, p0.z),
+      new THREE.Vector3(p1.x, yTop1, p1.z),
+      0.24,
+      0.24,
+    );
+    addBeam(
+      new THREE.Vector3(p0.x, yBottom + 0.1, p0.z),
+      new THREE.Vector3(p1.x, yBottom + 0.1, p1.z),
+      0.22,
+      0.22,
+    );
+
+    // Subdivisi segmen panjang (straights) untuk menempatkan mullion tiap ~2.85m
+    const segLen = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+    const steps = Math.max(1, Math.round(segLen / 2.85));
+    for (let s = 0; s < steps; s++) {
+      const f = s / steps;
+      const mx = p0.x + (p1.x - p0.x) * f;
+      const mz = p0.z + (p1.z - p0.z) * f;
+      const yTop = roofArchY(mx, roofBaseY, roofRise, roofHalfSpan) - 0.14;
+      const h = yTop - yBottom;
+      if (h > 0.2) {
+        const mullion = new THREE.BoxGeometry(0.14, h, 0.22);
+        const nx = p0.nx * (1 - f) + p1.nx * f;
+        const nz = p0.nz * (1 - f) + p1.nz * f;
+        mullion.rotateY(Math.atan2(nx, nz));
+        mullion.translate(mx, yBottom + h / 2, mz);
+        parts.push(mullion);
+      }
+    }
+
+    // 3 Tingkat Transom Horizontal (otomatis terpotong presisi di lengkungan atap!)
+    for (const ty of transomYs) {
+      const ok0 = yTop0 > ty + 0.12;
+      const ok1 = yTop1 > ty + 0.12;
+      if (ok0 && ok1) {
+        addBeam(
+          new THREE.Vector3(p0.x, ty, p0.z),
+          new THREE.Vector3(p1.x, ty, p1.z),
+          0.12,
+          0.16,
+        );
+      } else if (ok0 !== ok1) {
+        // Interpolasi titik potong tepat di lengkungan atap agar transom tidak menggantung
+        const denom = yTop1 - yTop0;
+        const frac = Math.abs(denom) > 0.001 ? THREE.MathUtils.clamp((ty - yTop0) / denom, 0, 1) : 0.5;
+        const ix = p0.x + (p1.x - p0.x) * frac;
+        const iz = p0.z + (p1.z - p0.z) * frac;
+        const startPt = ok0 ? new THREE.Vector3(p0.x, ty, p0.z) : new THREE.Vector3(ix, ty, iz);
+        const endPt = ok0 ? new THREE.Vector3(ix, ty, iz) : new THREE.Vector3(p1.x, ty, p1.z);
+        addBeam(startPt, endPt, 0.12, 0.16);
+      }
+    }
+  }
+
+  return mergeNonIndexedGeometries(parts);
+}
+
+/**
+ * Standing-Seam Ribs Atap Lengkung terpotong presisi sesuai kontur rounded-rect (1 Draw Call).
+ */
+function buildMergedStandingSeamGeometry(
+  hw: number,
+  hl: number,
+  r: number,
+  baseY: number,
+  rise: number,
+  archHalfSpan: number,
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  for (let z = -43.2; z <= 43.21; z += 2.4) {
+    const xLim = roundedRectXMax(z, hw - 0.12, hl - 0.12, r - 0.12);
+    if (xLim < 2.0) continue;
+    const segs = 20;
+    for (let i = 0; i < segs; i++) {
+      const x0 = -xLim + (i / segs) * (2 * xLim);
+      const x1 = -xLim + ((i + 1) / segs) * (2 * xLim);
+      const a = new THREE.Vector3(x0, roofArchY(x0, baseY + 0.05, rise, archHalfSpan), z);
+      const b = new THREE.Vector3(x1, roofArchY(x1, baseY + 0.05, rise, archHalfSpan), z);
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length();
+      if (len < 0.02) continue;
+      const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+      const geom = new THREE.BoxGeometry(0.11, len + 0.02, 0.09);
+      const quat = new THREE.Quaternion().setFromUnitVectors(upVec, dir.clone().normalize());
+      geom.applyMatrix4(new THREE.Matrix4().compose(mid, quat, new THREE.Vector3(1, 1, 1)));
+      parts.push(geom);
+    }
+  }
+
+  return mergeNonIndexedGeometries(parts);
 }
 
 function buildVaultedArchBeamGeometry(
@@ -182,7 +495,7 @@ function buildVaultedArchBeamGeometry(
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= segments; i++) {
     const x = -halfSpan + (i / segments) * (halfSpan * 2);
-    pts.push(new THREE.Vector3(x, roofArchY(x, baseY, rise, halfSpan), 0));
+    pts.push(new THREE.Vector3(x, roofArchY(x, baseY, rise, ROOF_HALF_SPAN), 0));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
   const shape = new THREE.Shape();
@@ -191,12 +504,11 @@ function buildVaultedArchBeamGeometry(
   shape.lineTo(widthZ / 2, heightY / 2);
   shape.lineTo(-widthZ / 2, heightY / 2);
   shape.closePath();
-  const geom = new THREE.ExtrudeGeometry(shape, {
+  return new THREE.ExtrudeGeometry(shape, {
     steps: segments,
     bevelEnabled: false,
     extrudePath: curve,
   });
-  return geom;
 }
 
 function buildGableWallGeometry(
@@ -379,9 +691,11 @@ function SculptedCurvedArenaFacade({
     overhangGeom,
     roofShellGeom,
     roofUndersideGeom,
+    roofRimGeom,
+    curtainWallGlassGeom,
+    curtainWallFrameGeom,
     archRibGeom,
     standingSeamGeom,
-    gableWallGeom,
     cornerCurveGeom,
     cornerGlassGeom,
     finPlacements,
@@ -442,11 +756,62 @@ function SculptedCurvedArenaFacade({
     );
 
     // Kubah atap standing-seam lengkung + underside plafon akustik
-    const roofShellGeom = buildVaultedRoofGeometry(33.5, 86.0, 15.1, 4.5, 30);
-    const roofUndersideGeom = buildVaultedRoofGeometry(33.2, 85.4, 14.82, 4.5, 28);
-    const archRibGeom = buildVaultedArchBeamGeometry(33.0, 14.42, 4.5, 0.32, 0.56);
-    const standingSeamGeom = buildVaultedArchBeamGeometry(33.55, 15.16, 4.5, 0.08, 0.11);
-    const gableWallGeom = buildGableWallGeometry(31.8, 15.05, 4.5, 0.38);
+    const roofShellGeom = buildRoundedVaultedRoofGeometry(
+      ROOF_HALF_SPAN,
+      ROOF_HALF_LEN,
+      ROOF_CORNER_R,
+      ROOF_BASE_Y,
+      ROOF_RISE,
+      ROOF_HALF_SPAN,
+    );
+    const roofUndersideGeom = buildRoundedVaultedRoofGeometry(
+      ROOF_HALF_SPAN - 0.12,
+      ROOF_HALF_LEN - 0.12,
+      ROOF_CORNER_R - 0.12,
+      ROOF_BASE_Y - 0.36,
+      ROOF_RISE,
+      ROOF_HALF_SPAN,
+    );
+    const roofRimGeom = buildVaultedRoofRimGeometry(
+      ROOF_HALF_SPAN,
+      ROOF_HALF_LEN,
+      ROOF_CORNER_R,
+      ROOF_BASE_Y,
+      ROOF_RISE,
+      ROOF_HALF_SPAN,
+      0.4,
+    );
+
+    const curtainWallGlassGeom = build360CurtainWallGlassGeometry(
+      hw - 0.1,
+      hl - 0.1,
+      r - 0.1,
+      12.55,
+      ROOF_BASE_Y,
+      ROOF_RISE,
+      ROOF_HALF_SPAN,
+    );
+    const curtainWallFrameGeom = build360CurtainWallSteelFrameGeometry(
+      hw - 0.08,
+      hl - 0.08,
+      r - 0.08,
+      12.55,
+      ROOF_BASE_Y,
+      ROOF_RISE,
+      ROOF_HALF_SPAN,
+    );
+
+    const archRibGeom = buildVaultedArchBeamGeometry(33.3, ROOF_BASE_Y - 0.72, ROOF_RISE, 0.32, 0.54);
+    const standingSeamGeom = buildMergedStandingSeamGeometry(
+      ROOF_HALF_SPAN,
+      ROOF_HALF_LEN,
+      ROOF_CORNER_R,
+      ROOF_BASE_Y,
+      ROOF_RISE,
+      ROOF_HALF_SPAN,
+    );
+
+   const gableWallGeom = buildGableWallGeometry(31.8, 15.05, 4.5, 0.38);
 
     // Kaca melengkung R=8.38m untuk 4 sudut lantai dasar (y = 0 .. 5.80m)
     const cornerGlassGeom = new THREE.CylinderGeometry(
@@ -518,9 +883,11 @@ function SculptedCurvedArenaFacade({
       overhangGeom,
       roofShellGeom,
       roofUndersideGeom,
+      roofRimGeom,
+      curtainWallGlassGeom,
+      curtainWallFrameGeom,
       archRibGeom,
       standingSeamGeom,
-      gableWallGeom,
       cornerCurveGeom,
       cornerGlassGeom,
       finPlacements: fins,
@@ -538,7 +905,8 @@ function SculptedCurvedArenaFacade({
       roofUndersideGeom.dispose();
       archRibGeom.dispose();
       standingSeamGeom.dispose();
-      gableWallGeom.dispose();
+      curtainWallFrameGeom.dispose();
+      curtainWallGlassGeom.dispose();
       cornerCurveGeom.dispose();
       cornerGlassGeom.dispose();
     };
@@ -552,7 +920,8 @@ function SculptedCurvedArenaFacade({
     roofUndersideGeom,
     archRibGeom,
     standingSeamGeom,
-    gableWallGeom,
+    curtainWallFrameGeom,
+    curtainWallGlassGeom,
     cornerCurveGeom,
     cornerGlassGeom,
   ]);
@@ -670,9 +1039,43 @@ function SculptedCurvedArenaFacade({
         </mesh>
       ))}
 
-      {/* Curtain-Wall Utara (Utuh x = -25.5 .. +25.5, y = 0 .. 5.80m); Selatan |X| <= 26.0m TERBUKA PENUH untuk Atrium! */}
-      <mesh position={[0, 2.9, -(OUTER_WALL_Z - 0.12)]}>
-        <boxGeometry args={[51.0, 5.72, 0.06]} />
+      {/* Curtain-Wall Barat (Terbuka di West Player Portal z=-3.4..+3.4 & Portal Lorong Mushola z=+30.5..+34.5!) */}
+      <mesh position={[-(OUTER_WALL_X - 0.12), 2.9, -19.45]}>
+        <boxGeometry args={[0.06, 5.72, 32.1]} />
+        <meshStandardMaterial
+          color={isDaylight ? "#dbeafe" : "#1e293b"}
+          transparent
+          opacity={0.22}
+          roughness={0.06}
+          metalness={0.24}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[-(OUTER_WALL_X - 0.12), 2.9, 16.95]}>
+        <boxGeometry args={[0.06, 5.72, 27.1]} />
+        <meshStandardMaterial
+          color={isDaylight ? "#dbeafe" : "#1e293b"}
+          transparent
+          opacity={0.22}
+          roughness={0.06}
+          metalness={0.24}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[-(OUTER_WALL_X - 0.12), 2.9, 35.0]}>
+        <boxGeometry args={[0.06, 5.72, 1.0]} />
+        <meshStandardMaterial
+          color={isDaylight ? "#dbeafe" : "#1e293b"}
+          transparent
+          opacity={0.22}
+          roughness={0.06}
+          metalness={0.24}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Kaca Transom Atas di Atas Mulut Lorong Mushola (y = 3.65..5.76m, z = +30.5..+34.5) */}
+      <mesh position={[-(OUTER_WALL_X - 0.12), 4.705, 32.5]}>
+        <boxGeometry args={[0.06, 2.11, 4.0]} />
         <meshStandardMaterial
           color={isDaylight ? "#dbeafe" : "#1e293b"}
           transparent
@@ -690,10 +1093,12 @@ function SculptedCurvedArenaFacade({
             <boxGeometry args={[0.14, 5.8, 0.09]} />
             <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
           </mesh>
-          <mesh position={[-(OUTER_WALL_X - 0.06), 2.9, zm]}>
-            <boxGeometry args={[0.14, 5.8, 0.09]} />
-            <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
-          </mesh>
+          {zm !== 33 && (
+            <mesh position={[-(OUTER_WALL_X - 0.06), 2.9, zm]}>
+              <boxGeometry args={[0.14, 5.8, 0.09]} />
+              <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
+            </mesh>
+          )}
         </React.Fragment>
       ))}
       {nMullionXs.map((xm, i) => (
@@ -717,6 +1122,14 @@ function SculptedCurvedArenaFacade({
       </mesh>
       <mesh position={[0, 3.0, -(OUTER_WALL_Z - 0.1)]}>
         <boxGeometry args={[51.0, 0.08, 0.1]} />
+        <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh position={[-(OUTER_WALL_X - 0.1), 3.0, 16.95]}>
+        <boxGeometry args={[0.1, 0.08, 27.1]} />
+        <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh position={[-(OUTER_WALL_X - 0.1), 3.0, 35.0]}>
+        <boxGeometry args={[0.1, 0.08, 1.0]} />
         <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
       </mesh>
 
@@ -812,15 +1225,25 @@ function SculptedCurvedArenaFacade({
             </group>
           ))}
 
-          {/* Dinding Gable Lengkung Utara & Selatan (y = 15.05 .. 19.55m) Beraksen Kayu Oak */}
-          <mesh geometry={gableWallGeom} position={[0, 0, -40.5]} castShadow>
-            <meshStandardMaterial map={oakTex || undefined} color={oakColor} roughness={0.58} />
+          {/* 360° KACA CURTAIN-WALL TRANSPARAN BERMULLION BAJA (Menutup Rapat Gap Utara, Selatan, Timur, Barat & 4 Sudut!) */}
+          <mesh geometry={curtainWallGlassGeom}>
+            <meshStandardMaterial
+              color={isDaylight ? "#dbeafe" : "#fde68a"}
+              emissive={isDaylight ? "#000000" : "#f59e0b"}
+              emissiveIntensity={isDaylight ? 0 : 0.28}
+              transparent
+              opacity={isDaylight ? 0.34 : 0.44}
+              roughness={0.07}
+              metalness={isDaylight ? 0.28 : 0.14}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
           </mesh>
-          <mesh geometry={gableWallGeom} position={[0, 0, 40.5]} castShadow>
-            <meshStandardMaterial map={oakTex || undefined} color={oakColor} roughness={0.58} />
+          <mesh geometry={curtainWallFrameGeom} castShadow>
+            <meshStandardMaterial color={charcoalFrame} metalness={0.68} roughness={0.32} />
           </mesh>
 
-          {/* Kubah Atap Lengkung Standing-Seam (67m x 86m) + Underside Plafon Akustik + Rib Standing-Seam */}
+          {/* Kubah Atap Lengkung Rounded-Rectangle + Plafon Akustik + Fascia Rim + Standing-Seam (1 Draw Call) */}
           <mesh geometry={roofShellGeom} castShadow receiveShadow>
             <meshStandardMaterial color={roofMetalColor} metalness={0.38} roughness={0.42} />
           </mesh>
@@ -832,14 +1255,23 @@ function SculptedCurvedArenaFacade({
               side={THREE.BackSide}
             />
           </mesh>
-          {seamZs.map((zs) => (
-            <mesh key={`seam-${zs}`} geometry={standingSeamGeom} position={[0, 0, zs]}>
-              <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#64748b"} metalness={0.45} roughness={0.38} />
-            </mesh>
-          ))}
+          <mesh geometry={roofRimGeom} castShadow>
+            <meshStandardMaterial color={charcoalFrame} metalness={0.58} roughness={0.38} />
+          </mesh>
+          <mesh geometry={standingSeamGeom}>
+            <meshStandardMaterial
+              color={isDaylight ? "#cbd5e1" : "#64748b"}
+              metalness={0.45}
+              roughness={0.38}
+            />
+          </mesh>
           {archTrussZs.map((za) => (
             <mesh key={`archt-${za}`} geometry={archRibGeom} position={[0, 0, za]}>
-              <meshStandardMaterial color={isDaylight ? "#64748b" : "#334155"} metalness={0.55} roughness={0.35} />
+              <meshStandardMaterial
+                color={isDaylight ? "#64748b" : "#334155"}
+                metalness={0.55}
+                roughness={0.35}
+              />
             </mesh>
           ))}
 
@@ -884,88 +1316,159 @@ function SculptedCurvedArenaFacade({
  *   ditopang 4 kolom ramping (NOL beton masif di bawah) -> 4 ruang operasional bawah (0.00m) muat 100% bebas!
  * - Lubang tangga gate recessed di |X|=16.50..20.50, |Z|=27.60..34.80 sinkron dengan Upper Concourse +6.20m
  */
-function OpenCornerConcourseSection({
+/**
+ * V14 Architectural Corner Core 45° Non-Seating:
+ * - Menutup 4 sudut mati bowl dengan bidang miring 45° (|X|=14.80,|Z|=25.20 -> |X|=19.00,|Z|=21.00)
+ * - Kisi kayu oak vertikal + mini LED corner clock + balustrade kaca 45° di +6.20m
+ * - Menutup penuh celah visual (y=3.15..6.20m) di atas GroundCornerOperationalRooms (Gudang/Klinik/Wasit/VAR)
+ */
+function ArchitecturalCornerCore45({
   xSign,
   zSign,
   wallMatProps,
   stepMatProps,
+  oakTex,
+  cornerBadgeTex,
+  isDaylight,
 }: {
   xSign: -1 | 1;
   zSign: -1 | 1;
   wallMatProps: any;
   stepMatProps: any;
+  oakTex: THREE.CanvasTexture | null;
+  cornerBadgeTex: THREE.CanvasTexture | null;
+  isDaylight: boolean;
 }) {
-  const colPositions: Array<[number, number]> = [
-    [16.26, 21.31],
-    [21.54, 21.31],
-    [16.26, 26.19],
-    [21.54, 26.19],
-  ];
+  const { coreSolidGeom, apronTriangleGeom } = useMemo(() => {
+    // Prism solid 45° dari y = 0.00 .. +6.20m (di depan ruang operasional & stairwell)
+    const rawPts: Array<[number, number]> = [
+      [xSign * 14.8, zSign * 25.2],
+      [xSign * 19.0, zSign * 21.0],
+      [xSign * 21.7, zSign * 21.0],
+      [xSign * 21.7, zSign * 27.45],
+      [xSign * 14.8, zSign * 27.45],
+    ];
+    // Pastikan urutan selalu CCW pada 2D agar normal menghadap keluar di ke-4 kuadran
+    const ordered = xSign * zSign < 0 ? [...rawPts].reverse() : rawPts;
+    const shape = new THREE.Shape();
+    ordered.forEach(([px, pz], idx) => {
+      if (idx === 0) shape.moveTo(px, pz);
+      else shape.lineTo(px, pz);
+    });
+    shape.closePath();
+
+    const coreGeom = new THREE.ExtrudeGeometry(shape, {
+      depth: TOP_CONCOURSE_H,
+      bevelEnabled: false,
+    });
+    coreGeom.rotateX(Math.PI / 2);
+    coreGeom.translate(0, TOP_CONCOURSE_H, 0);
+
+    // Segitiga apron lantai matte slate di depan bidang 45° agar menyambung mulus ke lapangan
+    const triPts: Array<[number, number]> = [
+      [xSign * 14.8, zSign * 21.0],
+      [xSign * 19.0, zSign * 21.0],
+      [xSign * 14.8, zSign * 25.2],
+    ];
+    const triOrd = xSign * zSign < 0 ? [...triPts].reverse() : triPts;
+    const triShape = new THREE.Shape();
+    triOrd.forEach(([px, pz], idx) => {
+      if (idx === 0) triShape.moveTo(px, pz);
+      else triShape.lineTo(px, pz);
+    });
+    triShape.closePath();
+    const triGeom = new THREE.ShapeGeometry(triShape);
+    triGeom.rotateX(Math.PI / 2);
+
+    return { coreSolidGeom: coreGeom, apronTriangleGeom: triGeom };
+  }, [xSign, zSign]);
+
+  useEffect(() => {
+    return () => {
+      coreSolidGeom.dispose();
+      apronTriangleGeom.dispose();
+    };
+  }, [coreSolidGeom, apronTriangleGeom]);
+
+  const nx = -xSign * Math.SQRT1_2;
+  const nz = -zSign * Math.SQRT1_2;
+  const faceYaw = Math.atan2(nx, nz);
 
   return (
     <group>
-      {/* 1. Pelat Dek Sudut Elevated 5.6m x 5.2m (|X|=16.10..21.70, |Z|=21.15..26.35, top +1.70m) + 4 Kolom Tepi */}
-      <mesh position={[xSign * 18.9, BASE_STEP_H - 0.11, zSign * 23.75]} castShadow receiveShadow>
-        <boxGeometry args={[5.6, 0.22, 5.2]} />
+      {/* 1. Core Beton Arsitektural 45° Penuh (0.00m .. +6.20m) */}
+      <mesh geometry={coreSolidGeom} castShadow receiveShadow>
+        <meshStandardMaterial {...wallMatProps} />
+      </mesh>
+
+      {/* 2. Pelat Apron Segitiga di Kaki Sudut 45° (menutup celah lantai) */}
+      <mesh geometry={apronTriangleGeom} position={[0, 0.009, 0]} receiveShadow>
+        <meshStandardMaterial
+          color={isDaylight ? "#3b4352" : "#222938"}
+          roughness={0.58}
+          metalness={0.08}
+        />
+      </mesh>
+
+      {/* 3. Penutup Atas Ruang Operasional Sudut (y = 3.15 .. 6.20m — 0% kebocoran visual dari Lorong Timur/Barat!) */}
+      <mesh position={[xSign * 23.28, 4.675, zSign * 24.22]} castShadow receiveShadow>
+        <boxGeometry args={[3.24, 3.05, 6.48]} />
+        <meshStandardMaterial {...wallMatProps} />
+      </mesh>
+
+      {/* 4. Cheek Wall Penutup Tepi Samping Tribun (Baris 1-4 Timur/Barat & Baris 1-9 Utara/Selatan) */}
+      <mesh position={[xSign * 16.9, 1.78, zSign * 21.02]} receiveShadow>
+        <boxGeometry args={[4.26, 3.56, 0.24]} />
         <meshStandardMaterial {...stepMatProps} />
       </mesh>
-      {colPositions.map(([cx, cz], ci) => (
-        <mesh key={`ccol-${ci}`} position={[xSign * cx, (BASE_STEP_H - 0.22) / 2, zSign * cz]} castShadow receiveShadow>
-          <boxGeometry args={[0.32, BASE_STEP_H - 0.22, 0.32]} />
-          <meshStandardMaterial {...wallMatProps} />
+      <mesh position={[xSign * 14.92, 3.1, zSign * 30.15]} receiveShadow>
+        <boxGeometry args={[0.26, 6.2, 9.95]} />
+        <meshStandardMaterial {...wallMatProps} />
+      </mesh>
+
+      {/* 5. Finishing Bidang Miring 45° Menghadap Tengah Lapangan (Kisi Kayu Oak + Mini LED Clock + Balustrade Atas) */}
+      <group position={[xSign * 16.9, 0, zSign * 23.1]} rotation={[0, faceYaw, 0]}>
+        {/* Plinth Batu Bawah + Strip LED Hangat */}
+        <mesh position={[0, 0.85, 0.04]} receiveShadow>
+          <boxGeometry args={[5.9, 1.7, 0.08]} />
+          <meshStandardMaterial color="#d4cfc7" roughness={0.78} />
         </mesh>
-      ))}
+        <mesh position={[0, 1.72, 0.09]}>
+          <boxGeometry args={[5.5, 0.04, 0.04]} />
+          <meshBasicMaterial color="#fef3c7" />
+        </mesh>
+        {/* 13 Bilah Kisi Kayu Oak Akustik Vertikal */}
+        {[-2.4, -2.0, -1.6, -1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4].map((lx, li) => (
+          <mesh key={`cslat-${li}`} position={[lx, 3.85, 0.06]} castShadow>
+            <boxGeometry args={[0.14, 4.15, 0.08]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
+          </mesh>
+        ))}
+        {/* Panel Corner Digital Signage / Match Identity */}
+        <mesh position={[0, 4.25, 0.14]} castShadow>
+          <boxGeometry args={[3.15, 1.05, 0.12]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.35} />
+        </mesh>
+        {cornerBadgeTex && (
+          <mesh position={[0, 4.25, 0.22]}>
+            <planeGeometry args={[2.95, 0.88]} />
+            <meshBasicMaterial map={cornerBadgeTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        )}
+        {/* Balustrade Kaca 45° di Tepi Upper Concourse (+6.20m) */}
+        <GlassBalustradeRun position={[0, TOP_CONCOURSE_H, 0.06]} length={5.96} height={0.92} />
+      </group>
 
-      {/* Bordes Akses Baris 1 ke Tangga Servis Staff (+1.70m, pelat elevated bebas bawah) */}
-      <mesh position={[xSign * 15.45, BASE_STEP_H - 0.11, zSign * 21.65]} receiveShadow>
-        <boxGeometry args={[1.3, 0.22, 1.1]} />
-        <meshStandardMaterial {...stepMatProps} />
-      </mesh>
-      <mesh position={[xSign * 15.05, (BASE_STEP_H - 0.22) / 2, zSign * 21.3]} receiveShadow>
-        <boxGeometry args={[0.28, BASE_STEP_H - 0.22, 0.28]} />
-        <meshStandardMaterial {...wallMatProps} />
-      </mesh>
-
-      {/* Dinding Penahan Tepi Pit Utara/Selatan di Sudut (|X|=14.80..15.16, |Z|=25.20..26.35) */}
-      <mesh position={[xSign * 14.98, BASE_STEP_H / 2, zSign * 25.775]} receiveShadow>
-        <boxGeometry args={[0.36, BASE_STEP_H, 1.15]} />
-        <meshStandardMaterial {...stepMatProps} />
-      </mesh>
-
-      {/* Cheek Wall Pengapit Tribun Timur/Barat & Utara/Selatan (+1.70m .. +6.20m) */}
-      <mesh position={[xSign * 19.725, 3.95, zSign * 21.02]} receiveShadow>
-        <boxGeometry args={[9.85, 4.5, 0.26]} />
-        <meshStandardMaterial {...wallMatProps} />
-      </mesh>
-      <mesh position={[xSign * 14.92, 3.95, zSign * 30.7]} receiveShadow>
-        <boxGeometry args={[0.26, 4.5, 8.7]} />
-        <meshStandardMaterial {...wallMatProps} />
-      </mesh>
-
-      {/* Balustrade Pengaman Pendek Tepi Bordes Tangga Servis (+1.70m) */}
+      {/* 6. Balustrade Penghubung Tepi Upper Concourse (+6.20m) Merapat ke Ujung Tribun */}
       <GlassBalustradeRun
-        position={[xSign * 15.45, BASE_STEP_H, zSign * 22.2]}
-        length={1.26}
-        rotationY={0}
-        height={0.88}
-      />
-
-      {/* BALUSTRADE KACA 90° DI TEPI DEK CONCOURSE ATAS (+6.20m) MENGELILINGI SUDUT & STAIRWELL */}
-      <GlassBalustradeRun
-        position={[xSign * 19.91, TOP_CONCOURSE_H, zSign * 26.38]}
-        length={10.18}
+        position={[xSign * 21.85, TOP_CONCOURSE_H, zSign * 21.02]}
+        length={5.85}
         rotationY={0}
         height={0.92}
       />
       <GlassBalustradeRun
-        position={[xSign * 14.84, TOP_CONCOURSE_H, zSign * 30.9]}
-        length={9.04}
-        rotationY={Math.PI / 2}
-        height={0.92}
-      />
-      <GlassBalustradeRun
-        position={[xSign * 25.02, TOP_CONCOURSE_H, zSign * 23.69]}
-        length={5.38}
+        position={[xSign * 14.84, TOP_CONCOURSE_H, zSign * 30.2]}
+        length={10.1}
         rotationY={Math.PI / 2}
         height={0.92}
       />
@@ -982,6 +1485,20 @@ export function IndoorArenaMesh({
   scoreboard: ScoreboardInfo;
   isCutawayOverview?: boolean;
 }) {
+  const cornerBadgeTex = useMemo(
+    () =>
+      typeof document !== "undefined"
+        ? createSignTexture(`${scoreboard.homeCode} vs ${scoreboard.awayCode}  ·  GARUDA ARENA`, {
+            width: 768,
+            height: 224,
+            bg: "#090d16",
+            fg: "#f8fafc",
+            fontSize: 54,
+            border: "#059669",
+          })
+        : null,
+    [scoreboard.homeCode, scoreboard.awayCode],
+  );
   const stepConcrete = useMemo(
     () => (typeof document !== "undefined" ? createConcretePbrSet(isDaylight, 8, 2, "step") : null),
     [isDaylight],
@@ -1003,23 +1520,28 @@ export function IndoorArenaMesh({
     [],
   );
 
-  // Pelat Upper Concourse Ring (+6.20m) mengikuti kurva R=8.5m dengan bukaan arena & 4 stairwell gate
+  // Pelat Upper Concourse Ring (+6.20m) V14: Chamfer 45° 4 Sudut + 4 Stairwell Gate + 2 Shaft Lift Kaca!
   const upperConcourseSlabGeom = useMemo(() => {
     const outer = makeRoundedRectShape(OUTER_WALL_X - 0.3, OUTER_WALL_Z - 0.3, FACADE_CORNER_R - 0.3);
 
+    // Bukaan Bowl 45° Chamfer (merapat presisi ke 4 Architectural Corner Cores)
     const bowlHole = new THREE.Path();
     bowlHole.moveTo(-14.8, -35.05);
     bowlHole.lineTo(14.8, -35.05);
-    bowlHole.lineTo(14.8, -26.35);
-    bowlHole.lineTo(24.65, -26.35);
-    bowlHole.lineTo(24.65, 26.35);
-    bowlHole.lineTo(14.8, 26.35);
+    bowlHole.lineTo(14.8, -25.2);
+    bowlHole.lineTo(19.0, -21.0);
+    bowlHole.lineTo(24.65, -21.0);
+    bowlHole.lineTo(24.65, 21.0);
+    bowlHole.lineTo(19.0, 21.0);
+    bowlHole.lineTo(14.8, 25.2);
     bowlHole.lineTo(14.8, 35.05);
     bowlHole.lineTo(-14.8, 35.05);
-    bowlHole.lineTo(-14.8, 26.35);
-    bowlHole.lineTo(-24.65, 26.35);
-    bowlHole.lineTo(-24.65, -26.35);
-    bowlHole.lineTo(-14.8, -26.35);
+    bowlHole.lineTo(-14.8, 25.2);
+    bowlHole.lineTo(-19.0, 21.0);
+    bowlHole.lineTo(-24.65, 21.0);
+    bowlHole.lineTo(-24.65, -21.0);
+    bowlHole.lineTo(-19.0, -21.0);
+    bowlHole.lineTo(-14.8, -25.2);
     bowlHole.closePath();
     outer.holes.push(bowlHole);
 
@@ -1042,6 +1564,21 @@ export function IndoorArenaMesh({
       sh.lineTo(x1, z2);
       sh.closePath();
       outer.holes.push(sh);
+    }
+
+    // 2 Lubang Shaft Panoramic Glass Lift V14 (Terintegrasi di Core Gate C & Gate D — 0% ganggu lorong!)
+    const liftHoles: Array<[number, number, number, number]> = [
+      [20.85, 23.25, 32.2, 34.6],
+      [-23.25, -20.85, 32.2, 34.6],
+    ];
+    for (const [lx1, lx2, lz1, lz2] of liftHoles) {
+      const lh = new THREE.Path();
+      lh.moveTo(lx1, lz1);
+      lh.lineTo(lx2, lz1);
+      lh.lineTo(lx2, lz2);
+      lh.lineTo(lx1, lz2);
+      lh.closePath();
+      outer.holes.push(lh);
     }
 
     const geom = new THREE.ExtrudeGeometry(outer, {
@@ -1366,11 +1903,51 @@ export function IndoorArenaMesh({
       <InclinedStairHandrail start={[0, BASE_STEP_H, PIT_WALL_Z + 0.4]} end={[0, 5.7, 34.95]} />
       <InclinedStairHandrail start={[0, BASE_STEP_H, -PIT_WALL_Z - 0.4]} end={[0, 5.7, -34.95]} />
 
-      {/* 4 Sudut Ring Concourse & Dek Sudut Elevated (+1.70m base / +1.85m deck) */}
-      <OpenCornerConcourseSection xSign={1} zSign={-1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} />
-      <OpenCornerConcourseSection xSign={-1} zSign={-1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} />
-      <OpenCornerConcourseSection xSign={1} zSign={1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} />
-      <OpenCornerConcourseSection xSign={-1} zSign={1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} />
+      {/* 4 Architectural Corner Cores 45° Non-Seating */}
+      <ArchitecturalCornerCore45 xSign={1} zSign={-1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} oakTex={oakTex} cornerBadgeTex={cornerBadgeTex} isDaylight={isDaylight} />
+      <ArchitecturalCornerCore45 xSign={-1} zSign={-1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} oakTex={oakTex} cornerBadgeTex={cornerBadgeTex} isDaylight={isDaylight} />
+      <ArchitecturalCornerCore45 xSign={1} zSign={1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} oakTex={oakTex} cornerBadgeTex={cornerBadgeTex} isDaylight={isDaylight} />
+      <ArchitecturalCornerCore45 xSign={-1} zSign={1} wallMatProps={wallMatProps} stepMatProps={stepMatProps} oakTex={oakTex} cornerBadgeTex={cornerBadgeTex} isDaylight={isDaylight} />
+
+      {/* V14B Continuous Architectural Bulkhead (Maju ke |X|=27.52m, y=3.50..5.46m sejajar fasad ruangan 6.0m!) */}
+      <mesh position={[27.52, 4.48, 0]} receiveShadow>
+        <boxGeometry args={[0.24, 1.96, 42.0]} />
+        <meshStandardMaterial color="#e0dbd2" roughness={0.78} />
+      </mesh>
+      <mesh position={[-27.52, 4.48, -11.75]} receiveShadow>
+        <boxGeometry args={[0.24, 1.96, 18.5]} />
+        <meshStandardMaterial color="#e0dbd2" roughness={0.78} />
+      </mesh>
+      <mesh position={[-27.52, 4.48, 11.75]} receiveShadow>
+        <boxGeometry args={[0.24, 1.96, 18.5]} />
+        <meshStandardMaterial color="#e0dbd2" roughness={0.78} />
+      </mesh>
+      {/* Penutup Samping Utara & Selatan Bulkhead (z = ±21.0, |X| = 24.85..27.64 -> 0% rongga terbuka di pojok!) */}
+      {([-1, 1] as Array<-1 | 1>).map((xSign) =>
+        ([-1, 1] as Array<-1 | 1>).map((zSign) => (
+          <mesh
+            key={`bkcap-${xSign}-${zSign}`}
+            position={[xSign * 26.24, 2.73, zSign * 21.0]}
+            receiveShadow
+          >
+            <boxGeometry args={[2.8, 5.46, 0.24]} />
+            <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+          </mesh>
+        )),
+      )}
+      {/* Trim Kayu Oak Horizontal di Bibir Bawah Bulkhead (y = 3.52m) */}
+      <mesh position={[27.66, 3.52, 0]}>
+        <boxGeometry args={[0.08, 0.14, 42.0]} />
+        <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
+      </mesh>
+      <mesh position={[-27.66, 3.52, -11.75]}>
+        <boxGeometry args={[0.08, 0.14, 18.5]} />
+        <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
+      </mesh>
+      <mesh position={[-27.66, 3.52, 11.75]}>
+        <boxGeometry args={[0.08, 0.14, 18.5]} />
+        <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.5} />
+      </mesh>
 
       {/* Stage 2B Upgrades: Commentator Suite, 4 Gate Stairwells, Service Stairs, 4 Corner Decks, Waste Bins */}
       <ArenaMainUpgradesMesh isCutawayOverview={isCutawayOverview} />
