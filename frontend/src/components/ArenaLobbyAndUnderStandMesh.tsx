@@ -72,31 +72,34 @@ export function ArenaLobbyAndUnderStandMesh({
     const hw = OUTER_WALL_X - 0.35; // 33.65m
     const hl = OUTER_WALL_Z - 0.35; // 43.65m
     const rad = 8.15;
-    const outer = new THREE.Shape();
-    outer.moveTo(-hw + rad, -hl);
-    outer.lineTo(hw - rad, -hl);
-    outer.quadraticCurveTo(hw, -hl, hw, -hl + rad);
-    outer.lineTo(hw, hl - rad);
-    outer.quadraticCurveTo(hw, hl, hw - rad, hl);
-    outer.lineTo(-hw + rad, hl);
-    outer.quadraticCurveTo(-hw, hl, -hw, hl - rad);
-    outer.lineTo(-hw, -hl + rad);
-    outer.quadraticCurveTo(-hw, -hl, -hw + rad, -hl);
+    const innerX = 24.85;
+    const innerZ = 35.25;
+    const tunnelHalfZ = 2.48;
 
-    // Cutout inner bowl + West Player Tunnel corridor (|z| <= 2.48m, x < -24.85m)
-    const inner = new THREE.Path();
-    inner.moveTo(-24.85, -35.25);
-    inner.lineTo(24.85, -35.25);
-    inner.lineTo(24.85, 35.25);
-    inner.lineTo(-24.85, 35.25);
-    inner.lineTo(-24.85, 2.48);
-    inner.lineTo(-hw - 0.1, 2.48);
-    inner.lineTo(-hw - 0.1, -2.48);
-    inner.lineTo(-24.85, -2.48);
-    inner.closePath();
-    outer.holes.push(inner);
+    // Single C-shaped simple polygon (CCW outer -> notch tunnel Barat -> CW inner bowl):
+    // 0% hole-intersection bug -> area lapangan & apron slate bersih total!
+    const s = new THREE.Shape();
+    s.moveTo(-hw, -tunnelHalfZ);
+    s.lineTo(-hw, -hl + rad);
+    s.quadraticCurveTo(-hw, -hl, -hw + rad, -hl);
+    s.lineTo(hw - rad, -hl);
+    s.quadraticCurveTo(hw, -hl, hw, -hl + rad);
+    s.lineTo(hw, hl - rad);
+    s.quadraticCurveTo(hw, hl, hw - rad, hl);
+    s.lineTo(-hw + rad, hl);
+    s.quadraticCurveTo(-hw, hl, -hw, hl - rad);
+    s.lineTo(-hw, tunnelHalfZ);
 
-    const geom = new THREE.ShapeGeometry(outer, 16);
+    // Masuk menyusuri dinding utara terowongan pemain lalu mengitari bowl bagian dalam
+    s.lineTo(-innerX, tunnelHalfZ);
+    s.lineTo(-innerX, innerZ);
+    s.lineTo(innerX, innerZ);
+    s.lineTo(innerX, -innerZ);
+    s.lineTo(-innerX, -innerZ);
+    s.lineTo(-innerX, -tunnelHalfZ);
+    s.closePath();
+
+    const geom = new THREE.ShapeGeometry(s, 16);
     geom.rotateX(-Math.PI / 2);
     return geom;
   }, []);

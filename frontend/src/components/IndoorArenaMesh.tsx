@@ -1459,18 +1459,18 @@ function ArchitecturalCornerCore45({
         <GlassBalustradeRun position={[0, TOP_CONCOURSE_H, 0.06]} length={5.96} height={0.92} />
       </group>
 
-      {/* 6. Balustrade Penghubung Tepi Upper Concourse (+6.20m) Merapat ke Ujung Tribun */}
+      {/* 6. Balustrade Penghubung Tepi Upper Concourse (+6.20m) — Tepat di Bibir Jurang Bowl (0% Memotong Jalan!) */}
       <GlassBalustradeRun
-        position={[xSign * 21.85, TOP_CONCOURSE_H, zSign * 21.02]}
-        length={5.85}
+        position={[xSign * 22.01, TOP_CONCOURSE_H, zSign * 21.02]}
+        length={6.02}
         rotationY={0}
-        height={0.92}
+        height={0.9}
       />
       <GlassBalustradeRun
-        position={[xSign * 14.84, TOP_CONCOURSE_H, zSign * 30.2]}
-        length={10.1}
+        position={[xSign * 14.84, TOP_CONCOURSE_H, zSign * 30.31]}
+        length={10.22}
         rotationY={Math.PI / 2}
-        height={0.92}
+        height={0.9}
       />
     </group>
   );
@@ -1888,8 +1888,8 @@ export function IndoorArenaMesh({
       ))}
       {[-8.1, 8.1].map((xc, i) => (
         <React.Fragment key={`rpar-ns-${i}`}>
-          <GlassBalustradeRun position={[xc, TOP_CONCOURSE_H, 35.42]} length={13.4} height={0.9} />
-          <GlassBalustradeRun position={[xc, TOP_CONCOURSE_H, -35.42]} length={13.4} height={0.9} />
+          <GlassBalustradeRun position={[xc, TOP_CONCOURSE_H, 35.42]} length={13.4} height={0.86} />
+          <GlassBalustradeRun position={[xc, TOP_CONCOURSE_H, -35.42]} length={13.4} height={0.86} />
         </React.Fragment>
       ))}
 
