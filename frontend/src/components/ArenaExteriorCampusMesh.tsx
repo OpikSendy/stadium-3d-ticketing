@@ -16,6 +16,7 @@ import { ExteriorRoadAndParking } from "./exterior/ExteriorRoadAndParking";
 import { ExteriorVehicles } from "./exterior/ExteriorVehicles";
 import { ExteriorLandscape } from "./exterior/ExteriorLandscape";
 import { ExteriorFacadeAndSignage } from "./exterior/ExteriorFacadeAndSignage";
+import { ExteriorStreetscape } from "./exterior/ExteriorStreetscape";
 
 export interface ArenaExteriorCampusProps {
   isDaylight?: boolean;
@@ -177,6 +178,9 @@ export function ArenaExteriorCampusMesh({
 
       {/* 6. MAIN PORTAL, PYLON SIGN, LED MATCHDAY TOTEMS, FLAGPOLES & STREET LAMPS */}
       <ExteriorFacadeAndSignage isDaylight={isDaylight} scoreboard={scoreboard} />
+
+      {/* 7. LIVING SIDEWALK, TRANSIT SHELTERS, BIKE RACKS, REST POCKETS & WAYFINDING */}
+      <ExteriorStreetscape isDaylight={isDaylight} plazaPavingPbr={plazaWestPbr} />
     </group>
   );
 }
