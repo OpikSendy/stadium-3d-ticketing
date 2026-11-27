@@ -51,9 +51,24 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     querySlug: "sky-vip",
   },
   EXTERIOR_CAMPUS: {
-    title: "Kampus Eksterior V12 · Parkir Mobil, Motor Kanopi, Bus Tim & Taman",
-    subtitle: "Tapak 220m × 195m · 48 Mobil + 44 Motor Kanopi Lengkung + 2 Bus Tim (x=-56.5m) & 4 Taman Kecil",
+    title: "Kampus Eksterior V13 · Gerbang Selatan, Boulevard & Plaza",
+    subtitle: "Gerbang Utama Selatan, Pylon Arteri 4-Lajur, Palem Raja, LED Matchday Totem & Walking Area Terpadu",
     querySlug: "exterior",
+  },
+  EXTERIOR_CAR_PARK: {
+    title: "Parkir Mobil Timur (P1) · 48 Slot, Disabilitas & Floodlights",
+    subtitle: "Okupansi Organik, 4 Slot Disabilitas Biru, Wheel Stops, Koridor Pejalan Kaki & 2 High-Mast Lamp",
+    querySlug: "parking-car",
+  },
+  EXTERIOR_MOTO_PARK: {
+    title: "Parkir Motor Barat-Daya (P2) · 40 Slot Kanopi Lengkung",
+    subtitle: "Kanopi Baja-Polikarbonat 25m, Loket Terpusat, Speed Bump & Jalur Pedestrian ke South Forecourt",
+    querySlug: "parking-moto",
+  },
+  EXTERIOR_BUS_BAY: {
+    title: "Zona Steril Bus Tim Barat · Dual Bus Gatehouse & Fasad BOH",
+    subtitle: "2 Official Team Coach (BTS & BSP), Portal Loket Masuk/Keluar, Porte-Cochère & Kisi Fasad Kayu Oak",
+    querySlug: "bus-bay",
   },
   MAIN_LOBBY: {
     title: "Main Entrance Kayu & Batu · Atrium Selatan (Z=+54m)",
@@ -64,6 +79,16 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     title: "Grand Concourse Barat (7.8m × 4.4m) · Menuju Gate D & Gate A",
     subtitle: "Selasar Bawah Tribun 9-Baris, Steril dari Terowongan Pemain, Ruang Wasit & Ruang Komisioner/VAR",
     querySlug: "west-promenade",
+  },
+  MUSHOLA_PAVILION: {
+    title: "Paviliun Mushola Mandiri · Ruang Sholat, Wudhu & Toilet Terpisah",
+    subtitle: "Tribun Barat-Utara · 36m × 9.2m (Indoor AC 5.8m + Balkon Kantilever 3.4m) · Marble Bar & Fine-Dining",
+    querySlug: "mushola",
+  },
+  FNB_PAVILION: {
+    title: "Garuda Food & Coffee Hall (30m × 20m) · 4 Tenant & Patio Outdoor",
+    subtitle: "Roastery Coffee, Nusantara Kitchen, Arena Burger & Gelato Bar · Terhubung Lorong Kaca South Atrium",
+    querySlug: "food-hall",
   },
   UNDERSTAND_CORRIDOR: {
     title: "Grand Concourse Timur (7.8m × 4.4m) · Pavilion, Mushola, Wudhu & Toilet",
@@ -273,6 +298,15 @@ export default function GarudaFutsalSportPage() {
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "exterior" || qZone === "parking" || qZone === "campus") {
             setActiveZone("EXTERIOR_CAMPUS");
+          } else if (qZone === "parking-car") {
+            setActiveZone("EXTERIOR_CAR_PARK");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "parking-moto") {
+            setActiveZone("EXTERIOR_MOTO_PARK");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "bus-bay") {
+            setActiveZone("EXTERIOR_BUS_BAY");
+            setCameraSnapTick((t) => t + 1);
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "lobby") {
             setActiveZone("MAIN_LOBBY");
@@ -298,6 +332,12 @@ export default function GarudaFutsalSportPage() {
           } else if (qZone === "home-sauna" || qZone === "sauna") {
             setActiveZone("HOME_SPA");
             setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "mushola" || qZone === "mushola-pavilion") {
+            setActiveZone("MUSHOLA_PAVILION");
+            setCameraSnapTick((t) => t + 1);
+          } else if (qZone === "food-hall" || qZone === "fnb") {
+          setActiveZone("FNB_PAVILION");
+          setCameraSnapTick((t) => t + 1);
           } else if (qZone === "away-locker") {
             setActiveZone("AWAY_LOCKER");
             setCameraSnapTick((t) => t + 1);

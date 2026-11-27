@@ -4,6 +4,9 @@ export type ArenaZoneId =
   | "MAIN_ARENA"
   | "SKY_VIP_RESTO"
   | "EXTERIOR_CAMPUS"
+  | "EXTERIOR_CAR_PARK"
+  | "EXTERIOR_MOTO_PARK"
+  | "EXTERIOR_BUS_BAY"
   | "MAIN_LOBBY"
   | "WEST_PROMENADE"
   | "UNDERSTAND_CORRIDOR"
@@ -13,9 +16,20 @@ export type ArenaZoneId =
   | "HOME_LOCKER"
   | "HOME_GYM"
   | "HOME_SPA"
+  | "MUSHOLA_PAVILION"
+  | "FNB_PAVILION"
   | "AWAY_LOCKER"
   | "AWAY_GYM"
   | "AWAY_SPA";
+
+export function isExteriorZone(zone: ArenaZoneId): boolean {
+  return (
+    zone === "EXTERIOR_CAMPUS" ||
+    zone === "EXTERIOR_CAR_PARK" ||
+    zone === "EXTERIOR_MOTO_PARK" ||
+    zone === "EXTERIOR_BUS_BAY"
+  );
+}
 
 export interface ZoneCameraPreset {
   id: ArenaZoneId;
@@ -95,15 +109,26 @@ export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   { id: "R20_MALL_ATRIUM", zone: "MAIN_LOBBY", minX: -25.4, maxX: 25.4, minZ: 44.0, maxZ: 53.6 },
   { id: "R21_MAIN_GATE_CHECKPOINT", zone: "MAIN_LOBBY", minX: -9.0, maxX: 9.0, minZ: 42.6, maxZ: 44.4 },
   { id: "R22_SOUTH_PROMENADE", zone: "MAIN_LOBBY", minX: -33.2, maxX: 33.2, minZ: 35.4, maxZ: 43.2 },
-  { id: "R23_WEST_SOUTH_PROMENADE", zone: "WEST_PROMENADE", minX: -33.2, maxX: -25.4, minZ: 2.65, maxZ: 43.2 },
-  { id: "R24_WEST_NORTH_PROMENADE", zone: "WEST_PROMENADE", minX: -33.2, maxX: -25.4, minZ: -43.2, maxZ: -2.65 },
+  { id: "R23_WEST_SOUTH_PROMENADE", zone: "WEST_PROMENADE", minX: -33.2, maxX: -27.8, minZ: 2.65, maxZ: 43.2 },
+  { id: "R23B_WEST_SOUTH_BAYS", zone: "WEST_PROMENADE", minX: -28.2, maxX: -22.2, minZ: 7.2, maxZ: 20.8 },
+  { id: "R24_WEST_NORTH_PROMENADE", zone: "WEST_PROMENADE", minX: -33.2, maxX: -27.8, minZ: -43.2, maxZ: -2.65 },
+  { id: "R24B_WEST_NORTH_BAYS", zone: "WEST_PROMENADE", minX: -28.2, maxX: -22.2, minZ: -20.8, maxZ: -7.2 },
   { id: "R25_NORTH_PROMENADE", zone: "UNDERSTAND_CORRIDOR", minX: -33.2, maxX: 33.2, minZ: -43.2, maxZ: -35.4 },
-  { id: "R26_EAST_MAIN_PROMENADE", zone: "UNDERSTAND_CORRIDOR", minX: 25.4, maxX: 33.2, minZ: -43.2, maxZ: 43.2 },
-  { id: "R26B_EAST_ALCOVES", zone: "UNDERSTAND_CORRIDOR", minX: 21.6, maxX: 25.6, minZ: -18.0, maxZ: 18.0 },
+  { id: "R26_EAST_MAIN_PROMENADE", zone: "UNDERSTAND_CORRIDOR", minX: 27.8, maxX: 33.2, minZ: -43.2, maxZ: 43.2 },
+  { id: "R26B_EAST_ALCOVES", zone: "UNDERSTAND_CORRIDOR", minX: 22.2, maxX: 28.2, minZ: -13.8, maxZ: 13.8 },
   { id: "R27_GATE_A_FOYER", zone: "WEST_PROMENADE", minX: -20.5, maxX: -16.5, minZ: -35.6, maxZ: -34.2 },
   { id: "R28_GATE_B_FOYER", zone: "UNDERSTAND_CORRIDOR", minX: 16.5, maxX: 20.5, minZ: -35.6, maxZ: -34.2 },
   { id: "R29_GATE_D_FOYER", zone: "WEST_PROMENADE", minX: -20.5, maxX: -16.5, minZ: 34.2, maxZ: 35.6 },
   { id: "R30_GATE_C_FOYER", zone: "UNDERSTAND_CORRIDOR", minX: 16.5, maxX: 20.5, minZ: 34.2, maxZ: 35.6 },
+  // V14 FASE 3: LORONG KACA & PAVILIUN MUSHOLA MANDIRI (BARAT-DAYA)
+  { id: "R31_MUSHOLA_CONNECTOR", zone: "MUSHOLA_PAVILION", minX: -40.0, maxX: -32.8, minZ: 30.8, maxZ: 34.2 },
+  { id: "R32_MUSHOLA_FOYER", zone: "MUSHOLA_PAVILION", minX: -42.5, maxX: -39.8, minZ: 29.4, maxZ: 43.6 },
+  { id: "R33_MUSHOLA_PRAYER", zone: "MUSHOLA_PAVILION", minX: -51.8, maxX: -42.2, minZ: 29.4, maxZ: 36.8 },
+  { id: "R34_MUSHOLA_WET_WING", zone: "MUSHOLA_PAVILION", minX: -51.8, maxX: -42.2, minZ: 37.6, maxZ: 43.5 },
+  // V14 FASE 4: LORONG KACA & GARUDA FOOD & COFFEE HALL 30x20m (TENGGARA)
+  { id: "R35_FNB_CONNECTOR", zone: "FNB_PAVILION", minX: 25.0, maxX: 31.6, minZ: 48.5, maxZ: 51.9 },
+  { id: "R36_FNB_DINING_HALL", zone: "FNB_PAVILION", minX: 31.6, maxX: 60.4, minZ: 52.8, maxZ: 61.9 },
+  { id: "R37_FNB_PATIO", zone: "FNB_PAVILION", minX: 31.6, maxX: 60.4, minZ: 61.8, maxZ: 67.6 },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
@@ -129,13 +154,63 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
   },
   EXTERIOR_CAMPUS: {
     id: "EXTERIOR_CAMPUS",
-    label: "Eksterior Kampus · Parkir Mobil, Motor Beratap, Bus Tim & Taman",
-    shortLabel: "Parkir & Taman",
-    position: [56.0, 32.0, 96.0],
-    target: [0.0, 2.0, 48.0],
+    label: "Gerbang Utama Selatan · Boulevard, Pylon Arteri & South Forecourt",
+    shortLabel: "Gerbang Selatan",
+    position: [26.0, 22.0, 118.0],
+    target: [0.0, 4.0, 46.0],
+    fov: 48,
+    minDistance: 4.0,
+    maxDistance: 210.0,
+  },
+  EXTERIOR_CAR_PARK: {
+    id: "EXTERIOR_CAR_PARK",
+    label: "Parkir Mobil Timur (P1) · 48 Slot, Disabilitas & High-Mast Floodlights",
+    shortLabel: "Parkir P1",
+    position: [98.0, 28.0, 44.0],
+    target: [56.0, 2.0, 0.0],
     fov: 48,
     minDistance: 4.0,
     maxDistance: 190.0,
+  },
+  EXTERIOR_MOTO_PARK: {
+    id: "EXTERIOR_MOTO_PARK",
+    label: "Parkir Motor Beratap (P2) · 40 Slot Kanopi Lengkung & Loket SW",
+    shortLabel: "Motor P2",
+    position: [-26.0, 14.0, 82.0],
+    target: [-51.0, 2.0, 56.0],
+    fov: 48,
+    minDistance: 4.0,
+    maxDistance: 170.0,
+  },
+  EXTERIOR_BUS_BAY: {
+    id: "EXTERIOR_BUS_BAY",
+    label: "Zona Steril Bus Tim Barat · Dual Bus Gatehouse & Fasad BOH",
+    shortLabel: "Bus Tim",
+    position: [-94.0, 19.0, 24.0],
+    target: [-52.0, 3.0, 0.0],
+    fov: 48,
+    minDistance: 4.0,
+    maxDistance: 170.0,
+  },
+  MUSHOLA_PAVILION: {
+    id: "MUSHOLA_PAVILION",
+    label: "Paviliun Mushola Mandiri · Ruang Sholat, Wudhu & Toilet Terpisah",
+    shortLabel: "Mushola",
+    position: [-41.2, 1.85, 32.5],
+    target: [-50.5, 1.6, 32.5],
+    fov: 66,
+    minDistance: 0.9,
+    maxDistance: 16.0,
+  },
+  FNB_PAVILION: {
+    id: "FNB_PAVILION",
+    label: "Garuda Food & Coffee Hall (30m × 20m) · 4 Tenant Kuliner & Patio Outdoor",
+    shortLabel: "Food Hall",
+    position: [36.5, 2.1, 60.6],
+    target: [50.5, 1.8, 52.2],
+    fov: 66,
+    minDistance: 0.9,
+    maxDistance: 20.0,
   },
   MAIN_LOBBY: {
     id: "MAIN_LOBBY",
@@ -149,20 +224,20 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
   },
   WEST_PROMENADE: {
     id: "WEST_PROMENADE",
-    label: "Grand Concourse Barat (7.8m) · Menuju Gate D & Gate A",
+    label: "Grand Concourse Barat · Kafe 3D, Lounge, Toilet & Window Seating",
     shortLabel: "Lorong Barat",
-    position: [-29.4, 1.85, 22.0],
-    target: [-28.8, 1.85, 5.5],
+    position: [-30.6, 1.85, 22.0],
+    target: [-25.0, 1.65, 9.5],
     fov: 64,
     minDistance: 1.0,
     maxDistance: 18.0,
   },
   UNDERSTAND_CORRIDOR: {
     id: "UNDERSTAND_CORRIDOR",
-    label: "Grand Concourse Timur (7.8m) · Booth Snack/Kopi, Mushola, Wudhu & Toilet",
+    label: "Grand Concourse Timur · Kafe 3D, Hydration Lounge & Toilet",
     shortLabel: "Lorong Timur",
-    position: [29.4, 1.85, 18.0],
-    target: [24.2, 1.75, -2.0],
+    position: [30.6, 1.85, 16.5],
+    target: [25.0, 1.65, 2.5],
     fov: 64,
     minDistance: 1.0,
     maxDistance: 18.0,
@@ -262,9 +337,12 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
 const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
   MAIN_ARENA: ["MAIN_LOBBY", "SKY_VIP_RESTO", "EXTERIOR_CAMPUS", "PLAYER_TUNNEL", "COMMENTATOR_BOOTH"],
   SKY_VIP_RESTO: ["MAIN_ARENA", "UNDERSTAND_CORRIDOR"],
-  EXTERIOR_CAMPUS: ["MAIN_ARENA", "MAIN_LOBBY"],
-  MAIN_LOBBY: ["MAIN_ARENA", "EXTERIOR_CAMPUS", "WEST_PROMENADE", "UNDERSTAND_CORRIDOR"],
-  WEST_PROMENADE: ["MAIN_LOBBY", "UNDERSTAND_CORRIDOR", "MAIN_ARENA"],
+  EXTERIOR_CAMPUS: ["MAIN_ARENA", "MAIN_LOBBY", "EXTERIOR_CAR_PARK", "EXTERIOR_MOTO_PARK", "EXTERIOR_BUS_BAY"],
+  EXTERIOR_CAR_PARK: ["EXTERIOR_CAMPUS", "MAIN_ARENA"],
+  EXTERIOR_MOTO_PARK: ["EXTERIOR_CAMPUS", "MAIN_ARENA"],
+  EXTERIOR_BUS_BAY: ["EXTERIOR_CAMPUS", "MAIN_ARENA"],
+  MAIN_LOBBY: ["MAIN_ARENA", "EXTERIOR_CAMPUS", "WEST_PROMENADE", "UNDERSTAND_CORRIDOR", "FNB_PAVILION"],
+  WEST_PROMENADE: ["MAIN_LOBBY", "UNDERSTAND_CORRIDOR", "MAIN_ARENA", "MUSHOLA_PAVILION"],
   UNDERSTAND_CORRIDOR: ["MAIN_LOBBY", "WEST_PROMENADE", "SKY_VIP_RESTO", "MAIN_ARENA"],
   COMMENTATOR_BOOTH: ["MAIN_ARENA"],
   PLAYER_TUNNEL: ["MAIN_ARENA", "SECURITY_CENTER", "HOME_LOCKER", "AWAY_LOCKER"],
@@ -272,6 +350,8 @@ const ZONE_GRAPH: Record<ArenaZoneId, ArenaZoneId[]> = {
   HOME_LOCKER: ["PLAYER_TUNNEL", "HOME_GYM", "HOME_SPA"],
   HOME_GYM: ["HOME_LOCKER"],
   HOME_SPA: ["HOME_LOCKER"],
+  MUSHOLA_PAVILION: ["WEST_PROMENADE", "MAIN_ARENA"],
+  FNB_PAVILION: ["MAIN_LOBBY", "MAIN_ARENA"],
   AWAY_LOCKER: ["PLAYER_TUNNEL", "AWAY_GYM", "AWAY_SPA"],
   AWAY_GYM: ["AWAY_LOCKER"],
   AWAY_SPA: ["AWAY_LOCKER"],
@@ -295,7 +375,10 @@ const DOOR_WAYPOINTS: Record<string, [number, number, number]> = {
   "PLAYER_TUNNEL->MAIN_ARENA": [-15.8, 1.9, 0.0],
   "MAIN_ARENA->PLAYER_TUNNEL": [-15.8, 1.9, 0.0],
   "MAIN_LOBBY->WEST_PROMENADE": [-8.0, 1.85, 41.0],
-  "WEST_PROMENADE->MAIN_LOBBY": [-8.0, 1.85, 41.0],
+  "WEST_PROMENADE->MUSHOLA_PAVILION": [-36.5, 1.85, 32.5],
+  "MUSHOLA_PAVILION->WEST_PROMENADE": [-36.5, 1.85, 32.5],
+  "MAIN_LOBBY->FNB_PAVILION": [28.5, 1.9, 50.2],
+  "FNB_PAVILION->MAIN_LOBBY": [28.5, 1.9, 50.2], 
   "MAIN_LOBBY->UNDERSTAND_CORRIDOR": [8.0, 1.85, 41.0],
   "UNDERSTAND_CORRIDOR->MAIN_LOBBY": [8.0, 1.85, 41.0],
 };
@@ -314,8 +397,14 @@ export function buildCorridorGlideWaypoints(
   if (toZone === "SKY_VIP_RESTO" || fromZone === "SKY_VIP_RESTO") {
     return [fromPos.clone(), new THREE.Vector3(19.0, 10.4, 5.0), dest];
   }
-  if (toZone === "EXTERIOR_CAMPUS" || fromZone === "EXTERIOR_CAMPUS") {
-    return [fromPos.clone(), new THREE.Vector3(34.0, 36.0, 78.0), dest];
+  if (isExteriorZone(toZone) || isExteriorZone(fromZone)) {
+    // Jika berpindah antar titik eksterior, meluncur langsung tanpa naik terlalu tinggi
+    if (isExteriorZone(toZone) && isExteriorZone(fromZone)) {
+      const mid = fromPos.clone().lerp(dest, 0.5);
+      mid.y = Math.max(mid.y, 26.0);
+      return [fromPos.clone(), mid, dest];
+    }
+    return [fromPos.clone(), new THREE.Vector3(30.0, 36.0, 88.0), dest];
   }
   if (fromZone === "MAIN_ARENA" && fromPos.y > 12) {
     if (
@@ -446,11 +535,8 @@ export function getMainArenaSolidFloorY(x: number, z: number): number {
     }
   }
 
-  // Dek Sudut (+1.85m) & Ring Concourse Sudut (+6.20m)
-  if (ax >= 16.0 && ax <= 21.8 && az >= 21.0 && az <= 26.4) {
-    floorY = Math.max(floorY, 1.85);
-  }
-  if ((ax >= 24.65 && az >= 20.8) || (ax >= 14.8 && az >= 26.35)) {
+  // V14: 4 Architectural Corner Cores 45° Solid (|X|>=14.8, |Z|>=21.0, di belakang garis chamfer |X|+|Z|>=40.0)
+  if ((ax >= 14.8 && az >= 21.0 && ax + az >= 40.0) || (ax >= 24.65 && az >= 20.8) || (ax >= 14.8 && az >= 26.35)) {
     floorY = Math.max(floorY, TOP_CONCOURSE_H);
   }
 
@@ -477,14 +563,15 @@ export function clampCameraToSolidArena(
   isPovMode: boolean,
   isCutawayOverview = false,
 ): void {
-  if (activeZone === "MAIN_ARENA" && isCutawayOverview) {
-    pos.x = THREE.MathUtils.clamp(pos.x, -145, 145);
-    pos.z = THREE.MathUtils.clamp(pos.z, -130, 145);
-    pos.y = THREE.MathUtils.clamp(pos.y, 4.0, 135);
+  const onWestPodium = pos.x < -33.8 && pos.z > -31.0 && pos.z < 24.5;
+  if (activeZone === "MAIN_ARENA" && isCutawayOverview && onWestPodium) {
+    pos.x = THREE.MathUtils.clamp(pos.x, -165, 165);
+    pos.z = THREE.MathUtils.clamp(pos.z, -140, 175);
+    pos.y = THREE.MathUtils.clamp(pos.y, 4.0, 145);
     if (target) {
-      target.x = THREE.MathUtils.clamp(target.x, -68, 68);
-      target.z = THREE.MathUtils.clamp(target.z, -58, 70);
-      target.y = THREE.MathUtils.clamp(target.y, 0.0, 16.0);
+      target.x = THREE.MathUtils.clamp(target.x, -53.0, 62.0);
+      target.z = THREE.MathUtils.clamp(target.z, -43.6, 69.0);
+      target.y = THREE.MathUtils.clamp(target.y, 0.3, 6.2);
     }
     return;
   }
@@ -548,6 +635,19 @@ export function clampCameraToSolidArena(
       target.x = THREE.MathUtils.clamp(target.x, -53.0, 33.6);
       target.z = THREE.MathUtils.clamp(target.z, -43.6, 66.0);
       target.y = THREE.MathUtils.clamp(target.y, 0.3, 6.2);
+    }
+    return;
+  }
+
+  // Eksterior Kampus V13 (termasuk Gerbang Utama Selatan, Pylon Arteri & Jalan Raya Arteri Z=+120)
+  if (isExteriorZone(activeZone)) {
+    pos.x = THREE.MathUtils.clamp(pos.x, -135.0, 138.0);
+    pos.z = THREE.MathUtils.clamp(pos.z, -108.0, 152.0);
+    pos.y = THREE.MathUtils.clamp(pos.y, 1.55, 95.0);
+    if (target) {
+      target.x = THREE.MathUtils.clamp(target.x, -86.0, 88.0);
+      target.z = THREE.MathUtils.clamp(target.z, -68.0, 118.0);
+      target.y = THREE.MathUtils.clamp(target.y, 0.0, 18.0);
     }
     return;
   }

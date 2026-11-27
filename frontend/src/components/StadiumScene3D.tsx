@@ -21,6 +21,7 @@ import {
   clampToWalkablePortalGraph,
   detectWalkableZone,
 } from "./ArenaCollisionBounds";
+import { isExteriorZone } from "./ArenaCollisionBounds";
 
 export type StageMode = "OVERVIEW" | "STAND" | "BLOCK" | "POV";
 
@@ -60,7 +61,14 @@ function ArenaLightingAndIBL({
         attach="background"
         args={[isDaylight ? (isCutawayOverview ? "#e8edf4" : "#cbd5e1") : "#0b1120"]}
       />
-      {!isDaylight && <fog attach="fog" args={["#0b1120", 92, 235]} />}
+      <fog
+        attach="fog"
+        args={[
+          isDaylight ? (isCutawayOverview ? "#e8edf4" : "#cbd5e1") : "#0b1120",
+          isDaylight ? 225 : 92,
+          isDaylight ? 480 : 235,
+        ]}
+      />
 
       <ambientLight intensity={isDaylight ? (isCutawayOverview ? 0.62 : 0.44) : 0.24} />
       <hemisphereLight
@@ -581,7 +589,7 @@ function SpatialCameraRig({
           if (
             activeZone === "COMMENTATOR_BOOTH" ||
             activeZone === "SKY_VIP_RESTO" ||
-            activeZone === "EXTERIOR_CAMPUS"
+            isExteriorZone(activeZone)
           ) {
             clampCameraToSolidArena(camera.position, null, activeZone, false, false);
           } else {
@@ -596,7 +604,7 @@ function SpatialCameraRig({
           if (
             activeZone !== "COMMENTATOR_BOOTH" &&
             activeZone !== "SKY_VIP_RESTO" &&
-            activeZone !== "EXTERIOR_CAMPUS"
+            !isExteriorZone(activeZone)
           ) {
             const detected = detectWalkableZone(camera.position.x, camera.position.z, activeZone);
             if (detected !== walkedZoneRef.current && detected !== "MAIN_ARENA") {
@@ -668,10 +676,14 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.03 : 1.0,
         }}
-        camera={{ position: [0.0, 84.0, 122.0], fov: 46, near: 0.18, far: 460 }}
+        camera={{ position: [0.0, 84.0, 122.0], fov: 46, near: 0.18, far: 620 }}
       >
         <ArenaLightingAndIBL isDaylight={props.isDaylight} isCutawayOverview={isCutawayOverview} />
-        <ArenaExteriorCampusMesh isDaylight={props.isDaylight} />
+        <ArenaExteriorCampusMesh
+          isDaylight={props.isDaylight}
+          isCutawayOverview={isCutawayOverview}
+          scoreboard={props.scoreboard}
+        />
         <IndoorArenaMesh
           isDaylight={props.isDaylight}
           scoreboard={props.scoreboard}
@@ -688,11 +700,14 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           lightsActive={activeZone === "SKY_VIP_RESTO"}
         />
         <ArenaLobbyAndUnderStandMesh
+          isDaylight={props.isDaylight}
           isCutawayOverview={isCutawayOverview}
           lightsActive={
             activeZone === "MAIN_LOBBY" ||
             activeZone === "WEST_PROMENADE" ||
-            activeZone === "UNDERSTAND_CORRIDOR"
+            activeZone === "UNDERSTAND_CORRIDOR" ||
+            activeZone === "MUSHOLA_PAVILION" ||
+            activeZone === "FNB_PAVILION"
           }
         />
         <FoldingChairsMesh
