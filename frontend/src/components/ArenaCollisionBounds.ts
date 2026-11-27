@@ -125,10 +125,10 @@ export const WALKABLE_GROUND_RECTS: WalkableRect[] = [
   { id: "R32_MUSHOLA_FOYER", zone: "MUSHOLA_PAVILION", minX: -42.5, maxX: -39.8, minZ: 29.4, maxZ: 43.6 },
   { id: "R33_MUSHOLA_PRAYER", zone: "MUSHOLA_PAVILION", minX: -51.8, maxX: -42.2, minZ: 29.4, maxZ: 36.8 },
   { id: "R34_MUSHOLA_WET_WING", zone: "MUSHOLA_PAVILION", minX: -51.8, maxX: -42.2, minZ: 37.6, maxZ: 43.5 },
-  // V14 FASE 4: LORONG KACA & GARUDA FOOD & COFFEE HALL 30x20m (TENGGARA)
-  { id: "R35_FNB_CONNECTOR", zone: "FNB_PAVILION", minX: 25.0, maxX: 31.6, minZ: 48.5, maxZ: 51.9 },
-  { id: "R36_FNB_DINING_HALL", zone: "FNB_PAVILION", minX: 31.6, maxX: 60.4, minZ: 52.8, maxZ: 61.9 },
-  { id: "R37_FNB_PATIO", zone: "FNB_PAVILION", minX: 31.6, maxX: 60.4, minZ: 61.8, maxZ: 67.6 },
+  // V16: Glass-Oak Transition Gallery + Dining Hall + Pintu Tengah Depan + Patio Outdoor
+  { id: "R35_FNB_CONNECTOR", zone: "FNB_PAVILION", minX: 25.0, maxX: 31.6, minZ: 50.1, maxZ: 56.3 },
+  { id: "R36_FNB_DINING_HALL", zone: "FNB_PAVILION", minX: 31.6, maxX: 60.4, minZ: 52.8, maxZ: 62.4 },
+  { id: "R37_FNB_PATIO", zone: "FNB_PAVILION", minX: 31.6, maxX: 60.4, minZ: 61.8, maxZ: 68.6 },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
@@ -206,8 +206,8 @@ export const ZONE_CAMERA_PRESETS: Record<ArenaZoneId, ZoneCameraPreset> = {
     id: "FNB_PAVILION",
     label: "Garuda Food & Coffee Hall (30m × 20m) · 4 Tenant Kuliner & Patio Outdoor",
     shortLabel: "Food Hall",
-    position: [36.5, 2.1, 60.6],
-    target: [50.5, 1.8, 52.2],
+    position: [46.0, 2.0, 59.9],
+    target: [46.0, 1.85, 51.2],
     fov: 66,
     minDistance: 0.9,
     maxDistance: 20.0,

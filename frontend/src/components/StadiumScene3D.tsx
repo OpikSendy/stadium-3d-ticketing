@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
@@ -16,12 +16,16 @@ import {
   ArenaZoneId,
   CameraTelemetry,
   ZONE_CAMERA_PRESETS,
-  buildCorridorGlideWaypoints,
   clampCameraToSolidArena,
   clampToWalkablePortalGraph,
   detectWalkableZone,
+  isExteriorZone,
 } from "./ArenaCollisionBounds";
-import { isExteriorZone } from "./ArenaCollisionBounds";
+import {
+  LiveLightingState,
+  buildUniversalCameraRoute,
+  resolveDynamicLightingState,
+} from "./navigation/ArenaNavGraph";
 
 export type StageMode = "OVERVIEW" | "STAND" | "BLOCK" | "POV";
 
@@ -46,6 +50,19 @@ interface StadiumSceneProps {
   onZoneWalkChange?: (zone: ArenaZoneId) => void;
   cameraTelemetryRef?: React.MutableRefObject<CameraTelemetry>;
   children?: React.ReactNode;
+}
+
+function quinticSmootherstep(t: number): number {
+  const c = THREE.MathUtils.clamp(t, 0, 1);
+  return c * c * c * (c * (c * 6 - 15) + 10);
+}
+
+function dampFactor(lambda: number, delta: number): number {
+  return 1 - Math.exp(-lambda * Math.min(delta, 0.08));
+}
+
+function shortestAngleDelta(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
 function ArenaLightingAndIBL({
@@ -79,7 +96,6 @@ function ArenaLightingAndIBL({
         ]}
       />
 
-      {/* Matahari Studio Arsitektural Lembut dengan Shadow-Map Luas Melingkupi Kampus Parkir & Stadion V12 (220m x 195m) */}
       <directionalLight
         position={[42, 74, 46]}
         intensity={isDaylight ? (isCutawayOverview ? 1.55 : 1.42) : 0.88}
@@ -155,6 +171,7 @@ function SpatialCameraRig({
   povSeat,
   cameraSnapTick = 0,
   onZoneWalkChange,
+  onLiveLightingChange,
   cameraTelemetryRef,
 }: {
   stageMode: StageMode;
@@ -165,6 +182,7 @@ function SpatialCameraRig({
   povSeat: SeatItem | null;
   cameraSnapTick?: number;
   onZoneWalkChange?: (zone: ArenaZoneId) => void;
+  onLiveLightingChange?: (state: LiveLightingState) => void;
   cameraTelemetryRef?: React.MutableRefObject<CameraTelemetry>;
 }) {
   const { camera, gl } = useThree();
@@ -175,36 +193,60 @@ function SpatialCameraRig({
   const desiredFov = useRef(46);
   const transitioning = useRef(false);
 
-  // Smooth Waypoint Corridor Glide state (meluncur mulus melewati pintu & lorong nyata!)
+  // V16 Cinematic Centripetal Arc-Length Spline State
   const glideCurveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
+  const glideLengthRef = useRef<number>(1);
   const glideProgressRef = useRef<number>(1);
-  const glideDurationRef = useRef<number>(1.4);
-  const glideEndTargetRef = useRef(new THREE.Vector3());
+  const glideDurationRef = useRef<number>(2.4);
+  const glideIsWalkthroughRef = useRef<boolean>(true);
+  const glideLookAheadMRef = useRef<number>(4.5);
   const glideStartTargetRef = useRef(new THREE.Vector3());
+  const glideEndTargetRef = useRef(new THREE.Vector3());
+  const glideCurrentTargetRef = useRef(new THREE.Vector3());
 
-  // Free-Walk keyboard state (WASD / Panah alami di level lantai interior)
+  // Scratch vectors (0 alokasi per-frame -> 60 FPS stabil)
   const keysPressedRef = useRef<Set<string>>(new Set());
   const walkFwdVec = useRef(new THREE.Vector3());
   const walkRightVec = useRef(new THREE.Vector3());
   const walkDeltaVec = useRef(new THREE.Vector3());
   const dirVec = useRef(new THREE.Vector3());
+  const lookAheadScratch = useRef(new THREE.Vector3());
+  const desiredLookScratch = useRef(new THREE.Vector3());
 
+  // Ultra-Smooth Damped POV State
   const povEyePos = useRef(new THREE.Vector3(16.9, 3.1, -5.28));
   const baseAzimuth = useRef(-Math.PI / 2);
   const baseElevation = useRef(-0.18);
   const yawOffset = useRef(0);
   const pitchOffset = useRef(0);
+  const curPovAzimuth = useRef(-Math.PI / 2);
+  const curPovElevation = useRef(-0.18);
   const isDraggingPov = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
+
   const prevStageRef = useRef<StageMode | null>(null);
   const prevBlockIdRef = useRef<string | null>(null);
   const prevZoneRef = useRef<ArenaZoneId>(activeZone);
   const prevSnapTickRef = useRef<number>(0);
   const walkedZoneRef = useRef<ArenaZoneId>(activeZone);
   const walkTriggeredRef = useRef<boolean>(false);
+  const lastLightKeyRef = useRef<string>("");
 
   const zonePreset = ZONE_CAMERA_PRESETS[activeZone];
   const isPov = activeZone === "MAIN_ARENA" && stageMode === "POV";
+
+  const emitLightingIfChanged = useCallback(
+    (pos: THREE.Vector3, zone: ArenaZoneId, isGliding: boolean) => {
+      if (!onLiveLightingChange) return;
+      const next = resolveDynamicLightingState(pos, zone, isGliding);
+      const key = `${next.lobbyAndPavilions ? 1 : 0}${next.skyVip ? 1 : 0}${next.backOfHouse ? 1 : 0}${next.corridors ? 1 : 0}`;
+      if (key !== lastLightKeyRef.current) {
+        lastLightKeyRef.current = key;
+        onLiveLightingChange(next);
+      }
+    },
+    [onLiveLightingChange],
+  );
 
   // Listener Keyboard WASD / Arrow Keys untuk Free-Walk di dalam Kompleks Terhubung
   useEffect(() => {
@@ -246,11 +288,18 @@ function SpatialCameraRig({
     prevZoneRef.current = activeZone;
     prevSnapTickRef.current = cameraSnapTick;
 
-    // Hanya skip glide jika perpindahan zona benar-benar berasal dari user berjalan WASD melewati pintu!
+    // Seamless POV -> OrbitControls Handoff saat keluar dari mode duduk POV
+    if (prevStage === "POV" && (stageMode !== "POV" || activeZone !== "MAIN_ARENA") && controlsRef.current) {
+      camera.getWorldDirection(dirVec.current);
+      controlsRef.current.target.copy(camera.position).addScaledVector(dirVec.current, 8.0);
+      controlsRef.current.update();
+    }
+
+    // Skip glide hanya jika perpindahan zona berasal dari berjalan kaki WASD melewati pintu
     if (zoneChanged && walkTriggeredRef.current) {
       walkTriggeredRef.current = false;
-      const preset = ZONE_CAMERA_PRESETS[activeZone];
-      desiredFov.current = preset.fov;
+      desiredFov.current = ZONE_CAMERA_PRESETS[activeZone].fov;
+      emitLightingIfChanged(camera.position, activeZone, false);
       return;
     }
     walkTriggeredRef.current = false;
@@ -272,11 +321,11 @@ function SpatialCameraRig({
         camera.lookAt(target);
       }
       transitioning.current = false;
+      emitLightingIfChanged(camera.position, activeZone, false);
     };
 
-    // Transisi antar-ruangan (Lorong & Mix Zone / Home Suite / Away Suite) -> Smooth Waypoint Corridor Glide!
-    if (activeZone !== "MAIN_ARENA") {
-      const preset = ZONE_CAMERA_PRESETS[activeZone];
+    const startUniversalGlide = (fromZ: ArenaZoneId, toZ: ArenaZoneId) => {
+      const preset = ZONE_CAMERA_PRESETS[toZ];
       desiredPos.current.set(...preset.position);
       desiredTarget.current.set(...preset.target);
       desiredFov.current = preset.fov;
@@ -286,40 +335,62 @@ function SpatialCameraRig({
         return;
       }
 
-      if (zoneChanged) {
-        const waypoints = buildCorridorGlideWaypoints(camera.position, prevZone, activeZone);
-        if (waypoints.length >= 2) {
-          glideCurveRef.current = new THREE.CatmullRomCurve3(waypoints, false, "catmullrom", 0.2);
-          glideProgressRef.current = 0;
-          glideDurationRef.current = Math.min(2.1, 1.1 + waypoints.length * 0.22);
-          glideStartTargetRef.current.copy(controlsRef.current?.target ?? desiredTarget.current);
-          glideEndTargetRef.current.copy(desiredTarget.current);
-          transitioning.current = false;
-          return;
-        }
+      // Bila kamera sudah sangat dekat (< 0.9m) dengan tujuan, cukup damping lembut langsung
+      if (camera.position.distanceTo(desiredPos.current) < 0.9) {
+        glideCurveRef.current = null;
+        transitioning.current = true;
+        return;
       }
+
+      const plan = buildUniversalCameraRoute(camera.position, fromZ, toZ);
+      if (plan.points.length >= 2) {
+        // Centripetal Catmull-Rom (0% loop / overshoot di belokan 90° koridor & tangga!)
+        const curve = new THREE.CatmullRomCurve3(plan.points, false, "centripetal", 0.5);
+        glideCurveRef.current = curve;
+        glideLengthRef.current = Math.max(1, curve.getLength());
+        glideProgressRef.current = 0;
+        glideDurationRef.current = plan.durationSec;
+        glideIsWalkthroughRef.current = plan.isWalkthrough;
+        glideLookAheadMRef.current = plan.lookAheadMeters;
+
+        const startLook = controlsRef.current
+          ? controlsRef.current.target.clone()
+          : camera.position.clone().add(new THREE.Vector3(0, 0, -5));
+        glideStartTargetRef.current.copy(startLook);
+        glideCurrentTargetRef.current.copy(startLook);
+        glideEndTargetRef.current.copy(desiredTarget.current);
+        transitioning.current = false;
+        emitLightingIfChanged(camera.position, toZ, true);
+        return;
+      }
+
       transitioning.current = true;
+    };
+
+    // Transisi menuju / antar seluruh zona non-MAIN_ARENA (selalu berangkat dari posisi kamera terakhir!)
+    if (activeZone !== "MAIN_ARENA") {
+      if (zoneChanged || shouldInstantSnap) {
+        startUniversalGlide(prevZone, activeZone);
+      } else {
+        const preset = ZONE_CAMERA_PRESETS[activeZone];
+        desiredPos.current.set(...preset.position);
+        desiredTarget.current.set(...preset.target);
+        desiredFov.current = preset.fov;
+        transitioning.current = true;
+      }
       return;
     }
 
-    // Jika kembali dari ruangan BOH ke Arena Utama (Overview Maquette) -> Glide mulus ke atas!
+    // Kembali dari zona mana pun ke MAIN_ARENA Overview -> Cinematic Lift Glide
     if (zoneChanged && prevZone !== "MAIN_ARENA" && stageMode === "OVERVIEW" && !shouldInstantSnap) {
-      const preset = ZONE_CAMERA_PRESETS.MAIN_ARENA;
-      desiredPos.current.set(...preset.position);
-      desiredTarget.current.set(...preset.target);
-      desiredFov.current = preset.fov;
-      const waypoints = buildCorridorGlideWaypoints(camera.position, prevZone, "MAIN_ARENA");
-      glideCurveRef.current = new THREE.CatmullRomCurve3(waypoints, false, "catmullrom", 0.25);
-      glideProgressRef.current = 0;
-      glideDurationRef.current = 1.45;
-      glideStartTargetRef.current.copy(controlsRef.current?.target ?? new THREE.Vector3(0, 1.5, -24));
-      glideEndTargetRef.current.copy(desiredTarget.current);
-      transitioning.current = false;
+      startUniversalGlide(prevZone, "MAIN_ARENA");
       return;
     }
 
     glideCurveRef.current = null;
+    emitLightingIfChanged(camera.position, activeZone, false);
 
+    // STAGE 4: ULTRA-SMOOTH POV DUDUK DI KURSI (termasuk perpindahan antar kursi grup < >)
     if (stageMode === "POV" && povSeat) {
       const stand = selectedBlock?.standCode || "EAST";
       const facingYaw = getSeatFacingYaw(stand);
@@ -333,13 +404,25 @@ function SpatialCameraRig({
         povSeat.posZ + fwdZ * backOffset,
       );
 
+      // Saat baru masuk dari non-POV, ambil arah pandang kamera aktual agar tidak ada patah sudut!
+      if (prevStage !== "POV" || shouldInstantSnap) {
+        camera.getWorldDirection(dirVec.current);
+        curPovAzimuth.current = Math.atan2(dirVec.current.x, dirVec.current.z);
+        curPovElevation.current = Math.asin(THREE.MathUtils.clamp(dirVec.current.y, -0.98, 0.98));
+      }
+
       baseAzimuth.current = facingYaw;
       baseElevation.current = -0.19 - (povSeat.rowNo - 1) * 0.018;
       yawOffset.current = 0;
       pitchOffset.current = 0;
       desiredFov.current = 72;
       transitioning.current = true;
-      applyInstantSnapIfNeeded(povEyePos.current, undefined, 72);
+
+      if (shouldInstantSnap) {
+        curPovAzimuth.current = baseAzimuth.current;
+        curPovElevation.current = baseElevation.current;
+        applyInstantSnapIfNeeded(povEyePos.current, undefined, 72);
+      }
       return;
     }
 
@@ -353,6 +436,7 @@ function SpatialCameraRig({
       return;
     }
 
+    // STAGE 3: BLOCK VIEW
     if (stageMode === "BLOCK" && selectedBlock) {
       const yaw = getSeatFacingYaw(selectedBlock.standCode);
       const fwdX = Math.sin(yaw);
@@ -377,6 +461,7 @@ function SpatialCameraRig({
       return;
     }
 
+    // STAGE 2: STAND VIEW
     if (stageMode === "STAND" && selectedStand) {
       if (selectedStand === "EAST") {
         desiredFov.current = 58;
@@ -400,16 +485,25 @@ function SpatialCameraRig({
       return;
     }
 
-    // STAGE 1: ARCHITECTURAL MAQUETTE CUTAWAY OVERVIEW (1:1 Target Render!)
+    // STAGE 1: ARCHITECTURAL MAQUETTE CUTAWAY OVERVIEW
     const ov = ZONE_CAMERA_PRESETS.MAIN_ARENA;
     desiredPos.current.set(...ov.position);
     desiredTarget.current.set(...ov.target);
     desiredFov.current = ov.fov;
     transitioning.current = true;
     applyInstantSnapIfNeeded(desiredPos.current, desiredTarget.current, ov.fov);
-  }, [stageMode, activeZone, selectedStand, selectedBlock, povSeat, cameraSnapTick, camera]);
+  }, [
+    stageMode,
+    activeZone,
+    selectedStand,
+    selectedBlock,
+    povSeat,
+    cameraSnapTick,
+    camera,
+    emitLightingIfChanged,
+  ]);
 
-  // Helper diagnostik & uji fisika kolisi portal otomatis (Playwright E2E v6)
+  // Helper diagnostik & uji fisika kolisi portal otomatis (Playwright E2E)
   useEffect(() => {
     if (typeof window === "undefined") return;
     (window as any).__GARUDA_CAMERA_TEST__ = {
@@ -482,9 +576,9 @@ function SpatialCameraRig({
       const dy = ev.clientY - lastPointer.current.y;
       lastPointer.current = { x: ev.clientX, y: ev.clientY };
 
-      yawOffset.current -= dx * 0.0048;
+      yawOffset.current -= dx * 0.0046;
       pitchOffset.current = THREE.MathUtils.clamp(
-        pitchOffset.current - dy * 0.0042,
+        pitchOffset.current - dy * 0.004,
         -0.98,
         0.92,
       );
@@ -504,25 +598,33 @@ function SpatialCameraRig({
     };
   }, [gl, isPov]);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const perspCam = camera as THREE.PerspectiveCamera;
     const fovDiff = desiredFov.current - perspCam.fov;
-    if (Math.abs(fovDiff) > 0.05) {
-      perspCam.fov += fovDiff * Math.min(1, delta * 6.5);
+    if (Math.abs(fovDiff) > 0.04) {
+      perspCam.fov += fovDiff * dampFactor(5.8, delta);
       perspCam.updateProjectionMatrix();
     }
 
     if (isPov) {
-      const speed = Math.min(1, delta * 7.8);
-      if (camera.position.distanceTo(povEyePos.current) > 0.015) {
-        camera.position.lerp(povEyePos.current, speed);
+      // Ultra-Smooth Exponentially Damped POV Position & Shortest-Arc Spherical Look
+      const posDamp = dampFactor(6.2, delta);
+      if (camera.position.distanceToSquared(povEyePos.current) > 0.0001) {
+        camera.position.lerp(povEyePos.current, posDamp);
       } else {
         camera.position.copy(povEyePos.current);
       }
 
-      const az = baseAzimuth.current + yawOffset.current;
-      const el = THREE.MathUtils.clamp(baseElevation.current + pitchOffset.current, -1.18, 0.78);
+      const targetAz = baseAzimuth.current + yawOffset.current;
+      const targetEl = THREE.MathUtils.clamp(baseElevation.current + pitchOffset.current, -1.18, 0.78);
+      const angDamp = dampFactor(isDraggingPov.current ? 16.0 : 6.8, delta);
 
+      curPovAzimuth.current += shortestAngleDelta(curPovAzimuth.current, targetAz) * angDamp;
+      curPovElevation.current += (targetEl - curPovElevation.current) * angDamp;
+
+      const az = curPovAzimuth.current;
+      const el = curPovElevation.current;
       const lookX = camera.position.x + Math.sin(az) * Math.cos(el) * 10;
       const lookY = camera.position.y + Math.sin(el) * 10;
       const lookZ = camera.position.z + Math.cos(az) * Math.cos(el) * 10;
@@ -530,43 +632,65 @@ function SpatialCameraRig({
       camera.up.set(0, 1, 0);
       camera.lookAt(lookX, lookY, lookZ);
     } else if (glideCurveRef.current && glideProgressRef.current < 1) {
-      // Smooth Waypoint Corridor Glide melewati pintu & lorong nyata!
+      // V16 Cinematic Arc-Length Uniform Spline Glide + Quintic Easing + Continuous Damped Look-Ahead
       glideProgressRef.current = Math.min(1, glideProgressRef.current + delta / glideDurationRef.current);
       const t = glideProgressRef.current;
-      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      const nextPos = glideCurveRef.current.getPoint(eased);
+      const eased = quinticSmootherstep(t);
+
+      // getPointAt(u) -> kecepatan meter/detik 100% seragam di koridor panjang, belokan, maupun tangga!
+      const nextPos = glideCurveRef.current.getPointAt(eased);
       camera.position.copy(nextPos);
+
+      // Nyalakan lampu interior zona yang sedang dilintasi secara dinamis
+      emitLightingIfChanged(camera.position, activeZone, t < 0.99);
+
       if (controlsRef.current) {
-        const lookAheadT = Math.min(1, eased + 0.14);
-        const lookAheadPt = glideCurveRef.current.getPoint(lookAheadT);
-        const blendedTarget = lookAheadPt.lerp(glideEndTargetRef.current, eased * eased);
-        controlsRef.current.target.lerp(blendedTarget, Math.min(1, delta * 10));
+        if (glideIsWalkthroughRef.current && glideLookAheadMRef.current > 0) {
+          const lookAheadU = Math.min(0.18, glideLookAheadMRef.current / glideLengthRef.current);
+          const aheadT = Math.min(1, eased + lookAheadU);
+          glideCurveRef.current.getPointAt(aheadT, lookAheadScratch.current);
+
+          // Blend halus dari arah koridor depan ke target destinasi di 28% akhir perjalanan
+          const endBlend = THREE.MathUtils.smoothstep(eased, 0.72, 1.0);
+          desiredLookScratch.current.copy(lookAheadScratch.current).lerp(glideEndTargetRef.current, endBlend);
+
+          const lookLambda = THREE.MathUtils.lerp(5.8, 12.0, endBlend);
+          glideCurrentTargetRef.current.lerp(desiredLookScratch.current, dampFactor(lookLambda, delta));
+        } else {
+          // Mode Aerial / Perimeter Orbit: interpolasi langsung mulus dari target awal ke target akhir
+          desiredLookScratch.current.copy(glideStartTargetRef.current).lerp(glideEndTargetRef.current, eased);
+          glideCurrentTargetRef.current.lerp(desiredLookScratch.current, dampFactor(7.5, delta));
+        }
+
+        controlsRef.current.target.copy(glideCurrentTargetRef.current);
         controlsRef.current.update();
       }
+
       if (glideProgressRef.current >= 1) {
         glideCurveRef.current = null;
         if (controlsRef.current) {
           controlsRef.current.target.copy(glideEndTargetRef.current);
           controlsRef.current.update();
         }
+        emitLightingIfChanged(camera.position, activeZone, false);
       }
     } else {
       if (transitioning.current) {
-        const speed = Math.min(1, delta * 5.2);
-        camera.position.lerp(desiredPos.current, speed);
+        const d = dampFactor(5.4, delta);
+        camera.position.lerp(desiredPos.current, d);
         if (controlsRef.current) {
-          controlsRef.current.target.lerp(desiredTarget.current, speed);
+          controlsRef.current.target.lerp(desiredTarget.current, d);
           controlsRef.current.update();
         }
         if (
-          camera.position.distanceTo(desiredPos.current) < 0.08 &&
-          (!controlsRef.current || controlsRef.current.target.distanceTo(desiredTarget.current) < 0.08)
+          camera.position.distanceTo(desiredPos.current) < 0.06 &&
+          (!controlsRef.current || controlsRef.current.target.distanceTo(desiredTarget.current) < 0.06)
         ) {
           transitioning.current = false;
         }
       }
 
-      // Natural WASD / Arrow Free-Walk di ruang interior terhubung (mengikuti 11-Rect Portal Collision!)
+      // Natural WASD / Arrow Free-Walk di ruang interior terhubung
       const keys = keysPressedRef.current;
       if (activeZone !== "MAIN_ARENA" && keys.size > 0 && controlsRef.current) {
         camera.getWorldDirection(walkFwdVec.current);
@@ -581,7 +705,7 @@ function SpatialCameraRig({
         if (keys.has("a") || keys.has("arrowleft")) walkDeltaVec.current.sub(walkRightVec.current);
 
         if (walkDeltaVec.current.lengthSq() > 0) {
-          walkDeltaVec.current.normalize().multiplyScalar(Math.min(delta, 0.05) * 4.6);
+          walkDeltaVec.current.normalize().multiplyScalar(delta * 4.6);
           const prevX = camera.position.x;
           const prevZ = camera.position.z;
           camera.position.x += walkDeltaVec.current.x;
@@ -616,7 +740,7 @@ function SpatialCameraRig({
         }
       }
 
-      // Kolisi Fisik Solid Always-On di setiap frame (11-Rect Portal Graph + Beton Tribun Solid)
+      // Kolisi Fisik Solid Always-On di setiap frame (non-glide)
       clampCameraToSolidArena(
         camera.position,
         controlsRef.current?.target ?? null,
@@ -643,7 +767,7 @@ function SpatialCameraRig({
       makeDefault
       enabled={!isPov}
       enableDamping
-      dampingFactor={0.08}
+      dampingFactor={0.075}
       minDistance={zonePreset.minDistance}
       maxDistance={zonePreset.maxDistance}
       maxPolarAngle={activeZone === "MAIN_ARENA" ? Math.PI * 0.47 : Math.PI * 0.62}
@@ -660,6 +784,23 @@ export function StadiumScene3D(props: StadiumSceneProps) {
   const activeZone = props.activeZone ?? "MAIN_ARENA";
   const isPov = activeZone === "MAIN_ARENA" && props.stageMode === "POV";
   const isCutawayOverview = activeZone === "MAIN_ARENA" && props.stageMode === "OVERVIEW";
+
+  const [liveLights, setLiveLights] = useState<LiveLightingState>({
+    lobbyAndPavilions: false,
+    skyVip: false,
+    backOfHouse: false,
+    corridors: false,
+  });
+
+  const lobbyLightsOn =
+    liveLights.lobbyAndPavilions ||
+    activeZone === "MAIN_LOBBY" ||
+    activeZone === "WEST_PROMENADE" ||
+    activeZone === "UNDERSTAND_CORRIDOR" ||
+    activeZone === "MUSHOLA_PAVILION" ||
+    activeZone === "FNB_PAVILION";
+
+  const skyVipLightsOn = liveLights.skyVip || activeZone === "SKY_VIP_RESTO";
 
   return (
     <div
@@ -691,24 +832,21 @@ export function StadiumScene3D(props: StadiumSceneProps) {
         />
         <ArenaCorridorsMesh
           isDaylight={props.isDaylight}
+          activeZone={liveLights.corridors ? "PLAYER_TUNNEL" : activeZone}
+          isCutawayOverview={isCutawayOverview}
+        />
+        <ArenaBackOfHouseMesh
           activeZone={activeZone}
           isCutawayOverview={isCutawayOverview}
         />
-        <ArenaBackOfHouseMesh activeZone={activeZone} isCutawayOverview={isCutawayOverview} />
         <ArenaSkyVipRestoMesh
           isCutawayOverview={isCutawayOverview}
-          lightsActive={activeZone === "SKY_VIP_RESTO"}
+          lightsActive={skyVipLightsOn}
         />
         <ArenaLobbyAndUnderStandMesh
           isDaylight={props.isDaylight}
           isCutawayOverview={isCutawayOverview}
-          lightsActive={
-            activeZone === "MAIN_LOBBY" ||
-            activeZone === "WEST_PROMENADE" ||
-            activeZone === "UNDERSTAND_CORRIDOR" ||
-            activeZone === "MUSHOLA_PAVILION" ||
-            activeZone === "FNB_PAVILION"
-          }
+          lightsActive={lobbyLightsOn}
         />
         <FoldingChairsMesh
           seats={props.seats}
@@ -729,6 +867,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           povSeat={props.povSeat}
           cameraSnapTick={props.cameraSnapTick}
           onZoneWalkChange={props.onZoneWalkChange}
+          onLiveLightingChange={setLiveLights}
           cameraTelemetryRef={props.cameraTelemetryRef}
         />
       </Canvas>
