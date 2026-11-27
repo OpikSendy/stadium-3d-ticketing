@@ -8,6 +8,7 @@ import {
   getBeveledPadGeometry,
   getCurvedBackShellGeometry,
 } from "./OrganicFurnitureGeometry";
+import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
 
 function DenseProLockerBay({
   position,
@@ -685,6 +686,19 @@ export function ArenaLockerSuiteMesh({
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
       </mesh>
 
+      {/* V15: Pintu Ganda Team Suite + RFID Reader (Aksen Merah BTS / Biru BSP, auto-open!) */}
+      <ArchitecturalDoor3D
+        position={[-42.5, 0.016, zSign * 6.95]}
+        rotY={isHome ? Math.PI : 0}
+        width={3.38}
+        height={2.86}
+        variant="team_suite_double"
+        oakTex={woodTex}
+        accentColor={accentColor}
+        frameDepth={0.26}
+        triggerDistance={4.0}
+      />
+
       {/* Dinding Barat Locker & Gym (x = -48.5) dengan Bukaan Pintu Geser Spa (|z| = 14.5..17.0 terbuka!) */}
       <mesh position={[-48.5, 1.82, zSign * 10.725]} receiveShadow>
         <boxGeometry args={[0.26, 3.64, 7.55]} />
@@ -698,21 +712,17 @@ export function ArenaLockerSuiteMesh({
         <boxGeometry args={[0.26, 0.96, 2.5]} />
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
       </mesh>
-      <mesh position={[-48.5, 2.66, zSign * 15.75]}>
-        <boxGeometry args={[0.14, 0.06, 2.56]} />
-        <meshStandardMaterial color="#181c24" metalness={0.7} roughness={0.3} />
-      </mesh>
-      <mesh position={[-48.46, 1.33, zSign * 16.38]}>
-        <boxGeometry args={[0.035, 2.64, 1.24]} />
-        <meshStandardMaterial
-          color="#dbeafe"
-          transparent
-          opacity={0.22}
-          roughness={0.05}
-          metalness={0.22}
-          depthWrite={false}
-        />
-      </mesh>
+      {/* V15: Pintu Ganda Frosted Acoustic Glass menuju Recovery Spa (menjaga uap & privasi) */}
+      <ArchitecturalDoor3D
+        position={[-48.5, 0.016, zSign * 15.75]}
+        rotY={Math.PI / 2}
+        width={2.48}
+        height={2.66}
+        variant="double_frosted"
+        oakTex={woodTex}
+        frameDepth={0.26}
+        triggerDistance={3.6}
+      />
       {spaHeaderTex && (
         <mesh position={[-48.34, 2.94, zSign * 15.75]} rotation={[0, Math.PI / 2, 0]}>
           <planeGeometry args={[1.85, 0.28]} />
@@ -749,17 +759,16 @@ export function ArenaLockerSuiteMesh({
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[-40.5, 1.32, zSign * 18.36]}>
-        <boxGeometry args={[1.65, 2.58, 0.04]} />
-        <meshStandardMaterial
-          color="#bae6fd"
-          transparent
-          opacity={0.24}
-          roughness={0.05}
-          metalness={0.22}
-          depthWrite={false}
-        />
-      </mesh>
+      {/* V15: Pintu Geser Kaca Akustik menuju Ruang Physio & Mini-Gym */}
+      <ArchitecturalDoor3D
+        position={[-42.7, 0.02, zSign * 18.5]}
+        rotY={isHome ? Math.PI : 0}
+        width={3.22}
+        height={2.62}
+        variant="sliding_glass_vip"
+        frameDepth={0.2}
+        triggerDistance={3.6}
+      />
       {gymHeaderTex && (
         <mesh
           position={[-42.7, 2.94, zSign * 18.36]}

@@ -7,6 +7,7 @@ import {
   createWoodPlankTexture,
 } from "./ArenaTextures";
 import type { ArenaZoneId } from "./ArenaCollisionBounds";
+import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
 
 /**
  * V12 Stage 2A — West Player Arrival Corridor, Mix Zone Hub, Sterile NW Service Corridor,
@@ -314,21 +315,20 @@ export function ArenaCorridorsMesh({
 
       {/* ==================== 3. WEST ARRIVAL CORRIDOR (6.8m), MIX ZONE & STERILE NW SERVICE CORRIDOR (y = +0.85m) ==================== */}
       <group position={[0, 0.85, 0]}>
-        {/* 3A. STRAIGHT 6.8m-WIDE PLAYER ARRIVAL CORRIDOR (x = -51.5 .. -41.5m, z = -3.4 .. +3.4m) */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-46.5, 0.014, 0]} receiveShadow>
-          <planeGeometry args={[10.0, 6.8]} />
+        {/* 3A. STRAIGHT 6.8m-WIDE PLAYER ARRIVAL CORRIDOR (x = -51.5 .. -40.4m, z = -3.4 .. +3.4m) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-45.95, 0.014, 0]} receiveShadow>
+          <planeGeometry args={[11.1, 6.8]} />
           <meshStandardMaterial color="#d8d2c7" roughness={0.56} metalness={0.04} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-46.5, 0.025, 0]}>
-          <planeGeometry args={[9.9, 0.16]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-45.95, 0.025, 0]}>
+          <planeGeometry args={[11.0, 0.16]} />
           <meshStandardMaterial color="#a69886" roughness={0.62} />
         </mesh>
 
-        {/* Pintu Kaca Ganda Berbingkai Bronze di Ujung Bus Drop-Off (x = -51.5m, z = -3.4 .. +3.4m) */}
+        {/* Pintu Kaca Ganda 3D Proximity Auto-Open di Ujung Bus Drop-Off (x = -51.5m, z = -3.4..+3.4m) */}
         <group position={[-51.5, 0, 0]}>
-          {/* Kusen atas & bawah bronze gelap */}
           <mesh position={[0, 2.86, 0]}>
-            <boxGeometry args={[0.12, 0.1, 6.8]} />
+            <boxGeometry args={[0.14, 0.1, 6.8]} />
             <meshStandardMaterial color="#4a3928" metalness={0.62} roughness={0.34} />
           </mesh>
           <mesh position={[0, 3.25, 0]}>
@@ -342,7 +342,6 @@ export function ArenaCorridorsMesh({
               depthWrite={false}
             />
           </mesh>
-          {/* Mullion bronze vertikal & panel kaca samping tetap (|z| = 1.9 .. 3.4m) */}
           {[-3.34, -1.9, 1.9, 3.34].map((zm, mi) => (
             <mesh key={`bmul-${mi}`} position={[0, 1.82, zm]}>
               <boxGeometry args={[0.11, 3.64, 0.09]} />
@@ -362,51 +361,32 @@ export function ArenaCorridorsMesh({
               />
             </mesh>
           ))}
-          {/* Daun Pintu Kaca Ganda Terbuka Lebar ke Dalam (Walkable 3.8m penuh!) + Gagang Stainless */}
-          {[-1, 1].map((zDir, di) => (
-            <group key={`bdoor-${di}`} position={[0.08, 0, zDir * 1.86]} rotation={[0, zDir * -1.32, 0]}>
-              <mesh position={[0, 1.4, -zDir * 0.62]}>
-                <boxGeometry args={[0.038, 2.76, 1.24]} />
-                <meshStandardMaterial
-                  color="#e0f2fe"
-                  transparent
-                  opacity={0.26}
-                  roughness={0.05}
-                  metalness={0.22}
-                  depthWrite={false}
-                />
-              </mesh>
-              <mesh position={[0, 2.76, -zDir * 0.62]}>
-                <boxGeometry args={[0.052, 0.05, 1.26]} />
-                <meshStandardMaterial color="#4a3928" metalness={0.65} roughness={0.32} />
-              </mesh>
-              <mesh position={[0, 0.05, -zDir * 0.62]}>
-                <boxGeometry args={[0.052, 0.06, 1.26]} />
-                <meshStandardMaterial color="#4a3928" metalness={0.65} roughness={0.32} />
-              </mesh>
-              {/* Gagang tarik stainless vertikal */}
-              <mesh position={[-0.06, 1.18, -zDir * 1.08]}>
-                <cylinderGeometry args={[0.016, 0.016, 0.72, 8]} />
-                <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.18} />
-              </mesh>
-            </group>
-          ))}
+          <ArchitecturalDoor3D
+            position={[0, 0.014, 0]}
+            rotY={Math.PI / 2}
+            width={3.76}
+            height={2.82}
+            variant="double_glass"
+            oakTex={oakTex}
+            frameDepth={0.18}
+            triggerDistance={4.2}
+          />
         </group>
 
-        {/* Plafon Kisi Kayu Oak + Linear 3000K Light Bars di Atas Lorong Kedatangan (x = -51.5 .. -41.5m) */}
+        {/* Plafon Kisi Kayu Oak + Linear 3000K Light Bars di Atas Lorong Kedatangan */}
         {!isCutawayOverview && (
           <group>
-            <mesh position={[-46.5, 3.62, 0]}>
-              <boxGeometry args={[10.0, 0.14, 6.9]} />
+            <mesh position={[-45.95, 3.62, 0]}>
+              <boxGeometry args={[11.1, 0.14, 6.9]} />
               <meshStandardMaterial color="#382c22" roughness={0.78} />
             </mesh>
             {corridorCeilingSlatZs.map((zs, i) => (
-              <mesh key={`cslat-${i}`} position={[-46.5, 3.51, zs]}>
-                <boxGeometry args={[9.86, 0.08, 0.11]} />
+              <mesh key={`cslat-${i}`} position={[-45.95, 3.51, zs]}>
+                <boxGeometry args={[10.95, 0.08, 0.11]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.54} />
               </mesh>
             ))}
-            {[-50.2, -48.3, -46.4, -44.5, -42.6].map((lx, li) => (
+            {[-50.2, -48.1, -46.0, -43.9, -41.8].map((lx, li) => (
               <mesh key={`clight-${li}`} position={[lx, 3.46, 0]}>
                 <boxGeometry args={[0.1, 0.03, 5.4]} />
                 <meshBasicMaterial color="#fef3c7" />
@@ -415,24 +395,25 @@ export function ArenaCorridorsMesh({
           </group>
         )}
 
-        {/* Dinding Travertine Sisi Selatan (z = +3.4m) & Utara (z = -3.4m) dengan Bukaan Simetris Locker (x = -44.2..-40.8m) */}
+        {/* Dinding Travertine Sisi Selatan (+3.4m) & Utara (-3.4m) + Portal Vestibule Locker Home & Away */}
         {[-1, 1].map((zSign) => {
           const zWall = zSign * 3.4;
           const isHome = zSign > 0;
           const signTex = isHome ? homeHeaderTex : awayHeaderTex;
           return (
             <group key={`cwall-${zSign}`}>
-              {/* Segmen Barat (x = -51.5 .. -44.2, panjang 7.3m) */}
               <mesh position={[-47.85, 1.82, zWall]} castShadow receiveShadow>
                 <boxGeometry args={[7.3, 3.64, 0.24]} />
                 <meshStandardMaterial color="#dad5cd" map={concretePbr?.map} roughness={0.78} />
               </mesh>
-              {/* Lintel Atas Portal Locker (x = -44.2 .. -40.8, y = 2.86 .. 3.64m) */}
+              <mesh position={[-40.6, 1.82, zWall]} receiveShadow>
+                <boxGeometry args={[0.42, 3.64, 0.24]} />
+                <meshStandardMaterial color="#dad5cd" map={concretePbr?.map} roughness={0.78} />
+              </mesh>
               <mesh position={[-42.5, 3.25, zWall]} receiveShadow>
                 <boxGeometry args={[3.4, 0.78, 0.24]} />
                 <meshStandardMaterial color="#dad5cd" map={concretePbr?.map} roughness={0.78} />
               </mesh>
-              {/* Kusen Kayu Walnut/Oak Lebar Membingkai Portal Locker Home & Away */}
               {[-44.15, -40.85].map((xp, pi) => (
                 <mesh key={`pfrm-${pi}`} position={[xp, 1.43, zWall]}>
                   <boxGeometry args={[0.14, 2.86, 0.32]} />
@@ -457,11 +438,11 @@ export function ArenaCorridorsMesh({
                   rotation={[0, isHome ? Math.PI : 0, 0]}
                 >
                   <planeGeometry args={[3.2, 0.38]} />
-                  <meshBasicMaterial map={signTex} />
+                  <meshBasicMaterial map={signTex} polygonOffset polygonOffsetFactor={-2} />
                 </mesh>
               )}
 
-              {/* Vestibule Penghubung Portal ke Ruang Locker (x = -44.5 .. -40.5, |z| = 3.4 .. 6.95m) */}
+              {/* Vestibule Penghubung Portal ke Pintu RFID Locker (x = -44.5 .. -40.5, |z| = 3.4 .. 6.95m) */}
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-42.5, 0.015, zSign * 5.175]} receiveShadow>
                 <planeGeometry args={[3.9, 3.55]} />
                 <meshStandardMaterial color="#d4cec3" roughness={0.58} />
@@ -484,12 +465,12 @@ export function ArenaCorridorsMesh({
           );
         })}
 
-        {/* 3B. PARTISI KACA PEMISAH KORIDOR & MIX ZONE (x = -41.5m, |z| <= 2.4m Terbuka Lebar!) */}
-        <group position={[-41.5, 0, 0]}>
-          {[-2.9, 2.9].map((zs, i) => (
+        {/* 3B. PARTISI KACA & PINTU GESER MIX ZONE (V15 Fix: digeser ke x = -40.42m, 0% memotong Locker Portal!) */}
+        <group position={[-40.42, 0, 0]}>
+          {[-2.6, 2.6].map((zs, i) => (
             <React.Fragment key={`mzg-${i}`}>
               <mesh position={[0, 1.44, zs]}>
-                <boxGeometry args={[0.04, 2.88, 1.0]} />
+                <boxGeometry args={[0.04, 2.88, 1.56]} />
                 <meshStandardMaterial
                   color="#e0f2fe"
                   transparent
@@ -499,7 +480,7 @@ export function ArenaCorridorsMesh({
                   depthWrite={false}
                 />
               </mesh>
-              <mesh position={[0, 1.82, zs - Math.sign(zs) * 0.5]}>
+              <mesh position={[0, 1.82, zs - Math.sign(zs) * 0.8]}>
                 <boxGeometry args={[0.09, 3.64, 0.08]} />
                 <meshStandardMaterial color="#292524" metalness={0.65} roughness={0.32} />
               </mesh>
@@ -519,34 +500,44 @@ export function ArenaCorridorsMesh({
             <boxGeometry args={[0.1, 0.08, 6.8]} />
             <meshStandardMaterial color="#292524" metalness={0.65} roughness={0.32} />
           </mesh>
+          {/* Pintu Geser Kaca Otomatis Mix Zone (width 3.56m, auto-slide saat didekati!) */}
+          <ArchitecturalDoor3D
+            position={[0, 0.015, 0]}
+            rotY={Math.PI / 2}
+            width={3.56}
+            height={2.84}
+            variant="sliding_glass_vip"
+            frameDepth={0.14}
+            triggerDistance={4.2}
+          />
         </group>
 
-        {/* 3C. MIX ZONE HUB (x = -41.5 .. -34.0m, z = -6.2 .. +6.2m, y = +0.85m) */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.75, 0.015, 0]} receiveShadow>
-          <planeGeometry args={[7.5, 12.4]} />
+        {/* 3C. MIX ZONE HUB (x = -40.4 .. -34.0m, z = -6.2 .. +6.2m, y = +0.85m) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.2, 0.015, 0]} receiveShadow>
+          <planeGeometry args={[6.4, 12.4]} />
           <meshStandardMaterial color="#cfcabe" roughness={0.54} metalness={0.06} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.75, 0.026, 0]}>
-          <planeGeometry args={[7.4, 0.16]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.2, 0.026, 0]}>
+          <planeGeometry args={[6.3, 0.16]} />
           <meshStandardMaterial color="#8c7a6b" roughness={0.6} />
         </mesh>
 
         {!isCutawayOverview && (
           <group>
-            <mesh position={[-37.75, 3.62, 0]}>
-              <boxGeometry args={[7.5, 0.14, 12.4]} />
+            <mesh position={[-37.2, 3.62, 0]}>
+              <boxGeometry args={[6.4, 0.14, 12.4]} />
               <meshStandardMaterial color="#e5e0d8" roughness={0.78} />
             </mesh>
             {[-4.4, 4.4].map((zc, ci) => (
-              <mesh key={`mzcove-${ci}`} position={[-37.75, 3.52, zc]}>
-                <boxGeometry args={[6.9, 0.05, 0.08]} />
+              <mesh key={`mzcove-${ci}`} position={[-37.2, 3.52, zc]}>
+                <boxGeometry args={[5.8, 0.05, 0.08]} />
                 <meshBasicMaterial color="#fef3c7" />
               </mesh>
             ))}
           </group>
         )}
 
-        {/* Dinding Timur Mix Zone (x = -34.06m) mengapit gerbang West Portal stadion (|z| < 2.25m terbuka!) */}
+        {/* Dinding Timur Mix Zone (x = -34.08m) mengapit gerbang West Portal stadion */}
         {[-4.3, 4.3].map((zm, wi) => (
           <mesh key={`mze-${wi}`} position={[-34.08, 1.82, zm]} receiveShadow>
             <boxGeometry args={[0.24, 3.64, 4.0]} />
@@ -556,55 +547,57 @@ export function ArenaCorridorsMesh({
         {playerPortalSignTex && (
           <mesh position={[-34.22, 3.1, 0]} rotation={[0, -Math.PI / 2, 0]}>
             <planeGeometry args={[4.1, 0.42]} />
-            <meshBasicMaterial map={playerPortalSignTex} />
+            <meshBasicMaterial map={playerPortalSignTex} polygonOffset polygonOffsetFactor={-2} />
           </mesh>
         )}
 
-        {/* Dinding Barat Mix Zone mengapit koridor 6.8m (x = -41.48, |z| = 3.4..6.2m) */}
+        {/* Dinding Barat Mix Zone (sejajar dinding timur vestibule x = -40.42m -> 0% memotong Locker!) */}
         {[-4.8, 4.8].map((zm, wi) => (
-          <mesh key={`mzw-${wi}`} position={[-41.48, 1.82, zm]} receiveShadow>
-            <boxGeometry args={[0.24, 3.64, 2.8]} />
+          <mesh key={`mzw-${wi}`} position={[-40.42, 1.82, zm]} receiveShadow>
+            <boxGeometry args={[0.22, 3.64, 2.8]} />
             <meshStandardMaterial color="#d4cfc7" map={concretePbr?.map} roughness={0.82} />
           </mesh>
         ))}
 
         {/* Dinding Selatan Mix Zone (z = +6.2m) + Panel Backdrop Media Wawancara */}
-        <mesh position={[-37.75, 1.82, 6.2]} receiveShadow>
-          <boxGeometry args={[7.5, 3.64, 0.24]} />
+        <mesh position={[-37.2, 1.82, 6.2]} receiveShadow>
+          <boxGeometry args={[6.4, 3.64, 0.24]} />
           <meshStandardMaterial color="#d4cfc7" map={concretePbr?.map} roughness={0.82} />
         </mesh>
         {mixZoneBackdropTex && (
-          <mesh position={[-37.75, 1.75, 6.04]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[4.8, 1.45]} />
-            <meshBasicMaterial map={mixZoneBackdropTex} />
+          <mesh position={[-37.2, 1.75, 6.04]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[4.6, 1.4]} />
+            <meshBasicMaterial map={mixZoneBackdropTex} polygonOffset polygonOffsetFactor={-2} />
           </mesh>
         )}
 
-        {/* Dinding Utara Mix Zone (z = -6.2m) dengan Pintu Steril ke Lorong Servis Security NW (x = -35.5..-34.1) */}
-        <mesh position={[-38.55, 1.82, -6.2]} receiveShadow>
-          <boxGeometry args={[5.9, 3.64, 0.24]} />
+        {/* Dinding Utara Mix Zone (z = -6.2m) + PINTU BAJA RFID STERIL MENUJU SECURITY & CCTV */}
+        <mesh position={[-37.95, 1.82, -6.2]} receiveShadow>
+          <boxGeometry args={[4.95, 3.64, 0.24]} />
           <meshStandardMaterial color="#d4cfc7" map={concretePbr?.map} roughness={0.82} />
         </mesh>
         <mesh position={[-34.8, 3.16, -6.2]}>
-          <boxGeometry args={[1.6, 0.96, 0.24]} />
+          <boxGeometry args={[1.55, 0.96, 0.24]} />
           <meshStandardMaterial color="#d4cfc7" map={concretePbr?.map} roughness={0.82} />
         </mesh>
-        {[-35.52, -34.12].map((xp, i) => (
-          <mesh key={`secf-${i}`} position={[xp, 1.34, -6.2]}>
-            <boxGeometry args={[0.1, 2.68, 0.28]} />
-            <meshStandardMaterial map={oakTex || undefined} color="#8c6239" roughness={0.5} />
-          </mesh>
-        ))}
+        <ArchitecturalDoor3D
+          position={[-34.82, 0.015, -6.2]}
+          rotY={0}
+          width={1.36}
+          height={2.68}
+          variant="security_rfid_steel"
+          frameDepth={0.26}
+          triggerDistance={3.6}
+        />
         {securityHeaderTex && (
-          <mesh position={[-34.82, 3.0, -6.04]}>
+          <mesh position={[-34.82, 3.04, -6.04]}>
             <planeGeometry args={[1.55, 0.28]} />
-            <meshBasicMaterial map={securityHeaderTex} />
+            <meshBasicMaterial map={securityHeaderTex} polygonOffset polygonOffsetFactor={-2} />
           </mesh>
         )}
 
         {/* 3D. STERILE NORTH-WEST SERVICE CORRIDOR (Mix Zone -> NW Security & CCTV Center) */}
         <group>
-          {/* Lantai Selasar Servis Utara-Selatan (x = -35.5..-34.1, z = -25.8..-6.2) & Belokan Barat (x = -42.5..-35.5, z = -25.8..-23.9) */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-34.8, 0.014, -16.0]} receiveShadow>
             <planeGeometry args={[1.4, 19.6]} />
             <meshStandardMaterial color="#d1ccc2" roughness={0.62} />
@@ -613,7 +606,6 @@ export function ArenaCorridorsMesh({
             <planeGeometry args={[7.0, 1.9]} />
             <meshStandardMaterial color="#d1ccc2" roughness={0.62} />
           </mesh>
-          {/* Dinding pembatas selasar servis agar Away Locker & Away Gym tetap privat dan steril */}
           <mesh position={[-35.5, 1.82, -15.0]} receiveShadow>
             <boxGeometry args={[0.2, 3.64, 17.6]} />
             <meshStandardMaterial color="#d4cfc7" map={concretePbr?.map} roughness={0.82} />
@@ -642,7 +634,7 @@ export function ArenaCorridorsMesh({
         {inTunnelOrMix && (
           <>
             <pointLight position={[-46.5, 3.0, 0]} intensity={34} distance={20} color="#fff7ed" />
-            <pointLight position={[-37.8, 3.0, 0]} intensity={32} distance={18} color="#fff7ed" />
+            <pointLight position={[-37.2, 3.0, 0]} intensity={32} distance={18} color="#fff7ed" />
             <pointLight position={[-28.0, 2.8, 0]} intensity={24} distance={16} color="#fffbeb" />
           </>
         )}

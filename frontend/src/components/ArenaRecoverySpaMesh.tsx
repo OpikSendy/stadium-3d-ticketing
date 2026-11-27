@@ -10,6 +10,7 @@ import {
   getHollowRoundedFrameGeometry,
   getWaveLoungerGeometry,
 } from "./OrganicFurnitureGeometry";
+import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
 
 /**
  * 1 Unit Kubikel Walk-In Slate Rain Shower Kompleks (menghadap Timur +X ke selasar kering Spa).
@@ -76,34 +77,17 @@ function V12IndividualRainShowerUnit({
         <boxGeometry args={[0.055, 2.52, 0.045]} />
         <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.28} />
       </mesh>
-      {/* Pintu kaca berengsel ajar (16°) */}
-      <group position={[-50.28, 0, 0.72]} rotation={[0, -0.26, 0]}>
-        <mesh position={[0, 1.34, -0.37]}>
-          <boxGeometry args={[0.032, 2.46, 0.74]} />
-          <meshStandardMaterial
-            color="#bae6fd"
-            transparent
-            opacity={0.25}
-            roughness={0.05}
-            metalness={0.25}
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[0, 1.34, -0.73]}>
-          <boxGeometry args={[0.042, 2.46, 0.03]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.28} />
-        </mesh>
-        {[0.46, 2.16].map((yh, hi) => (
-          <mesh key={`shng-${hi}`} position={[0, yh, -0.02]}>
-            <boxGeometry args={[0.055, 0.09, 0.075]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.16} />
-          </mesh>
-        ))}
-        <mesh position={[0.05, 1.18, -0.64]}>
-          <cylinderGeometry args={[0.013, 0.013, 0.42, 8]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.22} />
-        </mesh>
-      </group>
+      {/* V15: Pintu Kaca Shower Frameless Tertutup Rapat + Proximity Auto-Open */}
+      <ArchitecturalDoor3D
+        position={[-50.28, 0.08, 0.35]}
+        rotY={Math.PI / 2}
+        width={0.74}
+        height={2.48}
+        variant="sauna_frameless_glass"
+        oakTex={woodTex}
+        isDouble={false}
+        triggerDistance={2.6}
+      />
 
       {/* Overhead Matte-Black Rainfall Shower Arm & 40cm Square Rain Head */}
       <mesh position={[-51.88, 2.66, 0]} rotation={[0, 0, Math.PI / 2]}>
@@ -559,49 +543,17 @@ function V12Complex3TierNordicSauna({
           depthWrite={false}
         />
       </mesh>
-      <group position={[0.93, 0, 2.15]}>
-        <mesh position={[0, 1.2, 0]}>
-          <boxGeometry args={[1.04, 2.32, 0.032]} />
-          <meshStandardMaterial
-            color="#fde68a"
-            transparent
-            opacity={0.26}
-            roughness={0.06}
-            metalness={0.24}
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[0, 2.35, 0]}>
-          <boxGeometry args={[1.06, 0.04, 0.045]} />
-          <meshStandardMaterial color="#14181f" metalness={0.78} roughness={0.28} />
-        </mesh>
-        <mesh position={[0, 0.05, 0]}>
-          <boxGeometry args={[1.06, 0.04, 0.045]} />
-          <meshStandardMaterial color="#14181f" metalness={0.78} roughness={0.28} />
-        </mesh>
-        {[-0.51, 0.51].map((xs, xi) => (
-          <mesh key={`sdfrm-${xi}`} position={[xs, 1.2, 0]}>
-            <boxGeometry args={[0.04, 2.34, 0.045]} />
-            <meshStandardMaterial color="#14181f" metalness={0.78} roughness={0.28} />
-          </mesh>
-        ))}
-        {[0.46, 2.0].map((yh, hi) => (
-          <mesh key={`sdh-${hi}`} position={[0.51, yh, 0]}>
-            <boxGeometry args={[0.08, 0.09, 0.06]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.16} />
-          </mesh>
-        ))}
-        <mesh position={[-0.36, 1.18, 0.07]}>
-          <boxGeometry args={[0.044, 0.54, 0.044]} />
-          <meshStandardMaterial map={cedarTex || undefined} color="#d49354" roughness={0.46} />
-        </mesh>
-        {[0.98, 1.38].map((ys, si) => (
-          <mesh key={`sdst-${si}`} position={[-0.36, ys, 0.032]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 0.08, 8]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.16} />
-          </mesh>
-        ))}
-      </group>
+      {/* V15: Pintu Kaca Sauna Frameless + Gagang Kayu Cedar Tahan Panas (Proximity Auto-Open) */}
+      <ArchitecturalDoor3D
+        position={[0.93, 0.032, 2.15]}
+        rotY={0}
+        width={1.04}
+        height={2.34}
+        variant="sauna_frameless_glass"
+        oakTex={cedarTex}
+        isDouble={false}
+        triggerDistance={2.8}
+      />
     </group>
   );
 }

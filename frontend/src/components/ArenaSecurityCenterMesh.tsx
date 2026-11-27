@@ -17,6 +17,7 @@ import {
   SwivelOperatorChair,
   getCurvedConsoleArcGeometry,
 } from "./OrganicFurnitureGeometry";
+import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
 
 /**
  * V12 Stage 2A — Relocated Security, Referee & CCTV Command Center + 24H Staff Break Lounge
@@ -150,25 +151,17 @@ export function ArenaSecurityCenterMesh({
         <boxGeometry args={[0.2, 0.96, 2.0]} />
         <meshStandardMaterial color="#dad5cd" roughness={0.78} />
       </mesh>
-      {[1.28, 3.22].map((zp, i) => (
-        <mesh key={`secdf-${i}`} position={[4.5, 1.34, zp]}>
-          <boxGeometry args={[0.24, 2.68, 0.08]} />
-          <meshStandardMaterial color="#8c6239" roughness={0.5} />
-        </mesh>
-      ))}
-      {/* Daun Pintu Kaca RFID Terbuka Ajar */}
-      <group position={[4.5, 0, 1.32]} rotation={[0, -0.45, 0]}>
-        <mesh position={[-0.48, 1.32, 0]}>
-          <boxGeometry args={[0.96, 2.6, 0.032]} />
-          <meshStandardMaterial
-            color="#e2e8f0"
-            transparent
-            opacity={0.22}
-            roughness={0.05}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
+      {/* V15: Pintu Ganda Baja RFID Command Center (0% celah + RFID Reader Merah->Hijau) */}
+      <ArchitecturalDoor3D
+        position={[4.5, 0.016, 2.25]}
+        rotY={Math.PI / 2}
+        width={1.96}
+        height={2.68}
+        variant="security_rfid_steel"
+        isDouble={true}
+        frameDepth={0.24}
+        triggerDistance={3.6}
+      />
 
       {/* Aksen Slat Kayu Oak Hangat di Dinding Barat Break Zone */}
       {[-2.8, -2.4, -2.0, -1.6, -1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].map(
