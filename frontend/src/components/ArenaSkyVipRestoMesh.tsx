@@ -14,6 +14,7 @@ import {
   OvalWalnutCoffeeTable,
 } from "./OrganicFurnitureGeometry";
 import { OUTER_WALL_X, TOP_CONCOURSE_H } from "./IndoorArenaMesh";
+import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
 
 const SKY_VIP_Y = 8.2;
 
@@ -256,6 +257,19 @@ export function ArenaSkyVipRestoMesh({
               <meshStandardMaterial color="#27272a" metalness={0.62} roughness={0.34} />
             </mesh>
           ))}
+          {/* V15: 2 Pintu Geser Kaca Balkon AC (z = ±6.05, lebar 2.50m, auto-slide saat didekati!) */}
+          {[-6.05, 6.05].map((zd, di) => (
+            <ArchitecturalDoor3D
+              key={`vipbal-d-${di}`}
+              position={[0, 0.012, zd]}
+              rotY={Math.PI / 2}
+              width={2.5}
+              height={2.96}
+              variant="sliding_glass_vip"
+              frameDepth={0.14}
+              triggerDistance={3.6}
+            />
+          ))}
         </group>
 
         {/* 4. DINDING DALAM KAYU WALNUT HANGAT (x_local=5.75 -> world +33.35m, >= 0.35m inside OUTER_WALL_X - 0.30!) */}
@@ -267,15 +281,30 @@ export function ArenaSkyVipRestoMesh({
           <boxGeometry args={[backWallX, 3.12, 0.12]} />
           <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
         </mesh>
-        {/* Dinding Selatan menyisakan pintu masuk VIP selebar 1.35m di x_local = 3.5..4.85 */}
+        {/* Dinding Selatan + Lintel Atas + Pintu Masuk VIP Ganda Aksen Emas (x = 4.175, lebar 1.35m) */}
         <mesh position={[1.75, 1.56, 17.92]} receiveShadow>
-          <boxGeometry args={[3.5, 3.12, 0.12]} />
+          <boxGeometry args={[3.5, 3.12, 0.14]} />
           <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
         </mesh>
         <mesh position={[5.3, 1.56, 17.92]} receiveShadow>
-          <boxGeometry args={[0.9, 3.12, 0.12]} />
+          <boxGeometry args={[0.9, 3.12, 0.14]} />
           <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
         </mesh>
+        <mesh position={[4.175, 2.81, 17.92]} receiveShadow>
+          <boxGeometry args={[1.38, 0.62, 0.14]} />
+          <meshStandardMaterial map={walnutTex || undefined} color="#7c5333" roughness={0.54} />
+        </mesh>
+        <ArchitecturalDoor3D
+          position={[4.175, 0.012, 17.92]}
+          rotY={0}
+          width={1.35}
+          height={2.5}
+          variant="team_suite_double"
+          oakTex={walnutTex}
+          accentColor="#d97706"
+          frameDepth={0.18}
+          triggerDistance={3.4}
+        />
 
         {/* 3 Layar Thermostat AC ("AC CLIMATE · 20.0°C COOL") */}
         {acDisplayTex &&

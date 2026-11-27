@@ -12,6 +12,7 @@ import type { ArenaZoneId } from "./ArenaCollisionBounds";
 import { ArenaLockerSuiteMesh } from "./ArenaLockerSuiteMesh";
 import { ArenaRecoverySpaMesh } from "./ArenaRecoverySpaMesh";
 import { ArenaSecurityCenterMesh } from "./ArenaSecurityCenterMesh";
+import { createSignTexture } from "./ArenaTextures";
 
 /**
  * V12 Stage 2A — Orkestrator Kompleks Back-of-House Barat (Digeser Keluar |X| > 34.0m):
@@ -66,6 +67,21 @@ export function ArenaBackOfHouseMesh({
     );
   }, []);
 
+  const teamArrivalSignTex = useMemo(
+    () =>
+      typeof document !== "undefined"
+        ? createSignTexture("TEAM ARRIVAL  ·  OFFICIALS & MEDIA", {
+            width: 896,
+            height: 96,
+            bg: "#0f172a",
+            fg: "#f8fafc",
+            fontSize: 40,
+            border: "#a87c51",
+          })
+        : null,
+    [],
+  );
+
   useEffect(() => {
     return () => {
       concretePbr?.dispose();
@@ -76,8 +92,9 @@ export function ArenaBackOfHouseMesh({
       tacticalTex?.dispose();
       homeJerseys.forEach((t) => t.dispose());
       awayJerseys.forEach((t) => t.dispose());
+      teamArrivalSignTex?.dispose();
     };
-  }, [concretePbr, slateTex, oakTex, walnutTex, cedarTex, tacticalTex, homeJerseys, awayJerseys]);
+  }, [concretePbr, slateTex, oakTex, walnutTex, cedarTex, tacticalTex, homeJerseys, awayJerseys, teamArrivalSignTex]);
 
   const homeLightsActive =
     activeZone === "HOME_LOCKER" ||
@@ -147,18 +164,55 @@ export function ArenaBackOfHouseMesh({
           </group>
         ))}
         {/* Kanopi Portal Kedatangan Bus Barat (kayu oak hangat & travertine) */}
+        {/* Kanopi Porte-Cochère Kedatangan Bus Barat (menjorok hingga x = -54.8m menaungi pintu bus) */}
         {!isCutawayOverview && (
-          <group position={[-52.1, 4.56, 0]}>
+          <group position={[-53.2, 4.56, 0]}>
             <mesh castShadow receiveShadow>
-              <boxGeometry args={[1.5, 0.24, 7.6]} />
-              <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+              <boxGeometry args={[3.4, 0.24, 8.2]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.4} />
             </mesh>
             <mesh position={[0, -0.14, 0]}>
-              <boxGeometry args={[1.38, 0.05, 7.3]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.54} />
+              <boxGeometry args={[3.22, 0.05, 7.9]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.52} />
             </mesh>
+            <mesh position={[0, -0.17, 0]}>
+              <boxGeometry args={[0.2, 0.025, 6.8]} />
+              <meshBasicMaterial color="#fef3c7" />
+            </mesh>
+            {/* 2 Tiang Baja Tipis Penopang Kanopi Bus */}
+            {[-3.6, 3.6].map((tz, ti) => (
+              <mesh key={`bcanp-${ti}`} position={[-1.45, -2.28, tz]} castShadow>
+                <cylinderGeometry args={[0.08, 0.09, 4.56, 10]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.32} />
+              </mesh>
+            ))}
           </group>
         )}
+
+        {/* Plakat Fasad "TEAM ARRIVAL · OFFICIALS & MEDIA" (tampil di mode full maupun cutaway) */}
+        {teamArrivalSignTex && (
+          <mesh position={[-52.62, 4.24, 0]} rotation={[0, -Math.PI / 2, 0]}>
+            <planeGeometry args={[5.8, 0.56]} />
+            <meshBasicMaterial map={teamArrivalSignTex} />
+          </mesh>
+        )}
+
+        {/* Kisi-Kisi Fasad Vertikal Kayu Oak di Dinding Luar Barat BOH (menyamai estetika stadion utama) */}
+        {[
+          -22.2, -20.6, -19.0, -17.4, -15.8, -14.2, -12.6, -11.0, -9.4, -7.8, -6.2, -4.6,
+          4.6, 6.2, 7.8, 9.4, 11.0, 12.6, 14.2, 15.8, 17.4, 19.0, 20.6, 22.2,
+        ].map((lz, li) => (
+          <mesh key={`bohlouv-${li}`} position={[-52.64, 2.68, lz]} castShadow>
+            <boxGeometry args={[0.14, 3.35, 0.34]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#9a6b3e" roughness={0.54} />
+          </mesh>
+        ))}
+
+        {/* Trim Parapet Baja Gelap Sisi Luar BOH */}
+        <mesh position={[-52.54, 4.56, 0]}>
+          <boxGeometry args={[0.38, 0.16, 48.35]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.42} />
+        </mesh>
       </group>
 
       {/* ==================== 3. ATAP EKSTERIOR PRACETAK UTUH KOMPLEKS BOH BARAT (!isCutawayOverview) ==================== */}
