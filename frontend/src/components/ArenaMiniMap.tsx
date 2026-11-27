@@ -15,7 +15,7 @@ interface ArenaMiniMapProps {
   hidden?: boolean;
 }
 
-// Proyeksi isotropik 1:1 Kampus V13 (X: -102..+112m, Z: -82..+136m) -> SVG 220x218
+// Proyeksi isotropik 1:1 Kampus V15 (X: -102..+112m, Z: -82..+136m) -> SVG 220x218
 function worldToSvg(x: number, z: number): { sx: number; sy: number } {
   const sx = 106 + x * 0.84;
   const sy = 90 + (z - 16) * 0.84;
@@ -68,9 +68,9 @@ export function ArenaMiniMap({
   const isLobbyActive =
     activeZone === "MAIN_LOBBY" ||
     activeZone === "WEST_PROMENADE" ||
+    activeZone === "UNDERSTAND_CORRIDOR" ||
     activeZone === "MUSHOLA_PAVILION" ||
-    activeZone === "FNB_PAVILION" ||
-    activeZone === "UNDERSTAND_CORRIDOR";
+    activeZone === "FNB_PAVILION";
   const isPlayerHubActive =
     activeZone === "PLAYER_TUNNEL" ||
     activeZone === "SECURITY_CENTER" ||
@@ -96,11 +96,11 @@ export function ArenaMiniMap({
   return (
     <aside
       data-testid="arena-minimap"
-      className="fixed bottom-5 left-4 z-20 hidden lg:block w-[368px] rounded-[20px] bg-white/88 backdrop-blur-xl border border-white/95 p-3.5 shadow-[0_18px_42px_rgba(15,23,42,0.12)]"
+      className="fixed bottom-5 left-4 z-20 hidden lg:block w-[372px] rounded-[20px] bg-white/88 backdrop-blur-xl border border-white/95 p-3.5 shadow-[0_18px_42px_rgba(15,23,42,0.12)]"
     >
       <div className="flex items-center justify-between mb-2.5 px-0.5">
         <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-slate-900">
-          Peta Kampus &amp; Stadion V13
+          Peta Kampus &amp; Stadion V15
         </span>
         <button
           type="button"
@@ -114,7 +114,7 @@ export function ArenaMiniMap({
       </div>
 
       <div className="grid grid-cols-[154px_1fr] gap-3 items-center">
-        {/* KIRI: Master Site Plan CAD Interaktif V13 */}
+        {/* KIRI: Master Site Plan CAD Interaktif V15 */}
         <div className="rounded-2xl bg-slate-50/95 border border-slate-200/90 p-1.5 overflow-hidden">
           <svg viewBox="0 0 220 218" className="w-full h-[176px] block select-none">
             {/* Latar Tapak Hijau Luar */}
@@ -132,10 +132,10 @@ export function ArenaMiniMap({
               strokeWidth="0.8"
             />
 
-            {/* Jalan Raya Arteri 4-Lajur (Z = +120 -> sy = 177.4) */}
+            {/* Jalan Raya Arteri 4-Lajur */}
             <rect x="6" y="170.7" width="208" height="13.4" fill="#334155" />
             <line x1="6" y1="177.4" x2="214" y2="177.4" stroke="#facc15" strokeWidth="0.9" />
-            {/* Main Boulevard Selatan (X = 0 -> sx = 106, Z = 78..112) */}
+            {/* Main Boulevard Selatan */}
             <rect
               x="101.6"
               y="142.0"
@@ -147,7 +147,7 @@ export function ArenaMiniMap({
             />
             <line x1="106" y1="143" x2="106" y2="170" stroke="#f8fafc" strokeWidth="0.6" strokeDasharray="2 2" />
 
-            {/* Pagar Perimeter Kompleks (X: -86..+96, Z: -67..+86) */}
+            {/* Pagar Perimeter & Portal Gerbang Utama Selatan */}
             <rect
               x="33.8"
               y="20.3"
@@ -159,7 +159,6 @@ export function ArenaMiniMap({
               strokeWidth="1.2"
               strokeDasharray="3 1.5"
             />
-            {/* Portal Gerbang Utama Selatan (Z = +86 -> sy = 148.8) */}
             <rect
               x="97.5"
               y="147.2"
@@ -171,7 +170,7 @@ export function ArenaMiniMap({
               fill="#059669"
             />
 
-            {/* Ring Road 2-Lajur Ber-Fillet (X:-76..+86, Z:-58..+74) */}
+            {/* Ring Road 2-Lajur Ber-Fillet */}
             <rect
               x="42.2"
               y="27.8"
@@ -195,7 +194,6 @@ export function ArenaMiniMap({
               strokeWidth="0.6"
               strokeDasharray="2.5 2.2"
             />
-            {/* Area Kampus Interior */}
             <rect
               x="45.8"
               y="31.4"
@@ -209,34 +207,8 @@ export function ArenaMiniMap({
               strokeWidth="0.5"
             />
 
-            {/* South Collector Road P1 (X = +60.2, Z = +47..+70) */}
-            <rect x="153.1" y="116.0" width="7.0" height="19.5" fill="#475569" />
-
-            {/* V14: Garuda Food & Coffee Hall 30x20m (X=+31..+61, Z=+48.2..+68.2) + Lorong Kaca */}
-            <rect
-              x="127.8"
-              y="117.0"
-              width="4.3"
-              height="3.4"
-              onClick={() => onSelectZone("FNB_PAVILION")}
-              className="cursor-pointer"
-              fill="#fde68a"
-              stroke="#d97706"
-              strokeWidth="0.6"
-            />
-            <rect
-              x="132.0"
-              y="117.0"
-              width="25.2"
-              height="16.8"
-              rx="1.6"
-              data-testid="minimap-svg-fnb"
-              onClick={() => onSelectZone("FNB_PAVILION")}
-              className="cursor-pointer"
-              fill={activeZone === "FNB_PAVILION" ? "#d97706" : "#fef3c7"}
-              stroke="#b45309"
-              strokeWidth="0.9"
-            />
+            {/* South Collector Road P1 (X = +68.0 -> sx = 163.1) */}
+            <rect x="159.9" y="116.0" width="6.4" height="19.5" fill="#475569" />
 
             {/* BARAT: Drop-Off Bus Tim + Dual Gatehouse */}
             <rect
@@ -251,7 +223,6 @@ export function ArenaMiniMap({
               stroke="#64748b"
               strokeWidth="0.7"
             />
-            {/* Dual Bus Gatehouse markers */}
             <rect x="46.2" y="55.5" width="4.5" height="3.2" rx="0.6" fill="#0f172a" />
             <rect x="46.2" y="94.2" width="4.5" height="3.2" rx="0.6" fill="#0f172a" />
             <rect x="57.4" y="64.4" width="2.2" height="9.8" rx="0.7" fill="#334155" />
@@ -274,7 +245,59 @@ export function ArenaMiniMap({
 
             {/* Podium BOH Barat */}
             <rect x="61.9" y="56.3" width="15.5" height="40.5" rx="1.6" fill="#ffffff" stroke="#0f172a" strokeWidth="0.9" />
-            {/* V14: Paviliun Mushola Mandiri (X=-52.5..-39.5, Z=+29..+44) + Lorong Kaca */}
+            <rect
+              x="62.2"
+              y="56.7"
+              width="14.2"
+              height="14.2"
+              rx="1"
+              data-testid="minimap-svg-away-locker"
+              onClick={() => onSelectZone("AWAY_LOCKER")}
+              className="cursor-pointer"
+              fill={activeZone.startsWith("AWAY_") ? "#dbeafe" : "#f8fafc"}
+              stroke={activeZone.startsWith("AWAY_") ? "#2563eb" : "#475569"}
+              strokeWidth="0.8"
+            />
+            <rect
+              x="62.5"
+              y="73.7"
+              width="9.3"
+              height="5.7"
+              rx="0.7"
+              data-testid="minimap-svg-tunnel"
+              onClick={() => onSelectZone("PLAYER_TUNNEL")}
+              className="cursor-pointer"
+              fill={activeZone === "PLAYER_TUNNEL" ? "#fde68a" : "#f5f5f4"}
+              stroke="#78716c"
+              strokeWidth="0.8"
+            />
+            <rect
+              x="71.8"
+              y="71.5"
+              width="5.6"
+              height="10.0"
+              rx="0.7"
+              onClick={() => onSelectZone("PLAYER_TUNNEL")}
+              className="cursor-pointer"
+              fill={activeZone === "PLAYER_TUNNEL" ? "#fde68a" : "#f5f5f4"}
+              stroke="#78716c"
+              strokeWidth="0.8"
+            />
+            <rect
+              x="62.2"
+              y="82.2"
+              width="14.2"
+              height="14.2"
+              rx="1"
+              data-testid="minimap-svg-home-locker"
+              onClick={() => onSelectZone("HOME_LOCKER")}
+              className="cursor-pointer"
+              fill={activeZone.startsWith("HOME_") ? "#fee2e2" : "#f8fafc"}
+              stroke={activeZone.startsWith("HOME_") ? "#dc2626" : "#475569"}
+              strokeWidth="0.8"
+            />
+
+            {/* V15: Paviliun Mushola Mandiri (Barat-Daya) + Lorong Kaca */}
             <rect
               x="72.8"
               y="102.2"
@@ -299,59 +322,8 @@ export function ArenaMiniMap({
               stroke="#047857"
               strokeWidth="0.9"
             />
-            <rect
-              x="62.2"
-              y="56.7"
-              width="14.2"
-              height="14.2"
-              rx="1"
-              data-testid="minimap-svg-away-locker"
-              onClick={() => onSelectZone("AWAY_LOCKER")}
-              className="cursor-pointer"
-              fill={activeZone.startsWith("AWAY_") ? "#dbeafe" : "#f8fafc"}
-              stroke={activeZone.startsWith("AWAY_") ? "#2563eb" : "#475569"}
-              strokeWidth="0.8"
-            />
-            <rect
-              x="62.5"
-              y="73.7"
-              width="8.5"
-              height="5.7"
-              rx="0.7"
-              data-testid="minimap-svg-tunnel"
-              onClick={() => onSelectZone("PLAYER_TUNNEL")}
-              className="cursor-pointer"
-              fill={activeZone === "PLAYER_TUNNEL" ? "#fde68a" : "#f5f5f4"}
-              stroke="#78716c"
-              strokeWidth="0.8"
-            />
-            <rect
-              x="71.0"
-              y="71.5"
-              width="6.4"
-              height="10.0"
-              rx="0.7"
-              onClick={() => onSelectZone("PLAYER_TUNNEL")}
-              className="cursor-pointer"
-              fill={activeZone === "PLAYER_TUNNEL" ? "#fde68a" : "#f5f5f4"}
-              stroke="#78716c"
-              strokeWidth="0.8"
-            />
-            <rect
-              x="62.2"
-              y="82.2"
-              width="14.2"
-              height="14.2"
-              rx="1"
-              data-testid="minimap-svg-home-locker"
-              onClick={() => onSelectZone("HOME_LOCKER")}
-              className="cursor-pointer"
-              fill={activeZone.startsWith("HOME_") ? "#fee2e2" : "#f8fafc"}
-              stroke={activeZone.startsWith("HOME_") ? "#dc2626" : "#475569"}
-              strokeWidth="0.8"
-            />
 
-            {/* TENGAH: MAIN ARENA 68m x 88m */}
+            {/* TENGAH: MAIN ARENA 68m x 88m + 4 Sudut 45° + 2 Lift Core Gate C/D */}
             <g data-testid="minimap-svg-arena" onClick={() => onSelectZone("MAIN_ARENA")} className="cursor-pointer">
               <rect
                 x="77.4"
@@ -377,6 +349,9 @@ export function ArenaMiniMap({
               <rect x="97.6" y="59.8" width="16.8" height="33.6" fill="#dbeafe" stroke="#1e3a8a" strokeWidth="0.9" />
               <line x1="97.6" y1="76.6" x2="114.4" y2="76.6" stroke="#1e3a8a" strokeWidth="0.7" />
               <circle cx="106" cy="76.6" r="3.1" fill="none" stroke="#1e3a8a" strokeWidth="0.7" />
+              {/* 2 Marker Lift Panoramik di Core Gate C & D */}
+              <rect x="86.5" y="103.6" width="2.2" height="2.2" fill="#059669" />
+              <rect x="123.3" y="103.6" width="2.2" height="2.2" fill="#059669" />
             </g>
 
             {/* Ramp Pemain, Commentator & Sky-VIP */}
@@ -399,18 +374,44 @@ export function ArenaMiniMap({
               strokeWidth="1.0"
             />
 
-            {/* Walking Spines (Utara, Timur P1, Barat) */}
+            {/* V15: Garuda Food & Coffee Hall 30x20m (Tenggara) + Lorong Kaca */}
+            <rect
+              x="127.8"
+              y="117.0"
+              width="4.3"
+              height="3.4"
+              onClick={() => onSelectZone("FNB_PAVILION")}
+              className="cursor-pointer"
+              fill="#fde68a"
+              stroke="#d97706"
+              strokeWidth="0.6"
+            />
+            <rect
+              x="132.0"
+              y="117.0"
+              width="25.2"
+              height="16.8"
+              rx="1.6"
+              data-testid="minimap-svg-fnb"
+              onClick={() => onSelectZone("FNB_PAVILION")}
+              className="cursor-pointer"
+              fill={activeZone === "FNB_PAVILION" ? "#d97706" : "#fef3c7"}
+              stroke="#b45309"
+              strokeWidth="0.9"
+            />
+
+            {/* Walking Spines */}
             <rect x="103.5" y="31.0" width="5.0" height="8.6" fill="#fde68a" opacity="0.85" />
             <rect x="134.6" y="75.0" width="40.5" height="3.2" fill="#fde68a" opacity="0.85" />
             <rect x="45.8" y="75.0" width="5.0" height="3.2" fill="#fde68a" opacity="0.85" />
 
-            {/* 4 Pocket Parks */}
+            {/* Pocket Parks */}
             <rect x="84.3" y="124.2" width="11.4" height="6.4" rx="1.5" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.6" />
             <rect x="116.3" y="124.2" width="11.4" height="6.4" rx="1.5" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.6" />
             <rect x="48.8" y="39.8" width="11.1" height="7.2" rx="1.5" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.6" />
             <rect x="48.8" y="103.6" width="11.1" height="7.2" rx="1.5" fill="#bbf7d0" stroke="#16a34a" strokeWidth="0.6" />
 
-            {/* SW: 40-Space Parkir Motor P2 */}
+            {/* SW: Parkir Motor P2 */}
             <rect
               x="51.4"
               y="117.7"
@@ -424,7 +425,7 @@ export function ArenaMiniMap({
               strokeWidth="0.9"
             />
 
-            {/* TIMUR: 48-Bay Parkir Mobil P1 */}
+            {/* TIMUR: Parkir Mobil P1 */}
             <rect
               x="140.4"
               y="37.1"
@@ -450,7 +451,7 @@ export function ArenaMiniMap({
           </svg>
         </div>
 
-        {/* KANAN: Navigasi Zona V13 */}
+        {/* KANAN: Navigasi Zona V15 Rapi & Terstruktur */}
         <div className="flex flex-col gap-1.5">
           <button
             type="button"
@@ -488,7 +489,7 @@ export function ArenaMiniMap({
                 : "bg-white/90 text-slate-800 border border-slate-200/90 hover:border-slate-400"
             }`}
           >
-            Lobby &amp; Lorong Utama
+            Lobby, Lorong &amp; Paviliun
           </button>
           {isLobbyActive && (
             <div className="grid grid-cols-3 gap-1 px-0.5">
@@ -496,7 +497,7 @@ export function ArenaMiniMap({
                 type="button"
                 data-testid="zone-nav-lobby_desk"
                 onClick={() => onSelectZone("MAIN_LOBBY")}
-                className={`rounded-full py-1 text-[9px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[8.5px] font-bold transition cursor-pointer ${
                   activeZone === "MAIN_LOBBY"
                     ? "bg-[#8c6239] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -508,7 +509,7 @@ export function ArenaMiniMap({
                 type="button"
                 data-testid="zone-nav-west_promenade"
                 onClick={() => onSelectZone("WEST_PROMENADE")}
-                className={`rounded-full py-1 text-[9px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[8.5px] font-bold transition cursor-pointer ${
                   activeZone === "WEST_PROMENADE"
                     ? "bg-[#8c6239] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -520,13 +521,37 @@ export function ArenaMiniMap({
                 type="button"
                 data-testid="zone-nav-understand"
                 onClick={() => onSelectZone("UNDERSTAND_CORRIDOR")}
-                className={`rounded-full py-1 text-[9px] font-bold transition cursor-pointer ${
+                className={`rounded-full py-1 text-[8.5px] font-bold transition cursor-pointer ${
                   activeZone === "UNDERSTAND_CORRIDOR"
                     ? "bg-[#8c6239] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                Booth &amp; Mushola
+                Lorong T
+              </button>
+              <button
+                type="button"
+                data-testid="zone-nav-mushola"
+                onClick={() => onSelectZone("MUSHOLA_PAVILION")}
+                className={`col-span-1 rounded-full py-1 text-[8.5px] font-bold transition cursor-pointer ${
+                  activeZone === "MUSHOLA_PAVILION"
+                    ? "bg-[#059669] text-white"
+                    : "bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                }`}
+              >
+                Mushola
+              </button>
+              <button
+                type="button"
+                data-testid="zone-nav-fnb"
+                onClick={() => onSelectZone("FNB_PAVILION")}
+                className={`col-span-2 rounded-full py-1 text-[8.5px] font-bold transition cursor-pointer ${
+                  activeZone === "FNB_PAVILION"
+                    ? "bg-[#d97706] text-white"
+                    : "bg-amber-50 text-amber-950 hover:bg-amber-100"
+                }`}
+              >
+                Food &amp; Coffee Hall
               </button>
             </div>
           )}
@@ -584,19 +609,6 @@ export function ArenaMiniMap({
             </div>
           )}
 
-          <button
-            type="button"
-            data-testid="zone-nav-mushola"
-            onClick={() => onSelectZone("MUSHOLA_PAVILION")}
-            className={`rounded-full py-1 text-[8.5px] font-bold transition cursor-pointer ${
-              activeZone === "MUSHOLA_PAVILION"
-                ? "bg-[#059669] text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            Mushola
-          </button>
-             
           <button
             type="button"
             data-testid="zone-nav-team_suites"
@@ -661,7 +673,6 @@ export function ArenaMiniMap({
               </button>
             </div>
           )}
-          
 
           <button
             type="button"

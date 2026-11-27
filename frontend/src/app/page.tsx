@@ -42,7 +42,7 @@ import { TicketModal } from "@/components/TicketModal";
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena · 1.186 Kursi (9 Baris +6.20m) · Sky-Lounge (+8.20m) & 4 Dek Sudut",
+    subtitle: "Indonesia Futsal Arena V15 · 1.178 Kursi (4 Sudut 45°) · 2 Lift Panoramik & Elevated Wheelchair Decks",
     querySlug: "",
   },
   SKY_VIP_RESTO: {
@@ -51,8 +51,8 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     querySlug: "sky-vip",
   },
   EXTERIOR_CAMPUS: {
-    title: "Kampus Eksterior V13 · Gerbang Selatan, Boulevard & Plaza",
-    subtitle: "Gerbang Utama Selatan, Pylon Arteri 4-Lajur, Palem Raja, LED Matchday Totem & Walking Area Terpadu",
+    title: "Kampus Eksterior V15 · Gerbang Selatan, Boulevard & Gatehouse",
+    subtitle: "3 Gatehouse Parkir Berkanopi, Dual Bus Gatehouse, Pylon Arteri 4-Lajur, Palem Raja & Walking Area Terpadu",
     querySlug: "exterior",
   },
   EXTERIOR_CAR_PARK: {
@@ -71,13 +71,13 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     querySlug: "bus-bay",
   },
   MAIN_LOBBY: {
-    title: "Main Entrance Kayu & Batu · Atrium Selatan (Z=+54m)",
-    subtitle: "Kanopi Kayu Oak Natural, Pusat Informasi, Garuda Store & 7× Portal QR Batu-Kayu Kalem",
+    title: "Main Lobby · Atrium Selatan & Smart QR Speed-Gates",
+    subtitle: "Lantai Terrazzo, 7× QR Turnstiles Kaca, Box Office, Garuda Store & Lorong Garuda Food Hall",
     querySlug: "lobby",
   },
   WEST_PROMENADE: {
-    title: "Grand Concourse Barat (7.8m × 4.4m) · Menuju Gate D & Gate A",
-    subtitle: "Selasar Bawah Tribun 9-Baris, Steril dari Terowongan Pemain, Ruang Wasit & Ruang Komisioner/VAR",
+    title: "Grand Concourse Barat · Airport Seating, Kafe 3D & Lorong Mushola",
+    subtitle: "Bangku Bandara & Window Charging Bar, Express Cafe 6m, Lounge, 2 Toilet 3D & Akses Paviliun Mushola",
     querySlug: "west-promenade",
   },
   MUSHOLA_PAVILION: {
@@ -91,8 +91,8 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
     querySlug: "food-hall",
   },
   UNDERSTAND_CORRIDOR: {
-    title: "Grand Concourse Timur (7.8m × 4.4m) · Pavilion, Mushola, Wudhu & Toilet",
-    subtitle: "Ceruk 3.8m Terpisah: Grand Snack/Coffee/Merch (11m), Mushola Kering (7.2m), Wudhu (4.8m) & Toilet (8.4m)",
+    title: "Grand Concourse Timur · Airport Seating, Kafe 3D & Restrooms",
+    subtitle: "Bangku Bandara & Window Charging Bar, Express Cafe 6m, Hydration Lounge & 2 Toilet 3D (Pria/Wanita/Difabel)",
     querySlug: "understand",
   },
   COMMENTATOR_BOOTH: {
