@@ -17,11 +17,13 @@ import { ExteriorVehicles } from "./exterior/ExteriorVehicles";
 import { ExteriorLandscape } from "./exterior/ExteriorLandscape";
 import { ExteriorFacadeAndSignage } from "./exterior/ExteriorFacadeAndSignage";
 import { ExteriorStreetscape } from "./exterior/ExteriorStreetscape";
+import { ExteriorTrafficSimulation } from "./exterior/ExteriorTrafficSimulation";
 
 export interface ArenaExteriorCampusProps {
   isDaylight?: boolean;
   isCutawayOverview?: boolean;
   scoreboard?: ScoreboardInfo;
+  simulationActive?: boolean;
 }
 
 const DEFAULT_SCOREBOARD: ScoreboardInfo = {
@@ -36,6 +38,7 @@ const DEFAULT_SCOREBOARD: ScoreboardInfo = {
 export function ArenaExteriorCampusMesh({
   isDaylight = true,
   scoreboard = DEFAULT_SCOREBOARD,
+  simulationActive = true,
 }: ArenaExteriorCampusProps) {
   const turfPbr = useMemo(
     () => (typeof document !== "undefined" ? createCampusTurfPbrSet(isDaylight, 28, 28) : null),
@@ -170,8 +173,9 @@ export function ArenaExteriorCampusMesh({
         ))}
       </group>
 
-      {/* 4. VEHICLES */}
+      {/* 4. VEHICLES & V18 LIVING EXTERIOR TRAFFIC */}
       <ExteriorVehicles isDaylight={isDaylight} />
+      <ExteriorTrafficSimulation isDaylight={isDaylight} simulationActive={simulationActive} />
 
       {/* 5. TROPICAL LANDSCAPE, ROYAL PALMS, HEDGES & PERIMETER FENCE */}
       <ExteriorLandscape isDaylight={isDaylight} />

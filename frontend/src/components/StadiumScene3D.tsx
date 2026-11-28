@@ -45,6 +45,7 @@ interface StadiumSceneProps {
   povSeat: SeatItem | null;
   cameraSnapTick?: number;
   isDaylight: boolean;
+  simulationActive?: boolean;
   scoreboard: {
     competition: string;
     homeCode: string;
@@ -952,6 +953,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           isDaylight={props.isDaylight}
           isCutawayOverview={isRoofCutaway}
           scoreboard={props.scoreboard}
+          simulationActive={props.simulationActive ?? true}
         />
         <IndoorArenaMesh
           isDaylight={props.isDaylight}
