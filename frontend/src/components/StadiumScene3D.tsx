@@ -12,6 +12,7 @@ import { ArenaLobbyAndUnderStandMesh } from "./ArenaLobbyAndUnderStandMesh";
 import { ArenaSkyVipRestoMesh } from "./ArenaSkyVipRestoMesh";
 import { ArenaExteriorCampusMesh } from "./ArenaExteriorCampusMesh";
 import { FutsalTrainingSimulation } from "./simulation/FutsalTrainingSimulation";
+import { ArenaInteriorNPCs } from "./simulation/ArenaInteriorNPCs";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
 import {
   ArenaZoneId,
@@ -962,6 +963,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           isCutawayOverview={isRoofCutaway}
         />
         <FutsalTrainingSimulation simulationActive={props.simulationActive ?? true} />
+        <ArenaInteriorNPCs simulationActive={props.simulationActive ?? true} />
         <ArenaCorridorsMesh
           isDaylight={props.isDaylight}
           activeZone={liveLights.corridors ? "PLAYER_TUNNEL" : activeZone}
