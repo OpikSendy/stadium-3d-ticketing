@@ -16,6 +16,7 @@ import {
   QrCode,
   ShieldCheck,
   Sun,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -209,6 +210,7 @@ export default function GarudaFutsalSportPage() {
 
   const [isDaylight, setIsDaylight] = useState<boolean>(true);
   const [roofMode, setRoofMode] = useState<RoofViewMode>("AUTO");
+  const [simulationActive, setSimulationActive] = useState<boolean>(true);
   const [seatGridOpen, setSeatGridOpen] = useState<boolean>(false);
   const [hoveredInfo, setHoveredInfo] = useState<HoveredSeatInfo | null>(null);
   const [shareToast, setShareToast] = useState<string>("");
@@ -851,6 +853,7 @@ export default function GarudaFutsalSportPage() {
         stageMode={stageMode}
         activeZone={activeZone}
         roofMode={roofMode}
+        simulationActive={simulationActive}
         selectedStand={selectedStand}
         selectedBlock={activeBlockObj}
         selectedSeats={selectedSeats}
@@ -975,62 +978,84 @@ export default function GarudaFutsalSportPage() {
             </div>
           </div>
 
-          {/* Kontrol Atap V17: Auto (Otomatis Ketinggian) · Buka (Maket) · Tutup (Full Interior) */}
-          <div
-            className="pointer-events-auto hidden sm:flex items-center gap-0.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
-            data-testid="toggle-roof-mode"
-          >
-            <span className="pl-2 pr-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5 text-[#059669]" />
-              Atap
-            </span>
-            {(
-              [
-                { id: "AUTO", label: "Auto" },
-                { id: "OPEN", label: "Buka" },
-                { id: "CLOSED", label: "Tutup" },
-              ] as Array<{ id: RoofViewMode; label: string }>
-            ).map((opt) => (
+          <div className="pointer-events-auto flex items-center gap-2">
+            {/* Tombol Toggle Simulasi V18 (Lalu Lintas, Palang Parkir, Latihan Futsal & NPC) */}
+            <button
+              type="button"
+              data-testid="toggle-simulation"
+              onClick={() => setSimulationActive((v) => !v)}
+              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-[0_8px_24px_rgba(15,23,42,0.10)] backdrop-blur-md transition cursor-pointer ${
+                simulationActive
+                  ? "bg-white/95 border-emerald-200/90 text-slate-800 hover:border-[#059669]"
+                  : "bg-slate-100/95 border-slate-200/90 text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  simulationActive ? "bg-[#10b981] animate-pulse" : "bg-slate-400"
+                }`}
+              />
+              <Users className="w-3.5 h-3.5 text-slate-600" />
+              <span>Simulasi: {simulationActive ? "Hidup" : "Mati"}</span>
+            </button>
+
+            {/* Kontrol Atap V17: Auto (Otomatis Ketinggian) · Buka (Maket) · Tutup (Full Interior) */}
+            <div
+              className="hidden sm:flex items-center gap-0.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
+              data-testid="toggle-roof-mode"
+            >
+              <span className="pl-2 pr-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5 text-[#059669]" />
+                Atap
+              </span>
+              {(
+                [
+                  { id: "AUTO", label: "Auto" },
+                  { id: "OPEN", label: "Buka" },
+                  { id: "CLOSED", label: "Tutup" },
+                ] as Array<{ id: RoofViewMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`roof-mode-${opt.id.toLowerCase()}`}
+                  onClick={() => setRoofMode(opt.id)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    roofMode === opt.id
+                      ? "bg-[#0f172a] text-white"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div
+              className="flex items-center rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
+              data-testid="toggle-day-night"
+            >
               <button
-                key={opt.id}
                 type="button"
-                data-testid={`roof-mode-${opt.id.toLowerCase()}`}
-                onClick={() => setRoofMode(opt.id)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                  roofMode === opt.id
-                    ? "bg-[#0f172a] text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                aria-label="Mode Siang"
+                onClick={() => setIsDaylight(true)}
+                className={`p-1.5 rounded-full transition cursor-pointer ${
+                  isDaylight ? "bg-[#0f172a] text-white" : "text-slate-500 hover:text-slate-900"
                 }`}
               >
-                {opt.label}
+                <Sun className="w-4 h-4" />
               </button>
-            ))}
-          </div>
-
-          <div
-            className="pointer-events-auto flex items-center rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
-            data-testid="toggle-day-night"
-          >
-            <button
-              type="button"
-              aria-label="Mode Siang"
-              onClick={() => setIsDaylight(true)}
-              className={`p-1.5 rounded-full transition cursor-pointer ${
-                isDaylight ? "bg-[#0f172a] text-white" : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              <Sun className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Mode Malam"
-              onClick={() => setIsDaylight(false)}
-              className={`p-1.5 rounded-full transition cursor-pointer ${
-                !isDaylight ? "bg-[#0f172a] text-white" : "text-slate-500 hover:text-slate-900"
-              }`}
-            >
-              <Moon className="w-4 h-4" />
-            </button>
+              <button
+                type="button"
+                aria-label="Mode Malam"
+                onClick={() => setIsDaylight(false)}
+                className={`p-1.5 rounded-full transition cursor-pointer ${
+                  !isDaylight ? "bg-[#0f172a] text-white" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                <Moon className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </header>
       ) : stageMode !== "POV" ? (
@@ -1219,6 +1244,26 @@ export default function GarudaFutsalSportPage() {
                 </button>
               </>
             )}
+
+            {/* Tombol Toggle Simulasi V18 (Lalu Lintas, Palang Parkir, Latihan Futsal & NPC) */}
+            <button
+              type="button"
+              data-testid="toggle-simulation"
+              onClick={() => setSimulationActive((v) => !v)}
+              className={`pointer-events-auto hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-[0_8px_24px_rgba(15,23,42,0.10)] backdrop-blur-md transition cursor-pointer ${
+                simulationActive
+                  ? "bg-white/95 border-emerald-200/90 text-slate-800 hover:border-[#059669]"
+                  : "bg-slate-100/95 border-slate-200/90 text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  simulationActive ? "bg-[#10b981] animate-pulse" : "bg-slate-400"
+                }`}
+              />
+              <Users className="w-3.5 h-3.5 text-slate-600" />
+              <span>Simulasi: {simulationActive ? "Hidup" : "Mati"}</span>
+            </button>
 
             {/* Kontrol Atap V17: Auto (Otomatis Ketinggian) · Buka (Maket) · Tutup (Full Interior) */}
             <div
