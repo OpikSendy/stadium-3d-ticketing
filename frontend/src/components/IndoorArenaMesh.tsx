@@ -811,8 +811,6 @@ function SculptedCurvedArenaFacade({
       ROOF_HALF_SPAN,
     );
 
-   const gableWallGeom = buildGableWallGeometry(31.8, 15.05, 4.5, 0.38);
-
     // Kaca melengkung R=8.38m untuk 4 sudut lantai dasar (y = 0 .. 5.80m)
     const cornerGlassGeom = new THREE.CylinderGeometry(
       r - 0.12,
@@ -903,6 +901,7 @@ function SculptedCurvedArenaFacade({
       overhangGeom.dispose();
       roofShellGeom.dispose();
       roofUndersideGeom.dispose();
+      roofRimGeom.dispose();
       archRibGeom.dispose();
       standingSeamGeom.dispose();
       curtainWallFrameGeom.dispose();
@@ -918,6 +917,7 @@ function SculptedCurvedArenaFacade({
     overhangGeom,
     roofShellGeom,
     roofUndersideGeom,
+    roofRimGeom,
     archRibGeom,
     standingSeamGeom,
     curtainWallFrameGeom,
@@ -945,11 +945,6 @@ function SculptedCurvedArenaFacade({
 
   const ewMullionZs = [-33, -29.5, -26, -22.5, -19, -15.5, -12, -8.5, -5, 5, 8.5, 12, 15.5, 19, 22.5, 26, 29.5, 33];
   const nMullionXs = [-23, -19.5, -16, -12.5, -9, -5.5, -2, 2, 5.5, 9, 12.5, 16, 19.5, 23];
-  const seamZs = useMemo(() => {
-    const arr: number[] = [];
-    for (let z = -41.8; z <= 41.81; z += 2.2) arr.push(Number(z.toFixed(2)));
-    return arr;
-  }, []);
   const archTrussZs = [-36, -27, -18, -9, 0, 9, 18, 27, 36];
 
   const finHeight = isCutawayOverview ? 1.85 : 6.8;
@@ -1013,20 +1008,6 @@ function SculptedCurvedArenaFacade({
           depthWrite={false}
         />
       </mesh>
-      {/* Curtain-Wall Barat (Terbuka bersih di z = -3.4..+3.4 untuk West Player Arrival Portal!) */}
-      {[-19.45, 19.45].map((zc, wi) => (
-        <mesh key={`wgl-${wi}`} position={[-(OUTER_WALL_X - 0.12), 2.9, zc]}>
-          <boxGeometry args={[0.06, 5.72, 32.1]} />
-          <meshStandardMaterial
-            color={isDaylight ? "#dbeafe" : "#1e293b"}
-            transparent
-            opacity={0.22}
-            roughness={0.06}
-            metalness={0.24}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
       {/* Ambang Portal Atas West Player Arrival (y = 4.50..5.80m di atas z = -3.4..+3.4) */}
       <mesh position={[-(OUTER_WALL_X - 0.08), 5.15, 0]} castShadow>
         <boxGeometry args={[0.48, 1.3, 7.0]} />
@@ -1113,10 +1094,6 @@ function SculptedCurvedArenaFacade({
         <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
       </mesh>
       <mesh position={[-(OUTER_WALL_X - 0.1), 3.0, -19.45]}>
-        <boxGeometry args={[0.1, 0.08, 32.1]} />
-        <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
-      </mesh>
-      <mesh position={[-(OUTER_WALL_X - 0.1), 3.0, 19.45]}>
         <boxGeometry args={[0.1, 0.08, 32.1]} />
         <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
       </mesh>
@@ -1598,9 +1575,10 @@ export function IndoorArenaMesh({
       oakTex?.dispose();
       scoreboardTex?.dispose();
       stairAoTex?.dispose();
+      cornerBadgeTex?.dispose();
       upperConcourseSlabGeom.dispose();
     };
-  }, [stepConcrete, wallConcrete, oakTex, scoreboardTex, stairAoTex, upperConcourseSlabGeom]);
+  }, [stepConcrete, wallConcrete, oakTex, scoreboardTex, stairAoTex, cornerBadgeTex, upperConcourseSlabGeom]);
 
   const stepMatProps = useMemo(
     () => ({

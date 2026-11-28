@@ -12,6 +12,7 @@ import {
   Grid,
   Link2,
   Moon,
+  Layers,
   QrCode,
   ShieldCheck,
   Sun,
@@ -36,13 +37,13 @@ import {
 import { HoveredSeatInfo } from "@/components/FoldingChairsMesh";
 import { StadiumScene3D, StageMode } from "@/components/StadiumScene3D";
 import { ArenaMiniMap } from "@/components/ArenaMiniMap";
-import { ArenaZoneId, CameraTelemetry } from "@/components/ArenaCollisionBounds";
+import { ArenaZoneId, CameraTelemetry, RoofViewMode } from "@/components/ArenaCollisionBounds";
 import { TicketModal } from "@/components/TicketModal";
 
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
     title: "Arena Utama",
-    subtitle: "Indonesia Futsal Arena V15 · 1.178 Kursi (4 Sudut 45°) · 2 Lift Panoramik & Elevated Wheelchair Decks",
+    subtitle: "Indonesia Futsal Arena V17 · Interior Penuh 1.178 Kursi · Smart Altitude Roof Cutaway",
     querySlug: "",
   },
   SKY_VIP_RESTO: {
@@ -82,7 +83,7 @@ const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlu
   },
   MUSHOLA_PAVILION: {
     title: "Paviliun Mushola Mandiri · Ruang Sholat, Wudhu & Toilet Terpisah",
-    subtitle: "Tribun Barat-Utara · 36m × 9.2m (Indoor AC 5.8m + Balkon Kantilever 3.4m) · Marble Bar & Fine-Dining",
+    subtitle: "Bangunan Ibadah 13m × 15m Terhubung Lorong Kaca · Mihrab Kiblat Barat, Wudhu & Toilet Pria/Wanita/Difabel",
     querySlug: "mushola",
   },
   FNB_PAVILION: {
@@ -207,6 +208,7 @@ export default function GarudaFutsalSportPage() {
   const [remainingSec, setRemainingSec] = useState<number>(0);
 
   const [isDaylight, setIsDaylight] = useState<boolean>(true);
+  const [roofMode, setRoofMode] = useState<RoofViewMode>("AUTO");
   const [seatGridOpen, setSeatGridOpen] = useState<boolean>(false);
   const [hoveredInfo, setHoveredInfo] = useState<HoveredSeatInfo | null>(null);
   const [shareToast, setShareToast] = useState<string>("");
@@ -226,8 +228,8 @@ export default function GarudaFutsalSportPage() {
   const selectedSeatsRef = useRef<SeatItem[]>([]);
   const cameraTelemetryRef = useRef<CameraTelemetry>({
     x: 0.0,
-    y: 84.0,
-    z: 122.0,
+    y: 11.4,
+    z: 33.8,
     yawRad: Math.PI,
     zone: "MAIN_ARENA",
   });
@@ -298,6 +300,7 @@ export default function GarudaFutsalSportPage() {
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "exterior" || qZone === "parking" || qZone === "campus") {
             setActiveZone("EXTERIOR_CAMPUS");
+            setCameraSnapTick((t) => t + 1);
           } else if (qZone === "parking-car") {
             setActiveZone("EXTERIOR_CAR_PARK");
             setCameraSnapTick((t) => t + 1);
@@ -306,7 +309,6 @@ export default function GarudaFutsalSportPage() {
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "bus-bay") {
             setActiveZone("EXTERIOR_BUS_BAY");
-            setCameraSnapTick((t) => t + 1);
             setCameraSnapTick((t) => t + 1);
           } else if (qZone === "lobby") {
             setActiveZone("MAIN_LOBBY");
@@ -848,6 +850,7 @@ export default function GarudaFutsalSportPage() {
         blocks={blocks}
         stageMode={stageMode}
         activeZone={activeZone}
+        roofMode={roofMode}
         selectedStand={selectedStand}
         selectedBlock={activeBlockObj}
         selectedSeats={selectedSeats}
@@ -970,6 +973,38 @@ export default function GarudaFutsalSportPage() {
                 {ZONE_META[activeZone].subtitle}
               </div>
             </div>
+          </div>
+
+          {/* Kontrol Atap V17: Auto (Otomatis Ketinggian) · Buka (Maket) · Tutup (Full Interior) */}
+          <div
+            className="pointer-events-auto hidden sm:flex items-center gap-0.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
+            data-testid="toggle-roof-mode"
+          >
+            <span className="pl-2 pr-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
+              <Layers className="w-3.5 h-3.5 text-[#059669]" />
+              Atap
+            </span>
+            {(
+              [
+                { id: "AUTO", label: "Auto" },
+                { id: "OPEN", label: "Buka" },
+                { id: "CLOSED", label: "Tutup" },
+              ] as Array<{ id: RoofViewMode; label: string }>
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`roof-mode-${opt.id.toLowerCase()}`}
+                onClick={() => setRoofMode(opt.id)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                  roofMode === opt.id
+                    ? "bg-[#0f172a] text-white"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
           <div
@@ -1184,6 +1219,38 @@ export default function GarudaFutsalSportPage() {
                 </button>
               </>
             )}
+
+            {/* Kontrol Atap V17: Auto (Otomatis Ketinggian) · Buka (Maket) · Tutup (Full Interior) */}
+            <div
+              className="pointer-events-auto hidden sm:flex items-center gap-0.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
+              data-testid="toggle-roof-mode"
+            >
+              <span className="pl-2 pr-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5 text-[#059669]" />
+                Atap
+              </span>
+              {(
+                [
+                  { id: "AUTO", label: "Auto" },
+                  { id: "OPEN", label: "Buka" },
+                  { id: "CLOSED", label: "Tutup" },
+                ] as Array<{ id: RoofViewMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`roof-mode-${opt.id.toLowerCase()}`}
+                  onClick={() => setRoofMode(opt.id)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    roofMode === opt.id
+                      ? "bg-[#0f172a] text-white"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
 
             <div
               className="flex items-center rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 p-1 shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
