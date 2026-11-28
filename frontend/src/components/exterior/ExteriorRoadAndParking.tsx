@@ -2,6 +2,8 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
+import { GateId, getGateState, isGateOpenRequested } from "./trafficRegistry";
 import {
   PbrTextureSet,
   createAsphaltPbrSet,
@@ -196,6 +198,160 @@ function WalkwayBollard({
   );
 }
 
+const GATE_OPEN_ANGLE = 1.42; // ~81.4 derajat terbuka penuh ke atas
+const COLOR_BEACON_OPEN = new THREE.Color("#22c55e");
+const COLOR_BEACON_CLOSED = new THREE.Color("#ef4444");
+const COLOR_SCANNER_OPEN = new THREE.Color("#34d399");
+const COLOR_SCANNER_IDLE = new THREE.Color("#f59e0b");
+
+function AnimatedParkingBoomPost({
+  side,
+  postZ,
+  armLength,
+  gateId,
+}: {
+  side: -1 | 1;
+  postZ: number;
+  armLength: number;
+  gateId: GateId;
+}) {
+  const pivotRef = useRef<THREE.Group>(null);
+  const beaconMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const scannerMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const shouldOpen = isGateOpenRequested(gateId, clock.elapsedTime);
+    const st = getGateState(gateId);
+    const targetAngle = shouldOpen ? GATE_OPEN_ANGLE : 0;
+    const speed = shouldOpen ? 6.8 : 4.2;
+    st.currentAngle += (targetAngle - st.currentAngle) * Math.min(1, delta * speed);
+
+    if (pivotRef.current) {
+      pivotRef.current.rotation.z = side * st.currentAngle;
+    }
+    if (beaconMatRef.current) {
+      beaconMatRef.current.color.copy(shouldOpen ? COLOR_BEACON_OPEN : COLOR_BEACON_CLOSED);
+    }
+    if (scannerMatRef.current) {
+      scannerMatRef.current.color.copy(shouldOpen ? COLOR_SCANNER_OPEN : COLOR_SCANNER_IDLE);
+    }
+  });
+
+  const stripeOffsets = armLength > 2.3 ? [-0.65, 0, 0.65] : [-0.45, 0.45];
+
+  return (
+    <group position={[side * 0.58, 0.18, postZ]}>
+      <mesh position={[0, 0.56, 0]} castShadow>
+        <boxGeometry args={[0.34, 1.12, 0.36]} />
+        <meshStandardMaterial color="#f59e0b" roughness={0.36} />
+      </mesh>
+      <mesh position={[0, 0.98, 0]}>
+        <boxGeometry args={[0.36, 0.22, 0.38]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.4} />
+      </mesh>
+      {/* Lampu Beacon Status Atas (Merah = Tutup, Hijau = Buka) */}
+      <mesh position={[0, 1.14, 0]}>
+        <cylinderGeometry args={[0.055, 0.065, 0.1, 10]} />
+        <meshBasicMaterial ref={beaconMatRef} color="#ef4444" />
+      </mesh>
+      {/* Layar Scanner QR / Tap E-Money */}
+      <mesh position={[0, 0.8, 0.19]}>
+        <planeGeometry args={[0.2, 0.16]} />
+        <meshBasicMaterial ref={scannerMatRef} color="#f59e0b" />
+      </mesh>
+      {/* Engsel Pivot Palang di Sisi Dispenser */}
+      <group ref={pivotRef} position={[side * 0.14, 0.92, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.065, 0.065, 0.09, 10]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[side * (armLength / 2), 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.04, 0.04, armLength, 8]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+        </mesh>
+        {stripeOffsets.map((stOff, sti) => (
+          <mesh
+            key={`pgst-${sti}`}
+            position={[side * (armLength / 2 + stOff), 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[0.044, 0.044, 0.28, 8]} />
+            <meshBasicMaterial color="#ef4444" />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function AnimatedBusBoomPost({
+  s,
+  postZ,
+  armLength,
+  gateId,
+}: {
+  s: -1 | 1;
+  postZ: number;
+  armLength: number;
+  gateId: GateId;
+}) {
+  const pivotRef = useRef<THREE.Group>(null);
+  const beaconMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const shouldOpen = isGateOpenRequested(gateId, clock.elapsedTime);
+    const st = getGateState(gateId);
+    const targetAngle = shouldOpen ? GATE_OPEN_ANGLE : 0;
+    st.currentAngle += (targetAngle - st.currentAngle) * Math.min(1, delta * (shouldOpen ? 5.5 : 3.6));
+
+    if (pivotRef.current) {
+      pivotRef.current.rotation.x = s * st.currentAngle;
+    }
+    if (beaconMatRef.current) {
+      beaconMatRef.current.color.copy(shouldOpen ? COLOR_BEACON_OPEN : COLOR_BEACON_CLOSED);
+    }
+  });
+
+  return (
+    <group position={[-0.95, 0.18, postZ]}>
+      <mesh position={[0, 0.58, 0]} castShadow>
+        <boxGeometry args={[0.38, 1.16, 0.38]} />
+        <meshStandardMaterial color="#f59e0b" roughness={0.36} />
+      </mesh>
+      <mesh position={[0, 1.0, 0]}>
+        <boxGeometry args={[0.4, 0.24, 0.4]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 1.17, 0]}>
+        <cylinderGeometry args={[0.06, 0.07, 0.11, 10]} />
+        <meshBasicMaterial ref={beaconMatRef} color="#ef4444" />
+      </mesh>
+      <mesh position={[-0.2, 0.82, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.22, 0.16]} />
+        <meshBasicMaterial color="#10b981" />
+      </mesh>
+      <group ref={pivotRef} position={[0, 0.94, -s * 0.16]}>
+        <mesh position={[0, 0, -s * (armLength / 2)]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.044, 0.044, armLength, 8]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+        </mesh>
+        {[-1.9, -0.65, 0.65, 1.9].map((stOff, sti) => (
+          <mesh
+            key={`bst-${sti}`}
+            position={[0, 0, -s * (armLength / 2 + stOff)]}
+            rotation={[Math.PI / 2, 0, 0]}
+          >
+            <cylinderGeometry args={[0.048, 0.048, 0.36, 8]} />
+            <meshBasicMaterial color="#ef4444" />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 /**
  * V15 — FASAD LOKET PARKIR ARSITEKTURAL 2-LAJUR (Serasi dengan BusGatehouseFacade!):
  * - Kanopi baja gelap + plafon kayu oak + LED strip melintang penuh di atas lajur masuk & keluar
@@ -214,6 +370,8 @@ function ParkingGatehouseFacade({
   oakTex,
   signTex,
   lightPoolTex,
+  gateIdLeft,
+  gateIdRight,
 }: {
   position: [number, number, number];
   rotY?: number;
@@ -226,6 +384,8 @@ function ParkingGatehouseFacade({
   oakTex: THREE.CanvasTexture | null;
   signTex: THREE.CanvasTexture | null;
   lightPoolTex: THREE.CanvasTexture | null;
+  gateIdLeft: GateId;
+  gateIdRight: GateId;
 }) {
   const boothZ = -islandLen * 0.1;
   const postZ = islandLen * 0.28;
@@ -326,39 +486,9 @@ function ParkingGatehouseFacade({
         )}
       </group>
 
-      {/* 2 Unit QR / E-Money Dispenser + Palang Merah-Putih */}
-      {[-1, 1].map((side, si) => (
-        <group key={`pgb-${si}`} position={[side * 0.58, 0.18, postZ]}>
-          <mesh position={[0, 0.56, 0]} castShadow>
-            <boxGeometry args={[0.34, 1.12, 0.36]} />
-            <meshStandardMaterial color="#f59e0b" roughness={0.36} />
-          </mesh>
-          <mesh position={[0, 0.98, 0]}>
-            <boxGeometry args={[0.36, 0.22, 0.38]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.4} />
-          </mesh>
-          {/* Layar Hijau QR / Tap E-Money */}
-          <mesh position={[0, 0.8, 0.19]}>
-            <planeGeometry args={[0.2, 0.16]} />
-            <meshBasicMaterial color="#10b981" />
-          </mesh>
-          {/* Palang Merah-Putih */}
-          <mesh position={[side * (armLength / 2 + 0.12), 0.92, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.04, 0.04, armLength, 8]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.35} />
-          </mesh>
-          {[-0.65, 0, 0.65].map((stOff, sti) => (
-            <mesh
-              key={`pgst-${sti}`}
-              position={[side * (armLength / 2 + 0.12 + stOff), 0.92, 0]}
-              rotation={[0, 0, Math.PI / 2]}
-            >
-              <cylinderGeometry args={[0.044, 0.044, 0.28, 8]} />
-              <meshBasicMaterial color="#ef4444" />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      {/* 2 Unit QR / E-Money Dispenser + Palang Animasi Buka-Tutup Independen */}
+      <AnimatedParkingBoomPost side={-1} postZ={postZ} armLength={armLength} gateId={gateIdLeft} />
+      <AnimatedParkingBoomPost side={1} postZ={postZ} armLength={armLength} gateId={gateIdRight} />
 
       {/* Ground Light Pool di Atas Aspal (Mode Malam) */}
       {!isDaylight && lightPoolTex && (
@@ -496,34 +626,12 @@ function BusGatehouseFacade({
         </mesh>
       )}
 
-      <group position={[-0.95, 0.18, postZ]}>
-        <mesh position={[0, 0.58, 0]} castShadow>
-          <boxGeometry args={[0.38, 1.16, 0.38]} />
-          <meshStandardMaterial color="#f59e0b" roughness={0.36} />
-        </mesh>
-        <mesh position={[0, 1.0, 0]}>
-          <boxGeometry args={[0.4, 0.24, 0.4]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.4} />
-        </mesh>
-        <mesh position={[-0.2, 0.82, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[0.22, 0.16]} />
-          <meshBasicMaterial color="#10b981" />
-        </mesh>
-        <mesh position={[0, 0.94, -s * (armLength / 2 + 0.14)]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.044, 0.044, armLength, 8]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.35} />
-        </mesh>
-        {[-1.9, -0.65, 0.65, 1.9].map((stOff, sti) => (
-          <mesh
-            key={`bst-${sti}`}
-            position={[0, 0.94, -s * (armLength / 2 + 0.14 + stOff)]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <cylinderGeometry args={[0.048, 0.048, 0.36, 8]} />
-            <meshBasicMaterial color="#ef4444" />
-          </mesh>
-        ))}
-      </group>
+      <AnimatedBusBoomPost
+        s={s}
+        postZ={postZ}
+        armLength={armLength}
+        gateId={side === "north" ? "BUS_IN" : "BUS_OUT"}
+      />
     </group>
   );
 }
@@ -1147,6 +1255,8 @@ export function ExteriorRoadAndParking({
           oakTex={oakTex}
           signTex={p1GateSignTex}
           lightPoolTex={lightPoolTex}
+          gateIdLeft="P1_SOUTH_OUT"
+          gateIdRight="P1_SOUTH_IN"
         />
         <ParkingGatehouseFacade
           position={[60.2, 0, -46.2]}
@@ -1160,6 +1270,8 @@ export function ExteriorRoadAndParking({
           oakTex={oakTex}
           signTex={p1GateSignTex}
           lightPoolTex={lightPoolTex}
+          gateIdLeft="P1_NORTH_OUT"
+          gateIdRight="P1_NORTH_IN"
         />
 
         <SpeedBump position={[68.0, 0, 63.2]} width={7.0} tex={speedBumpTex} />
@@ -1227,6 +1339,8 @@ export function ExteriorRoadAndParking({
           oakTex={oakTex}
           signTex={p2GateSignTex}
           lightPoolTex={lightPoolTex}
+          gateIdLeft="P2_MOTO_OUT"
+          gateIdRight="P2_MOTO_IN"
         />
         <SpeedBump position={[-41.5, 0, 67.6]} width={6.8} tex={speedBumpTex} />
 
