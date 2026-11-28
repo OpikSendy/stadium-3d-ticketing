@@ -10,6 +10,8 @@ import {
   createWoodPlankTexture,
 } from "../ArenaTextures";
 import {
+  BentwoodBistroChair,
+  CafeTablewareProps,
   IlluminatedGlassFridge,
   OrganicIkeaSofa2Seater,
   OvalWalnutCoffeeTable,
@@ -31,10 +33,12 @@ function FoodHallDiningSet({
   position,
   oakTex,
   withUmbrella = false,
+  seed = 0,
 }: {
   position: [number, number, number];
   oakTex: THREE.CanvasTexture | null;
   withUmbrella?: boolean;
+  seed?: number;
 }) {
   return (
     <group position={position}>
@@ -51,33 +55,20 @@ function FoodHallDiningSet({
         <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.44} />
       </mesh>
 
+      <CafeTablewareProps position={[0, 0.775, 0]} seed={seed} />
+
       {[
         [-0.45, -0.68, 0],
         [0.45, -0.68, 0],
         [-0.45, 0.68, Math.PI],
         [0.45, 0.68, Math.PI],
       ].map(([cx, cz, ry], ci) => (
-        <group key={`fdc-${ci}`} position={[cx, 0, cz]} rotation={[0, ry, 0]}>
-          <mesh position={[0, 0.44, 0]} castShadow>
-            <boxGeometry args={[0.42, 0.045, 0.42]} />
-            <meshStandardMaterial color={withUmbrella ? "#334155" : "#475569"} roughness={0.58} />
-          </mesh>
-          <mesh position={[0, 0.68, -0.19]} rotation={[-0.14, 0, 0]} castShadow>
-            <boxGeometry args={[0.42, 0.42, 0.045]} />
-            <meshStandardMaterial color={withUmbrella ? "#334155" : "#1e293b"} roughness={0.55} />
-          </mesh>
-          {[
-            [-0.17, -0.17],
-            [0.17, -0.17],
-            [-0.17, 0.17],
-            [0.17, 0.17],
-          ].map(([lx, lz], li) => (
-            <mesh key={`fcl-${li}`} position={[lx, 0.22, lz]}>
-              <cylinderGeometry args={[0.015, 0.013, 0.44, 6]} />
-              <meshStandardMaterial color="#1e293b" metalness={0.72} roughness={0.3} />
-            </mesh>
-          ))}
-        </group>
+        <BentwoodBistroChair
+          key={`fdc-${ci}`}
+          position={[cx, 0, cz]}
+          rotationY={ry}
+          seatColor={withUmbrella ? "#475569" : "#7c5438"}
+        />
       ))}
 
       {withUmbrella && (
@@ -561,8 +552,8 @@ export function StandaloneFnbPavilion({
         {/* --- C. GRAND INDOOR DINING HALL (8 Meja Makan + Handwash Island + Sofa Lounge) --- */}
         {[-10.2, -4.4, 4.4, 10.2].map((tx, ti) => (
           <React.Fragment key={`idtab-${ti}`}>
-            <FoodHallDiningSet position={[tx, 0.042, -2.2]} oakTex={oakTex} />
-            <FoodHallDiningSet position={[tx, 0.042, 1.4]} oakTex={oakTex} />
+            <FoodHallDiningSet position={[tx, 0.042, -2.2]} oakTex={oakTex} seed={ti} />
+            <FoodHallDiningSet position={[tx, 0.042, 1.4]} oakTex={oakTex} seed={ti + 4} />
           </React.Fragment>
         ))}
 
@@ -741,7 +732,7 @@ export function StandaloneFnbPavilion({
 
           {/* 6 Set Meja Payung Kafe Outdoor (Tengah localX = -3.8..+3.8 Terbuka Lebar!) */}
           {[-12.2, -8.0, -3.8, 3.8, 8.0, 12.2].map((px, pi) => (
-            <FoodHallDiningSet key={`patio-${pi}`} position={[px, 0.075, 7.1]} oakTex={oakTex} withUmbrella />
+            <FoodHallDiningSet key={`patio-${pi}`} position={[px, 0.075, 7.1]} oakTex={oakTex} withUmbrella seed={pi + 1} />
           ))}
 
           {/* Planter Batu & Semak Pembatas Tepi Selatan Patio (Bukaan Tengah 8.0m Sejajar Kolom Pergola!) */}

@@ -8,10 +8,14 @@ import {
   createWoodPlankTexture,
 } from "./ArenaTextures";
 import {
+  BentwoodBistroChair,
+  CafeTablewareProps,
   CognacCurvedArmchair,
+  FineDiningPlaceSetting,
   IlluminatedGlassFridge,
   OrganicIkeaSofa2Seater,
   OvalWalnutCoffeeTable,
+  SculptedBarStool,
 } from "./OrganicFurnitureGeometry";
 import { OUTER_WALL_X, TOP_CONCOURSE_H } from "./IndoorArenaMesh";
 import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
@@ -179,29 +183,7 @@ export function ArenaSkyVipRestoMesh({
           {/* 12 Kursi High-Stool Kulit Cognac di Drink-Rail Balkon */}
           {balconyStoolZs.map((zs, si) => (
             <group key={`bstool-${si}`} position={[-balconyWidth + 0.68, 0.036, zs]}>
-              {[
-                [-0.14, -0.14],
-                [0.14, -0.14],
-                [-0.14, 0.14],
-                [0.14, 0.14],
-              ].map(([lx, lz], li) => (
-                <mesh key={`bsl-${li}`} position={[lx, 0.36, lz]}>
-                  <cylinderGeometry args={[0.016, 0.012, 0.72, 8]} />
-                  <meshStandardMaterial color="#4a3322" roughness={0.5} />
-                </mesh>
-              ))}
-              <mesh position={[-0.14, 0.24, 0]}>
-                <boxGeometry args={[0.02, 0.02, 0.28]} />
-                <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} />
-              </mesh>
-              <mesh position={[0, 0.74, 0]} castShadow>
-                <boxGeometry args={[0.38, 0.07, 0.4]} />
-                <meshStandardMaterial color="#9c6644" roughness={0.48} />
-              </mesh>
-              <mesh position={[0.16, 0.92, 0]} castShadow>
-                <boxGeometry args={[0.07, 0.32, 0.38]} />
-                <meshStandardMaterial color="#9c6644" roughness={0.48} />
-              </mesh>
+              <SculptedBarStool position={[0, 0, 0]} rotationY={-Math.PI / 2} seatHeight={0.74} color="#9c6644" />
               {si % 2 === 0 && (
                 <mesh position={[-0.46, 1.09, 0.06]}>
                   <cylinderGeometry args={[0.036, 0.03, 0.075, 10]} />
@@ -222,8 +204,9 @@ export function ArenaSkyVipRestoMesh({
                 <cylinderGeometry args={[0.42, 0.42, 0.04, 16]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.4} />
               </mesh>
-              <CognacCurvedArmchair position={[0, 0, -0.58]} rotationY={0} leatherColor="#a1714f" />
-              <CognacCurvedArmchair position={[0, 0, 0.58]} rotationY={Math.PI} leatherColor="#a1714f" />
+              <CafeTablewareProps position={[0, 0.76, 0]} seed={ti} />
+              <BentwoodBistroChair position={[0, 0, -0.58]} rotationY={0} seatColor="#a1714f" />
+              <BentwoodBistroChair position={[0, 0, 0.58]} rotationY={Math.PI} seatColor="#a1714f" />
             </group>
           ))}
         </group>
@@ -403,20 +386,13 @@ export function ArenaSkyVipRestoMesh({
             <meshBasicMaterial color="#fef3c7" />
           </mesh>
           {[-1.3, -0.65, 0.0, 0.65, 1.3].map((sx, si) => (
-            <group key={`ibst-${si}`} position={[sx, 0, 0.62]}>
-              <mesh position={[0, 0.35, 0]}>
-                <cylinderGeometry args={[0.02, 0.024, 0.7, 8]} />
-                <meshStandardMaterial color="#27272a" metalness={0.75} roughness={0.3} />
-              </mesh>
-              <mesh position={[0, 0.72, 0]} castShadow>
-                <boxGeometry args={[0.38, 0.07, 0.38]} />
-                <meshStandardMaterial color="#8c5432" roughness={0.48} />
-              </mesh>
-              <mesh position={[0, 0.9, 0.16]} castShadow>
-                <boxGeometry args={[0.36, 0.3, 0.07]} />
-                <meshStandardMaterial color="#8c5432" roughness={0.48} />
-              </mesh>
-            </group>
+            <SculptedBarStool
+              key={`ibst-${si}`}
+              position={[sx, 0, 0.62]}
+              rotationY={Math.PI}
+              seatHeight={0.72}
+              color="#8c5432"
+            />
           ))}
         </group>
 
@@ -437,21 +413,17 @@ export function ArenaSkyVipRestoMesh({
             </mesh>
 
             {[
-              [-0.45, -0.24],
-              [0.45, -0.24],
-              [-0.45, 0.24],
-              [0.45, 0.24],
-            ].map(([px, pz], pi) => (
-              <React.Fragment key={`pset-${pi}`}>
-                <mesh position={[px, 0.782, pz]}>
-                  <cylinderGeometry args={[0.12, 0.1, 0.018, 14]} />
-                  <meshStandardMaterial color="#ffffff" roughness={0.18} />
-                </mesh>
-                <mesh position={[px + (px > 0 ? -0.17 : 0.17), 0.835, pz * 0.65]}>
-                  <cylinderGeometry args={[0.028, 0.022, 0.11, 10]} />
-                  <meshStandardMaterial color="#e0f2fe" transparent opacity={0.55} roughness={0.08} />
-                </mesh>
-              </React.Fragment>
+              [-0.45, -0.24, 0],
+              [0.45, -0.24, 0],
+              [-0.45, 0.24, Math.PI],
+              [0.45, 0.24, Math.PI],
+            ].map(([px, pz, ry], pi) => (
+              <FineDiningPlaceSetting
+                key={`pset-${pi}`}
+                position={[px, 0.775, pz]}
+                rotationY={ry}
+                seed={ti + pi}
+              />
             ))}
 
             {[-0.44, 0.44].map((cx, ci) => (

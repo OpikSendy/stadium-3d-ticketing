@@ -9,10 +9,12 @@ import {
   createSubwayTileTexture,
 } from "../ArenaTextures";
 import {
+  getBeveledPadGeometry,
   IlluminatedGlassFridge,
   OrganicIkeaSofa2Seater,
   OvalWalnutCoffeeTable,
   PottedMonsteraPlant,
+  SculptedBarStool,
 } from "../OrganicFurnitureGeometry";
 
 interface ConcourseAirportLoungeProps {
@@ -32,6 +34,9 @@ function AirportTandemWindowBench({
   rotY?: number;
   oakTex: THREE.CanvasTexture | null;
 }) {
+  const seatPadGeom = useMemo(() => getBeveledPadGeometry(0.56, 0.075, 0.48, 0.06, 0.024), []);
+  const backPadGeom = useMemo(() => getBeveledPadGeometry(0.56, 0.5, 0.065, 0.055, 0.02), []);
+
   return (
     <group position={position} rotation={[0, rotY, 0]}>
       <mesh position={[0, 0.34, 0]} castShadow>
@@ -52,12 +57,10 @@ function AirportTandemWindowBench({
       ))}
       {[-1.26, -0.42, 0.42, 1.26].map((sx, si) => (
         <group key={`aseat-${si}`} position={[sx, 0.42, 0]}>
-          <mesh position={[0, 0.02, 0.04]} castShadow receiveShadow>
-            <boxGeometry args={[0.56, 0.075, 0.48]} />
+          <mesh geometry={seatPadGeom} position={[0, 0.02, 0.04]} castShadow receiveShadow>
             <meshStandardMaterial color="#334155" roughness={0.58} />
           </mesh>
-          <mesh position={[0, 0.32, -0.2]} rotation={[-0.18, 0, 0]} castShadow>
-            <boxGeometry args={[0.56, 0.5, 0.065]} />
+          <mesh geometry={backPadGeom} position={[0, 0.32, -0.2]} rotation={[-0.18, 0, 0]} castShadow>
             <meshStandardMaterial color="#1e293b" roughness={0.54} />
           </mesh>
           <mesh position={[0, 0.32, -0.238]} rotation={[-0.18, 0, 0]}>
@@ -138,20 +141,13 @@ function WindowChargingBar({
         </group>
       ))}
       {stoolXs.map((sx, si) => (
-        <group key={`wbs-${si}`} position={[sx, 0, 0.52]}>
-          <mesh position={[0, 0.36, 0]}>
-            <cylinderGeometry args={[0.025, 0.035, 0.72, 8]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.2, 0.22, 0.035, 14]} />
-            <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.73, 0]} castShadow>
-            <cylinderGeometry args={[0.19, 0.18, 0.065, 14]} />
-            <meshStandardMaterial color="#9a5b32" roughness={0.48} />
-          </mesh>
-        </group>
+        <SculptedBarStool
+          key={`wbs-${si}`}
+          position={[sx, 0, 0.52]}
+          rotationY={Math.PI}
+          seatHeight={0.73}
+          color="#9a5b32"
+        />
       ))}
     </group>
   );
