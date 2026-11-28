@@ -12,6 +12,14 @@ import {
 } from "../ArenaTextures";
 import { PottedMonsteraPlant } from "../OrganicFurnitureGeometry";
 import { ArchitecturalDoor3D } from "../shared/ArchitecturalDoors";
+import {
+  RealisticToilet3D,
+  RealisticUrinal3D,
+  RealisticVanityRow,
+  RealisticWudhuRow,
+  JetHandDryer3D,
+  PedalWasteBin3D,
+} from "../shared/RealisticSanitaryware";
 
 interface StandaloneMusholaPavilionProps {
   isDaylight: boolean;
@@ -118,160 +126,6 @@ function NeatShoeRackCabinet({
           );
         }),
       )}
-    </group>
-  );
-}
-
-/**
- * Kloset Duduk Porselen 3D Natural untuk Toilet Mushola.
- */
-function MusholaToilet3D({
-  position,
-  rotY = 0,
-}: {
-  position: [number, number, number];
-  rotY?: number;
-}) {
-  return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 0.56, -0.22]} castShadow>
-        <boxGeometry args={[0.38, 0.42, 0.18]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.18} />
-      </mesh>
-      <mesh position={[0, 0.78, -0.22]}>
-        <cylinderGeometry args={[0.03, 0.03, 0.02, 10]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.14} />
-      </mesh>
-      <mesh position={[0, 0.2, 0.04]} castShadow>
-        <cylinderGeometry args={[0.15, 0.12, 0.4, 14]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.18} />
-      </mesh>
-      <mesh position={[0, 0.39, 0.08]} scale={[1.0, 0.42, 1.24]} castShadow>
-        <sphereGeometry args={[0.19, 14, 10]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.16} />
-      </mesh>
-    </group>
-  );
-}
-
-function MusholaUrinal3D({
-  position,
-  rotY = 0,
-}: {
-  position: [number, number, number];
-  rotY?: number;
-}) {
-  return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 0.88, 0.14]} castShadow>
-        <boxGeometry args={[0.34, 0.6, 0.26]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.16} />
-      </mesh>
-      <mesh position={[0, 0.78, 0.22]}>
-        <boxGeometry args={[0.24, 0.38, 0.14]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.22} />
-      </mesh>
-      <mesh position={[0, 1.28, 0.05]}>
-        <boxGeometry args={[0.12, 0.12, 0.04]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.18} />
-      </mesh>
-    </group>
-  );
-}
-
-function MusholaVanitySink({
-  position,
-  rotY = 0,
-}: {
-  position: [number, number, number];
-  rotY?: number;
-}) {
-  return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 0.82, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.95, 0.12, 0.54]} />
-        <meshStandardMaterial color="#ece7de" roughness={0.26} />
-      </mesh>
-      <mesh position={[0, 0.4, -0.06]}>
-        <boxGeometry args={[1.82, 0.68, 0.36]} />
-        <meshStandardMaterial color="#57534e" roughness={0.6} />
-      </mesh>
-      <mesh position={[0, 1.56, -0.25]}>
-        <planeGeometry args={[1.88, 0.98]} />
-        <meshBasicMaterial color="#fef3c7" />
-      </mesh>
-      <mesh position={[0, 1.56, -0.235]}>
-        <planeGeometry args={[1.74, 0.86]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.08} />
-      </mesh>
-      {[-0.48, 0.48].map((sx, si) => (
-        <group key={`msnk-${si}`} position={[sx, 0.89, 0.02]}>
-          <mesh>
-            <boxGeometry args={[0.48, 0.02, 0.34]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.24} />
-          </mesh>
-          <mesh position={[0, 0.1, -0.18]}>
-            <cylinderGeometry args={[0.015, 0.018, 0.2, 8]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.14} />
-          </mesh>
-          <mesh position={[0, 0.18, -0.12]} rotation={[Math.PI / 2.4, 0, 0]}>
-            <cylinderGeometry args={[0.013, 0.013, 0.14, 8]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.14} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-function WudhuStationRow({
-  position,
-  faucetCount = 4,
-}: {
-  position: [number, number, number];
-  faucetCount?: number;
-}) {
-  const length = faucetCount * 0.96 + 0.36;
-  const xs = Array.from({ length: faucetCount }, (_, i) => (i - (faucetCount - 1) / 2) * 0.96);
-
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.32, -0.12]} receiveShadow>
-        <boxGeometry args={[length, 0.64, 0.36]} />
-        <meshStandardMaterial color="#64748b" roughness={0.68} />
-      </mesh>
-      <mesh position={[0, 0.035, 0.26]} receiveShadow>
-        <boxGeometry args={[length, 0.04, 0.38]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.78} roughness={0.28} />
-      </mesh>
-      <mesh position={[0, 0.09, 0.66]} receiveShadow>
-        <boxGeometry args={[length - 0.1, 0.14, 0.38]} />
-        <meshStandardMaterial color="#94a3b8" roughness={0.82} />
-      </mesh>
-      <mesh position={[0, 1.38, -0.05]}>
-        <boxGeometry args={[length - 0.2, 0.03, 0.04]} />
-        <meshBasicMaterial color="#fef3c7" />
-      </mesh>
-      {xs.map((fx, fi) => (
-        <group key={`wf-${fi}`} position={[fx, 0, 0]}>
-          <mesh position={[0, 0.92, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.02, 0.02, 0.24, 8]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.14} />
-          </mesh>
-          <mesh position={[0, 0.86, 0.1]}>
-            <cylinderGeometry args={[0.016, 0.016, 0.12, 8]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.14} />
-          </mesh>
-          <mesh position={[0.06, 0.96, 0.02]}>
-            <boxGeometry args={[0.08, 0.022, 0.028]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.16} />
-          </mesh>
-          <mesh position={[0, 0.24, 1.18]} castShadow receiveShadow>
-            <boxGeometry args={[0.48, 0.44, 0.38]} />
-            <meshStandardMaterial color="#d6d1c7" roughness={0.72} />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }
@@ -672,7 +526,7 @@ export function StandaloneMusholaPavilion({
             <planeGeometry args={[4.5, 3.12]} />
             <meshStandardMaterial map={wetStoneTex || undefined} color="#cbd5e1" roughness={0.78} />
           </mesh>
-          <WudhuStationRow position={[1.15, 0.026, 1.04]} faucetCount={4} />
+          <RealisticWudhuRow position={[1.15, 0.026, 1.04]} count={4} spacing={0.88} />
 
           {/* Dinding Masuk Sayap Pria (localX = +3.55, 0% gap dengan Pintu Solid Oak 1.1m) */}
           <mesh position={[3.55, 2.2, 1.65]} castShadow receiveShadow>
@@ -731,7 +585,7 @@ export function StandaloneMusholaPavilion({
           </mesh>
           {[-5.65, -4.45].map((cx, ci) => (
             <group key={`mtm-${ci}`} position={[cx, 0, 1.65]}>
-              <MusholaToilet3D position={[0, 0.026, -0.45]} />
+              <RealisticToilet3D position={[0, 0.026, -0.45]} />
               <mesh position={[0, 1.18, 0.68]} castShadow>
                 <boxGeometry args={[1.08, 2.1, 0.05]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.48} />
@@ -748,7 +602,7 @@ export function StandaloneMusholaPavilion({
           ))}
           {[-2.85, -1.95].map((ux, ui) => (
             <React.Fragment key={`murm-${ui}`}>
-              <MusholaUrinal3D position={[ux, 0, 0.94]} />
+              <RealisticUrinal3D position={[ux, 0, 0.94]} />
               {ui === 0 && (
                 <mesh position={[-2.4, 1.05, 1.2]}>
                   <boxGeometry args={[0.04, 0.9, 0.44]} />
@@ -757,7 +611,9 @@ export function StandaloneMusholaPavilion({
               )}
             </React.Fragment>
           ))}
-          <MusholaVanitySink position={[-3.4, 0.026, 3.68]} rotY={Math.PI} />
+          <RealisticVanityRow position={[-3.4, 0.026, 3.68]} rotationY={Math.PI} count={2} spacing={0.88} />
+          <JetHandDryer3D position={[-2.15, 0.026, 3.92]} rotationY={Math.PI} />
+          <PedalWasteBin3D position={[-2.15, 0.026, 3.55]} />
         </group>
 
         {/* --- D. SAYAP WANITA & DIFABEL (localZ: +4.22 .. +7.38): PINTU SOLID TERTUTUP! --- */}
@@ -766,7 +622,7 @@ export function StandaloneMusholaPavilion({
             <planeGeometry args={[4.5, 3.16]} />
             <meshStandardMaterial map={wetStoneTex || undefined} color="#cbd5e1" roughness={0.78} />
           </mesh>
-          <WudhuStationRow position={[1.15, 0.026, 4.4]} faucetCount={4} />
+          <RealisticWudhuRow position={[1.15, 0.026, 4.4]} count={4} spacing={0.88} />
 
           {/* Dinding Masuk Sayap Wanita (localX = +3.55, Pintu Solid Oak 1.1m) */}
           <mesh position={[3.55, 2.2, 4.975]} castShadow receiveShadow>
@@ -825,7 +681,7 @@ export function StandaloneMusholaPavilion({
           </mesh>
           {[-5.65, -4.45].map((cx, ci) => (
             <group key={`mtw-${ci}`} position={[cx, 0, 5.02]}>
-              <MusholaToilet3D position={[0, 0.026, -0.45]} />
+              <RealisticToilet3D position={[0, 0.026, -0.45]} />
               <mesh position={[0, 1.18, 0.68]} castShadow>
                 <boxGeometry args={[1.08, 2.1, 0.05]} />
                 <meshStandardMaterial map={oakTex || undefined} color="#a87c51" roughness={0.48} />
@@ -841,7 +697,7 @@ export function StandaloneMusholaPavilion({
             </group>
           ))}
           <group position={[-2.65, 0, 5.02]}>
-            <MusholaToilet3D position={[0.15, 0.026, -0.45]} />
+            <RealisticToilet3D position={[0.15, 0.026, -0.45]} />
             <mesh position={[-0.3, 0.72, -0.4]} rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.02, 0.02, 0.62, 8]} />
               <meshStandardMaterial color="#e2e8f0" metalness={0.88} roughness={0.18} />
@@ -855,7 +711,9 @@ export function StandaloneMusholaPavilion({
               <meshStandardMaterial color="#d4cfc7" roughness={0.58} />
             </mesh>
           </group>
-          <MusholaVanitySink position={[-3.6, 0.026, 7.06]} rotY={Math.PI} />
+          <RealisticVanityRow position={[-3.6, 0.026, 7.06]} rotationY={Math.PI} count={2} spacing={0.88} />
+          <JetHandDryer3D position={[-2.35, 0.026, 7.3]} rotationY={Math.PI} />
+          <PedalWasteBin3D position={[-2.35, 0.026, 6.92]} />
         </group>
 
         {/* --- E. SELUBUNG EKSTERIOR PAVILIUN + PINTU UTAMA TERTUTUP RAPAT --- */}
