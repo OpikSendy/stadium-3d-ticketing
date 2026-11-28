@@ -778,3 +778,351 @@ export function IlluminatedGlassFridge({
     </group>
   );
 }
+
+
+// ═══════════════════════════════════════════════════════════════
+// V18 — KOMPONEN BARU: BentwoodBistroChair, SculptedBarStool,
+//        CafeTablewareProps, FineDiningPlaceSetting
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Kursi Kafe Bentwood Oak Lengkung — desain Thonet-inspired.
+ * Rangka kayu oak melengkung + dudukan kulit cokelat hangat.
+ */
+export function BentwoodBistroChair({
+  position,
+  rotationY = 0,
+  seatColor = "#7c5438",
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  seatColor?: string;
+}) {
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.052, 0.42, 0.058, 0.02), []);
+  const backGeom = useMemo(() => getCurvedBackShellGeometry(0.26, 0.038, 0.52, Math.PI * 0.84), []);
+
+  const OAK = { color: "#b08b5e", roughness: 0.52, metalness: 0.0 };
+  const LEATHER = { color: seatColor, roughness: 0.62, metalness: 0.0 };
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Sandaran Punggung Melengkung */}
+      <mesh geometry={backGeom} position={[0, 0.98, -0.08]} castShadow>
+        <meshStandardMaterial {...OAK} />
+      </mesh>
+      {/* Dudukan Kulit */}
+      <mesh geometry={seatGeom} position={[0, 0.49, 0.0]} castShadow>
+        <meshStandardMaterial {...LEATHER} />
+      </mesh>
+      {/* Pipa Sandaran Kulit Tipis */}
+      <mesh position={[0, 0.49, 0.0]}>
+        <boxGeometry args={[0.46, 0.012, 0.44]} />
+        <meshStandardMaterial {...OAK} />
+      </mesh>
+      {/* 4 Kaki Kayu Oak Miring */}
+      {([ [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14] ] as [number, number][]).map(
+        ([lx, lz], ki) => (
+          <mesh
+            key={`leg-${ki}`}
+            position={[lx * 1.08, 0.24, lz * 1.08]}
+            rotation={[lz * 0.1, 0, lx * -0.1]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.016, 0.019, 0.48, 7]} />
+            <meshStandardMaterial {...OAK} />
+          </mesh>
+        ),
+      )}
+      {/* Cross Stretcher Bawah */}
+      <mesh position={[0, 0.14, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <boxGeometry args={[0.0, 0.0, 0.0]} />
+      </mesh>
+      {[0, Math.PI / 2].map((ry, si) => (
+        <mesh key={`str-${si}`} position={[0, 0.14, 0]} rotation={[0, ry, 0]}>
+          <cylinderGeometry args={[0.011, 0.011, 0.26, 7]} />
+          <meshStandardMaterial {...OAK} />
+        </mesh>
+      ))}
+      {/* Ferrule Kuningan (Brass Ferrules) */}
+      {([ [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14] ] as [number, number][]).map(
+        ([lx, lz], ki) => (
+          <mesh key={`fer-${ki}`} position={[lx * 1.08, 0.015, lz * 1.08]}>
+            <cylinderGeometry args={[0.0205, 0.021, 0.025, 8]} />
+            <meshStandardMaterial color="#b8963e" metalness={0.78} roughness={0.26} />
+          </mesh>
+        ),
+      )}
+    </group>
+  );
+}
+
+/**
+ * Kursi Bar Ergonomis Sculpted — dudukan cangkang organik + pijakan kaki melingkar.
+ */
+export function SculptedBarStool({
+  position,
+  rotationY = 0,
+  seatHeight = 0.74,
+  color = "#2c2c2c",
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  seatHeight?: number;
+  color?: string;
+}) {
+  const shellGeom = useMemo(() => getCurvedBackShellGeometry(0.22, 0.045, 0.14, Math.PI * 1.28), []);
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.42, 0.065, 0.4, 0.07, 0.025), []);
+
+  const MAT_SEAT = { color, roughness: 0.42, metalness: 0.0 };
+  const MAT_CHROME = { color: "#c8ced8", metalness: 0.86, roughness: 0.16 };
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Dudukan Organik */}
+      <mesh geometry={seatGeom} position={[0, seatHeight, 0]} castShadow>
+        <meshStandardMaterial {...MAT_SEAT} />
+      </mesh>
+      {/* Rim Shell Kontur */}
+      <mesh geometry={shellGeom} position={[0, seatHeight - 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <meshStandardMaterial {...MAT_SEAT} />
+      </mesh>
+      {/* Tiang Tengah Chrome */}
+      <mesh position={[0, seatHeight * 0.5, 0]} castShadow>
+        <cylinderGeometry args={[0.028, 0.034, seatHeight, 10]} />
+        <meshStandardMaterial {...MAT_CHROME} />
+      </mesh>
+      {/* Footrest Ring Melingkar */}
+      <mesh position={[0, seatHeight * 0.42, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.16, 0.014, 8, 24]} />
+        <meshStandardMaterial {...MAT_CHROME} />
+      </mesh>
+      {/* Base Spider 4 Kaki */}
+      {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((ang, bi) => (
+        <mesh
+          key={`base-${bi}`}
+          position={[Math.sin(ang) * 0.17, 0.028, Math.cos(ang) * 0.17]}
+          rotation={[0, ang, Math.PI * 0.08]}
+          castShadow
+        >
+          <cylinderGeometry args={[0.016, 0.022, 0.37, 7]} />
+          <meshStandardMaterial {...MAT_CHROME} />
+        </mesh>
+      ))}
+      {/* Rubber Foot */}
+      {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((ang, bi) => (
+        <mesh key={`foot-${bi}`} position={[Math.sin(ang) * 0.3, 0.012, Math.cos(ang) * 0.3]}>
+          <cylinderGeometry args={[0.023, 0.023, 0.016, 8]} />
+          <meshStandardMaterial color="#1a1a1a" roughness={0.8} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Micro-Props Meja Kafe: nampan, cangkir kopi es, tisu, vas mini — seed untuk variasi.
+ */
+export function CafeTablewareProps({
+  position,
+  seed = 0,
+}: {
+  position: [number, number, number];
+  seed?: number;
+}) {
+  // Variasi berdasar seed agar tiap meja terasa beda
+  const hasGlass = seed % 3 !== 2;
+  const hasCup = seed % 2 === 0;
+  const hasTissue = seed % 4 !== 1;
+
+  const MAT_GLASS = { color: "#bae6fd", transparent: true as const, opacity: 0.44, roughness: 0.08, metalness: 0.14 };
+  const MAT_CERAMIC = { color: "#f0ede8", roughness: 0.28, metalness: 0.0 };
+  const MAT_CHROME = { color: "#dde3ec", metalness: 0.84, roughness: 0.18 };
+
+  return (
+    <group position={position}>
+      {/* Nampan Stainless */}
+      <mesh position={[0, 0.006, 0]}>
+        <cylinderGeometry args={[0.21, 0.19, 0.012, 16]} />
+        <meshStandardMaterial {...MAT_CHROME} />
+      </mesh>
+      {/* Gelas Es Kopi (iced coffee) */}
+      {hasGlass && (
+        <group position={[-0.06, 0, -0.04]}>
+          <mesh>
+            <cylinderGeometry args={[0.038, 0.032, 0.14, 12]} />
+            <meshStandardMaterial {...MAT_GLASS} />
+          </mesh>
+          {/* Es batu kecil */}
+          <mesh position={[0, 0.06, 0]}>
+            <boxGeometry args={[0.025, 0.025, 0.025]} />
+            <meshStandardMaterial color="#d0eeff" transparent opacity={0.6} roughness={0.1} />
+          </mesh>
+        </group>
+      )}
+      {/* Cangkir Kopi */}
+      {hasCup && (
+        <group position={[0.07, 0, 0.03]}>
+          <mesh>
+            <cylinderGeometry args={[0.034, 0.028, 0.072, 12]} />
+            <meshStandardMaterial {...MAT_CERAMIC} />
+          </mesh>
+          <mesh position={[0, 0.038, 0]}>
+            <cylinderGeometry args={[0.034, 0.034, 0.008, 12]} />
+            <meshStandardMaterial {...MAT_CERAMIC} />
+          </mesh>
+          {/* Kopi di dalam */}
+          <mesh position={[0, 0.034, 0]}>
+            <cylinderGeometry args={[0.028, 0.028, 0.004, 10]} />
+            <meshStandardMaterial color="#2c1a0e" roughness={0.6} />
+          </mesh>
+        </group>
+      )}
+      {/* Tempat Tisu */}
+      {hasTissue && (
+        <group position={[0.0, 0, -0.1]}>
+          <mesh>
+            <boxGeometry args={[0.09, 0.07, 0.07]} />
+            <meshStandardMaterial color="#f5f1ec" roughness={0.3} />
+          </mesh>
+          {/* Tisu keluar */}
+          <mesh position={[0, 0.038, 0]}>
+            <boxGeometry args={[0.055, 0.016, 0.004]} />
+            <meshStandardMaterial color="#f8f6f2" roughness={0.6} />
+          </mesh>
+        </group>
+      )}
+      {/* Vas Mini + Bunga */}
+      <group position={[seed % 2 === 0 ? 0.0 : -0.08, 0, seed % 2 === 0 ? 0.1 : 0.06]}>
+        <mesh>
+          <cylinderGeometry args={[0.022, 0.016, 0.055, 10]} />
+          <meshStandardMaterial color="#6b8fa0" roughness={0.44} />
+        </mesh>
+        {[0, 1, 2].map((fi) => (
+          <mesh
+            key={`fl-${fi}`}
+            position={[
+              Math.sin((fi / 3) * Math.PI * 2) * 0.018,
+              0.065 + fi * 0.012,
+              Math.cos((fi / 3) * Math.PI * 2) * 0.018,
+            ]}
+          >
+            <sphereGeometry args={[0.016, 7, 6]} />
+            <meshStandardMaterial
+              color={["#f9a8d4", "#fdba74", "#86efac"][fi]}
+              roughness={0.6}
+            />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Fine Dining Place Setting — piring charger + gelas goblet + serbet + alat makan + vas tengah.
+ */
+export function FineDiningPlaceSetting({
+  position,
+  rotationY = 0,
+  seed = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  seed?: number;
+}) {
+  const MAT_PORSELEN = { color: "#f7f4ee", roughness: 0.14, metalness: 0.0 };
+  const MAT_SILVER = { color: "#d8dde6", metalness: 0.86, roughness: 0.18 };
+  const MAT_GLASS = { color: "#c8e0f4", transparent: true as const, opacity: 0.38, roughness: 0.06, metalness: 0.1 };
+  const napkinColor = ["#dbeafe", "#dcfce7", "#fce7f3", "#fef3c7"][seed % 4];
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Charger Plate (piring alas besar) */}
+      <mesh position={[0, 0.004, 0]}>
+        <cylinderGeometry args={[0.165, 0.158, 0.014, 20]} />
+        <meshStandardMaterial color="#c9bfad" metalness={0.52} roughness={0.3} />
+      </mesh>
+      {/* Piring Utama Porselen */}
+      <mesh position={[0, 0.016, 0]}>
+        <cylinderGeometry args={[0.13, 0.126, 0.018, 20]} />
+        <meshStandardMaterial {...MAT_PORSELEN} />
+      </mesh>
+      {/* Rim porselen lingkar dekorasi */}
+      <mesh position={[0, 0.025, 0]}>
+        <torusGeometry args={[0.118, 0.006, 6, 20]} />
+        <meshStandardMaterial color="#bfb5a2" roughness={0.3} />
+      </mesh>
+      {/* Gelas Goblet Anggur */}
+      <group position={[0.19, 0, 0.04]}>
+        <mesh position={[0, 0.08, 0]}>
+          <cylinderGeometry args={[0.044, 0.032, 0.12, 14]} />
+          <meshStandardMaterial {...MAT_GLASS} />
+        </mesh>
+        {/* Stem */}
+        <mesh position={[0, 0.016, 0]}>
+          <cylinderGeometry args={[0.008, 0.008, 0.032, 8]} />
+          <meshStandardMaterial {...MAT_GLASS} />
+        </mesh>
+        {/* Base */}
+        <mesh position={[0, 0.004, 0]}>
+          <cylinderGeometry args={[0.038, 0.038, 0.008, 12]} />
+          <meshStandardMaterial {...MAT_GLASS} />
+        </mesh>
+      </group>
+      {/* Serbet Lipat (folded napkin) */}
+      <group position={[-0.12, 0.022, 0.0]}>
+        <mesh rotation={[0, (seed % 3) * 0.42, 0]}>
+          <boxGeometry args={[0.07, 0.038, 0.04]} />
+          <meshStandardMaterial color={napkinColor} roughness={0.72} />
+        </mesh>
+        {/* Lipatan atas serbet */}
+        <mesh position={[0, 0.024, 0]} rotation={[0.22, 0, 0]}>
+          <boxGeometry args={[0.07, 0.006, 0.055]} />
+          <meshStandardMaterial color={napkinColor} roughness={0.68} />
+        </mesh>
+      </group>
+      {/* Fork (garpu) */}
+      <mesh position={[-0.195, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <boxGeometry args={[0.016, 0.001, 0.14]} />
+        <meshStandardMaterial {...MAT_SILVER} />
+      </mesh>
+      {[0, 1, 2, 3].map((ti) => (
+        <mesh key={`tine-${ti}`} position={[-0.204 + ti * 0.008, 0.004, -0.058]}>
+          <boxGeometry args={[0.004, 0.001, 0.028]} />
+          <meshStandardMaterial {...MAT_SILVER} />
+        </mesh>
+      ))}
+      {/* Knife (pisau) */}
+      <mesh position={[0.195, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <boxGeometry args={[0.016, 0.001, 0.14]} />
+        <meshStandardMaterial {...MAT_SILVER} />
+      </mesh>
+      {/* Spoon (sendok) */}
+      <mesh position={[0.215, 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <boxGeometry args={[0.012, 0.001, 0.13]} />
+        <meshStandardMaterial {...MAT_SILVER} />
+      </mesh>
+      <mesh position={[0.215, 0.012, -0.055]} scale={[1, 0.42, 1]}>
+        <sphereGeometry args={[0.018, 10, 7]} />
+        <meshStandardMaterial {...MAT_SILVER} />
+      </mesh>
+      {/* Lilin Tengah (candle centerpiece) */}
+      <group position={[0, 0, 0.14]}>
+        <mesh position={[0, 0.062, 0]}>
+          <cylinderGeometry args={[0.016, 0.018, 0.12, 10]} />
+          <meshStandardMaterial color="#f9f5ed" roughness={0.6} />
+        </mesh>
+        {/* Flame */}
+        <mesh position={[0, 0.132, 0]} scale={[1, 1.4, 1]}>
+          <coneGeometry args={[0.008, 0.028, 8]} />
+          <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={1.2} />
+        </mesh>
+        {/* Candle holder */}
+        <mesh position={[0, 0.016, 0]}>
+          <cylinderGeometry args={[0.028, 0.026, 0.032, 10]} />
+          <meshStandardMaterial color="#c8bfa8" metalness={0.44} roughness={0.4} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
