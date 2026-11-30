@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   ScoreboardInfo,
@@ -945,12 +945,105 @@ function SculptedCurvedArenaFacade({
     { x: -cx, z: cz, rotY: -Math.PI / 2 }, // SW (-X, +Z)
   ];
 
-  const ewMullionZs = [-33, -29.5, -26, -22.5, -19, -15.5, -12, -8.5, -5, 5, 8.5, 12, 15.5, 19, 22.5, 26, 29.5, 33];
-  const nMullionXs = [-23, -19.5, -16, -12.5, -9, -5.5, -2, 2, 5.5, 9, 12.5, 16, 19.5, 23];
+  const ewMullionZs = useMemo(
+    () => [-33, -29.5, -26, -22.5, -19, -15.5, -12, -8.5, -5, 5, 8.5, 12, 15.5, 19, 22.5, 26, 29.5, 33],
+    [],
+  );
+  const nMullionXs = useMemo(
+    () => [-23, -19.5, -16, -12.5, -9, -5.5, -2, 2, 5.5, 9, 12.5, 16, 19.5, 23],
+    [],
+  );
   const archTrussZs = [-36, -27, -18, -9, 0, 9, 18, 27, 36];
 
   const finHeight = isCutawayOverview ? 1.85 : 6.8;
   const finCenterY = isCutawayOverview ? 6.55 : 9.2;
+
+  // V21 GPU Instancing: 84 Sirip Fasad + 49 Mullion Lantai Dasar + 20 Lampu High-Bay -> 4 Draw Calls!
+  const finMeshRef = useRef<THREE.InstancedMesh>(null);
+  const mullionMeshRef = useRef<THREE.InstancedMesh>(null);
+  const highBayBodyRef = useRef<THREE.InstancedMesh>(null);
+  const highBayLampRef = useRef<THREE.InstancedMesh>(null);
+
+  const groundMullions = useMemo(() => {
+    const list: Array<{ x: number; z: number; w: number; d: number }> = [];
+    for (const zm of ewMullionZs) {
+      list.push({ x: OUTER_WALL_X - 0.06, z: zm, w: 0.14, d: 0.09 });
+      if (zm !== 33) {
+        list.push({ x: -(OUTER_WALL_X - 0.06), z: zm, w: 0.14, d: 0.09 });
+      }
+    }
+    for (const xm of nMullionXs) {
+      list.push({ x: xm, z: -(OUTER_WALL_Z - 0.06), w: 0.09, d: 0.14 });
+    }
+    return list;
+  }, [ewMullionZs, nMullionXs]);
+
+  const highBayPositions = useMemo(() => {
+    const out: Array<[number, number, number]> = [];
+    for (const lx of [-16, -5.5, 5.5, 16]) {
+      const ly = roofArchY(lx, 14.1, 4.5, 33.0);
+      for (const lz of [-24, -12, 0, 12, 24]) {
+        out.push([lx, ly, lz]);
+      }
+    }
+    return out;
+  }, []);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    const colA = new THREE.Color(travertineColor);
+    const colB = new THREE.Color(travertineLight);
+
+    if (finMeshRef.current) {
+      finPlacements.forEach((f, fi) => {
+        dummy.position.set(f.x, finCenterY, f.z);
+        dummy.rotation.set(0, f.rotY, 0);
+        dummy.scale.set(1, finHeight, 1);
+        dummy.updateMatrix();
+        finMeshRef.current!.setMatrixAt(fi, dummy.matrix);
+        finMeshRef.current!.setColorAt(fi, fi % 2 === 0 ? colA : colB);
+      });
+      finMeshRef.current.instanceMatrix.needsUpdate = true;
+      if (finMeshRef.current.instanceColor) finMeshRef.current.instanceColor.needsUpdate = true;
+    }
+
+    if (mullionMeshRef.current) {
+      groundMullions.forEach((m, mi) => {
+        dummy.position.set(m.x, 2.9, m.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(m.w, 5.8, m.d);
+        dummy.updateMatrix();
+        mullionMeshRef.current!.setMatrixAt(mi, dummy.matrix);
+      });
+      mullionMeshRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (!isCutawayOverview && highBayBodyRef.current && highBayLampRef.current) {
+      highBayPositions.forEach(([lx, ly, lz], i) => {
+        dummy.position.set(lx, ly, lz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        highBayBodyRef.current!.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(lx, ly - 0.075, lz);
+        dummy.rotation.set(Math.PI / 2, 0, 0);
+        dummy.updateMatrix();
+        highBayLampRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      highBayBodyRef.current.instanceMatrix.needsUpdate = true;
+      highBayLampRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [
+    finPlacements,
+    finCenterY,
+    finHeight,
+    travertineColor,
+    travertineLight,
+    groundMullions,
+    highBayPositions,
+    isCutawayOverview,
+  ]);
 
   return (
     <group>
@@ -1069,27 +1162,11 @@ function SculptedCurvedArenaFacade({
         />
       </mesh>
 
-      {/* Mullion & Transom Tipis Timur, Barat & Utara */}
-      {ewMullionZs.map((zm, i) => (
-        <React.Fragment key={`ewm-${i}`}>
-          <mesh position={[OUTER_WALL_X - 0.06, 2.9, zm]}>
-            <boxGeometry args={[0.14, 5.8, 0.09]} />
-            <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
-          </mesh>
-          {zm !== 33 && (
-            <mesh position={[-(OUTER_WALL_X - 0.06), 2.9, zm]}>
-              <boxGeometry args={[0.14, 5.8, 0.09]} />
-              <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
-            </mesh>
-          )}
-        </React.Fragment>
-      ))}
-      {nMullionXs.map((xm, i) => (
-        <mesh key={`nm-${i}`} position={[xm, 2.9, -(OUTER_WALL_Z - 0.06)]}>
-          <boxGeometry args={[0.09, 5.8, 0.14]} />
-          <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
-        </mesh>
-      ))}
+      {/* Mullion & Transom Tipis Timur, Barat & Utara (V21 GPU Instanced: 49 -> 1 Draw Call) */}
+      <instancedMesh ref={mullionMeshRef} args={[undefined, undefined, groundMullions.length]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={charcoalFrame} metalness={0.6} roughness={0.35} />
+      </instancedMesh>
       {/* Horizontal Transom Bar + 3000K Warm Interior Glow Strip di Kaki Balok Atas Kaca */}
       <mesh position={[OUTER_WALL_X - 0.1, 3.0, 0]}>
         <boxGeometry args={[0.1, 0.08, 71.0]} />
@@ -1254,37 +1331,28 @@ function SculptedCurvedArenaFacade({
             </mesh>
           ))}
 
-          {/* Lampu High-Bay Linear 3000K-5000K Terpasang di Rangka Atap Dalam */}
-          {[-16, -5.5, 5.5, 16].map((lx, xi) =>
-            [-24, -12, 0, 12, 24].map((lz, zi) => (
-              <group key={`hb-${xi}-${zi}`} position={[lx, roofArchY(lx, 14.1, 4.5, 33.0), lz]}>
-                <mesh>
-                  <boxGeometry args={[1.8, 0.14, 0.96]} />
-                  <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.35} />
-                </mesh>
-                <mesh position={[0, -0.075, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                  <planeGeometry args={[1.6, 0.78]} />
-                  <meshBasicMaterial color="#fffbeb" side={THREE.DoubleSide} />
-                </mesh>
-              </group>
-            )),
-          )}
+          {/* Lampu High-Bay Linear 3000K-5000K Terpasang di Rangka Atap Dalam (V21 GPU Instanced: 40 -> 2 Draw Calls) */}
+          <instancedMesh ref={highBayBodyRef} args={[undefined, undefined, highBayPositions.length]} frustumCulled={false}>
+            <boxGeometry args={[1.8, 0.14, 0.96]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.35} />
+          </instancedMesh>
+          <instancedMesh ref={highBayLampRef} args={[undefined, undefined, highBayPositions.length]} frustumCulled={false}>
+            <planeGeometry args={[1.6, 0.78]} />
+            <meshBasicMaterial color="#fffbeb" side={THREE.DoubleSide} />
+          </instancedMesh>
         </group>
       )}
 
-      {/* Sirip Vertikal Batu Travertine 0.35m x 0.85m Mengelilingi Sudut Lengkung R=8.5m & Sayap Samping */}
-      {finPlacements.map((f, fi) => (
-        <mesh
-          key={`tfin-${fi}`}
-          position={[f.x, finCenterY, f.z]}
-          rotation={[0, f.rotY, 0]}
-          castShadow
-          receiveShadow
-        >
-          <boxGeometry args={[0.35, finHeight, 0.85]} />
-          <meshStandardMaterial color={fi % 2 === 0 ? travertineColor : travertineLight} roughness={0.76} />
-        </mesh>
-      ))}
+      {/* Sirip Vertikal Batu Travertine 0.35m x 0.85m Mengelilingi Sudut Lengkung R=8.5m & Sayap Samping (V21 GPU Instanced: 84 -> 1 Draw Call) */}
+      <instancedMesh
+        ref={finMeshRef}
+        args={[undefined, undefined, finPlacements.length]}
+        receiveShadow
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.35, 1, 0.85]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.76} />
+      </instancedMesh>
     </group>
   );
 }
