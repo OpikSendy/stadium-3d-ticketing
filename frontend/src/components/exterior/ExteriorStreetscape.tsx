@@ -574,6 +574,117 @@ function CrosswalkBeaconPost({
   );
 }
 
+function createSpeedLimit20Texture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext("2d");
+  if (g) {
+    g.clearRect(0, 0, 256, 256);
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.arc(128, 128, 120, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "#dc2626";
+    g.lineWidth = 24;
+    g.beginPath();
+    g.arc(128, 128, 108, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "#0f172a";
+    g.font = "900 104px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("20", 128, 124);
+    g.font = "800 26px sans-serif";
+    g.fillText("KM/H", 128, 184);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Cermin Cembung Jalan (Convex Traffic Mirror) Berhood Oranye di Tikungan Parkir P1, P2 & Bus Bay.
+ */
+function ConvexTrafficMirror({
+  position,
+  rotY = 0,
+}: {
+  position: [number, number, number];
+  rotY?: number;
+}) {
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      <mesh position={[0, 0.12, 0]} receiveShadow>
+        <cylinderGeometry args={[0.14, 0.18, 0.24, 10]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 1.48, 0]} castShadow>
+        <cylinderGeometry args={[0.04, 0.048, 2.76, 10]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.34} />
+      </mesh>
+      {/* Strip Reflektif Oranye-Putih Tiang */}
+      <mesh position={[0, 1.15, 0]}>
+        <cylinderGeometry args={[0.046, 0.046, 0.22, 10]} />
+        <meshBasicMaterial color="#f97316" />
+      </mesh>
+      {/* Lengan Bracket + Rumah Cermin Cembung Oranye + Lensa Cermin Reflektif */}
+      <group position={[0, 2.66, 0.12]} rotation={[0.14, 0, 0]}>
+        <mesh position={[0, 0, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.022, 0.022, 0.18, 8]} />
+          <meshStandardMaterial color="#334155" metalness={0.72} />
+        </mesh>
+        {/* Hood Oranye Pelindung Hujan */}
+        <mesh position={[0, 0, -0.02]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.42, 0.4, 0.09, 20]} />
+          <meshStandardMaterial color="#ea580c" roughness={0.36} />
+        </mesh>
+        <mesh position={[0, 0, 0.035]}>
+          <torusGeometry args={[0.405, 0.032, 8, 22]} />
+          <meshStandardMaterial color="#f97316" roughness={0.34} />
+        </mesh>
+        {/* Permukaan Cermin Cembung Mengilap */}
+        <mesh position={[0, 0, 0.02]} scale={[1.0, 1.0, 0.28]}>
+          <sphereGeometry args={[0.385, 18, 14]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.96} roughness={0.05} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Rambu Batas Kecepatan 20 KM/H Area Stadion.
+ */
+function SpeedLimit20Sign({
+  position,
+  rotY = 0,
+  tex,
+}: {
+  position: [number, number, number];
+  rotY?: number;
+  tex: THREE.CanvasTexture | null;
+}) {
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      <mesh position={[0, 1.28, 0]} castShadow>
+        <cylinderGeometry args={[0.034, 0.04, 2.56, 8]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.78} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 2.28, 0.04]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.34, 0.34, 0.028, 20]} />
+        <meshStandardMaterial color="#e2e8f0" metalness={0.5} roughness={0.35} />
+      </mesh>
+      {tex && (
+        <mesh position={[0, 2.28, 0.058]}>
+          <circleGeometry args={[0.33, 20]} />
+          <meshBasicMaterial map={tex} transparent />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 /**
  * V16 FASE 2 — LIVING SIDEWALK & NATURAL CAMPUS STREETSCAPE
  */
@@ -581,6 +692,10 @@ export function ExteriorStreetscape({
   isDaylight,
   plazaPavingPbr,
 }: ExteriorStreetscapeProps) {
+  const speed20Tex = useMemo(
+    () => (typeof document !== "undefined" ? createSpeedLimit20Texture() : null),
+    [],
+  );
   const oakTex = useMemo(
     () => (typeof document !== "undefined" ? createWoodPlankTexture("oak", 2, 2) : null),
     [],
@@ -662,6 +777,7 @@ export function ExteriorStreetscape({
 
   useEffect(() => {
     return () => {
+      speed20Tex?.dispose();
       oakTex?.dispose();
       sidewalkLongPbr?.dispose();
       lightPoolTex?.dispose();
@@ -670,7 +786,7 @@ export function ExteriorStreetscape({
         Object.values(signs).forEach((t) => t.dispose());
       }
     };
-  }, [oakTex, sidewalkLongPbr, lightPoolTex, binLabelTex, signs]);
+  }, [speed20Tex, oakTex, sidewalkLongPbr, lightPoolTex, binLabelTex, signs]);
 
   const walkTint = isDaylight ? "#ece7de" : "#949ca8";
 
@@ -924,6 +1040,19 @@ export function ExteriorStreetscape({
       <CrosswalkBeaconPost position={[63.6, 0.042, 67.2]} rotY={Math.PI / 2} isDaylight={isDaylight} />
       <CrosswalkBeaconPost position={[-3.8, 0.042, -53.4]} rotY={0} isDaylight={isDaylight} />
       <CrosswalkBeaconPost position={[3.8, 0.042, -53.4]} rotY={0} isDaylight={isDaylight} />
+
+      {/* ==================== 7. V19 CERMIN CEMBUNG JALAN & RAMBU BATAS KECEPATAN 20 KM/H ==================== */}
+      {/* 4 Convex Traffic Mirrors di Tikungan Keluar-Masuk P1 Selatan, P1 Utara, Motor P2 & Bus Bay */}
+      <ConvexTrafficMirror position={[63.8, 0.01, 68.4]} rotY={Math.PI * 0.25} />
+      <ConvexTrafficMirror position={[64.9, 0.01, -53.2]} rotY={-Math.PI * 0.72} />
+      <ConvexTrafficMirror position={[-45.6, 0.01, 68.8]} rotY={Math.PI * 0.28} />
+      <ConvexTrafficMirror position={[-71.2, 0.01, 27.2]} rotY={-Math.PI * 0.28} />
+
+      {/* 4 Rambu Batas Kecepatan 20 KM/H di Gerbang Boulevard, Masuk P1 Selatan, P1 Utara & Motor P2 */}
+      <SpeedLimit20Sign position={[5.8, 0.085, 106.5]} rotY={0} tex={speed20Tex} />
+      <SpeedLimit20Sign position={[72.3, 0.01, 65.8]} rotY={0} tex={speed20Tex} />
+      <SpeedLimit20Sign position={[55.4, 0.01, -52.4]} rotY={Math.PI} tex={speed20Tex} />
+      <SpeedLimit20Sign position={[-37.3, 0.01, 68.6]} rotY={0} tex={speed20Tex} />
     </group>
   );
 }
