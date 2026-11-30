@@ -82,6 +82,85 @@ function shortestAngleDelta(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
+interface SafeGlidePath {
+  points: THREE.Vector3[];
+  cumLengths: number[];
+  totalLength: number;
+}
+
+function buildSafeGlidePath(rawPoints: THREE.Vector3[], divisions = 120): SafeGlidePath | null {
+  const cleanPts: THREE.Vector3[] = [];
+  for (const p of rawPoints) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
+      continue;
+    }
+    if (cleanPts.length === 0 || cleanPts[cleanPts.length - 1].distanceToSquared(p) > 0.0025) {
+      cleanPts.push(p.clone());
+    }
+  }
+  if (cleanPts.length < 2) return null;
+
+  const sampled: THREE.Vector3[] = [];
+  if (cleanPts.length === 2) {
+    for (let i = 0; i <= divisions; i++) {
+      sampled.push(new THREE.Vector3().lerpVectors(cleanPts[0], cleanPts[1], i / divisions));
+    }
+  } else {
+    const curve = new THREE.CatmullRomCurve3(cleanPts, false, "centripetal", 0.5);
+    for (let i = 0; i <= divisions; i++) {
+      if (i === 0) {
+        sampled.push(cleanPts[0].clone());
+      } else if (i === divisions) {
+        sampled.push(cleanPts[cleanPts.length - 1].clone());
+      } else {
+        const pt = curve.getPoint(i / divisions);
+        if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y) && Number.isFinite(pt.z)) {
+          sampled.push(pt);
+        }
+      }
+    }
+  }
+
+  if (sampled.length < 2) return null;
+
+  const cumLengths: number[] = [0];
+  let total = 0;
+  for (let i = 1; i < sampled.length; i++) {
+    total += sampled[i].distanceTo(sampled[i - 1]);
+    cumLengths.push(total);
+  }
+
+  if (!Number.isFinite(total) || total < 0.15) return null;
+  return { points: sampled, cumLengths, totalLength: total };
+}
+
+function sampleSafeGlidePath(
+  path: SafeGlidePath,
+  u: number,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  const pts = path.points;
+  const lens = path.cumLengths;
+  const lastIdx = pts.length - 1;
+
+  if (!Number.isFinite(u) || u >= 1) return out.copy(pts[lastIdx]);
+  if (u <= 0) return out.copy(pts[0]);
+
+  const targetDist = u * path.totalLength;
+  let lo = 0;
+  let hi = lastIdx;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (lens[mid] <= targetDist) lo = mid;
+    else hi = mid;
+  }
+
+  const segLen = lens[hi] - lens[lo];
+  if (segLen <= 1e-6) return out.copy(pts[lo]);
+  const alpha = THREE.MathUtils.clamp((targetDist - lens[lo]) / segLen, 0, 1);
+  return out.lerpVectors(pts[lo], pts[hi], alpha);
+}
+
 /**
  * Pencahayaan Stabil V17 (Anti Sky-Flash saat atap buka/tutup otomatis maupun manual).
  */
@@ -212,7 +291,7 @@ function SpatialCameraRig({
   const desiredFov = useRef(ZONE_CAMERA_PRESETS.MAIN_ARENA.fov);
 
   // V17 Decoupled Centripetal Spline State (OrbitControls dimatikan penuh selama glide -> 0% tarikan!)
-  const glideCurveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
+  const glideCurveRef = useRef<SafeGlidePath | null>(null);
   const glideLengthRef = useRef<number>(1);
   const glideProgressRef = useRef<number>(1);
   const glideDurationRef = useRef<number>(2.4);
@@ -562,18 +641,9 @@ function SpatialCameraRig({
       desiredTarget.current.copy(targetLook);
       desiredFov.current = fov;
 
-      // Bersihkan titik NaN & duplikat berdekatan agar CatmullRomCurve3 tidak pernah 0-length / 1 titik
-      const cleanPts: THREE.Vector3[] = [];
-      for (const p of points) {
-        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
-          continue;
-        }
-        if (cleanPts.length === 0 || cleanPts[cleanPts.length - 1].distanceToSquared(p) > 0.0025) {
-          cleanPts.push(p.clone());
-        }
-      }
+      const safePath = shouldInstantSnap ? null : buildSafeGlidePath(points);
 
-      if (shouldInstantSnap || cleanPts.length < 2) {
+      if (shouldInstantSnap || !safePath) {
         glideCurveRef.current = null;
         glideIsOverheadRef.current = false;
         const persp = camera as THREE.PerspectiveCamera;
@@ -585,26 +655,15 @@ function SpatialCameraRig({
         return;
       }
 
-      const curve = new THREE.CatmullRomCurve3(cleanPts, false, "centripetal", 0.5);
-      const totalLen = curve.getLength();
-
-      if (!Number.isFinite(totalLen) || totalLen < 0.15) {
-        glideCurveRef.current = null;
-        glideIsOverheadRef.current = false;
-        handoffToOrbitControls(targetLook, targetPos);
-        emitLightingIfChanged(targetPos, activeZone, false);
-        updateRoofStateIfChanged(targetPos, activeZone, stageMode, false);
-        return;
-      }
-
       const startLook = getCurrentLookTarget();
-      glideCurveRef.current = curve;
-      glideLengthRef.current = totalLen;
+      glideCurveRef.current = safePath;
+      glideLengthRef.current = safePath.totalLength;
       glideProgressRef.current = 0;
-      glideDurationRef.current = Math.max(0.25, durationSec);
+      glideDurationRef.current =
+        Number.isFinite(durationSec) && durationSec > 0.25 ? durationSec : 2.0;
       glideIsWalkthroughRef.current = isWalkthrough;
       glideIsOverheadRef.current = isOverhead;
-      glideLookAheadMRef.current = lookAheadMeters;
+      glideLookAheadMRef.current = Number.isFinite(lookAheadMeters) ? lookAheadMeters : 0;
 
       glideStartTargetRef.current.copy(startLook);
       glideCurrentTargetRef.current.copy(startLook);
@@ -845,7 +904,7 @@ function SpatialCameraRig({
   }, [camera, activeZone, isPov, allowOverheadZoom, handoffToOrbitControls]);
 
   useFrame((_, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
+    const delta = Number.isFinite(rawDelta) ? THREE.MathUtils.clamp(rawDelta, 0, 0.05) : 0.016;
     const perspCam = camera as THREE.PerspectiveCamera;
     const fovDiff = desiredFov.current - perspCam.fov;
     if (Math.abs(fovDiff) > 0.04) {
@@ -899,28 +958,22 @@ function SpatialCameraRig({
         camera.position.z + Math.cos(az) * Math.cos(el) * 10,
       );
     } else if (glideCurveRef.current && glideProgressRef.current < 1) {
-      const curve = glideCurveRef.current;
-      if (curve.points.length < 2 || !Number.isFinite(glideLengthRef.current) || glideLengthRef.current < 0.15) {
-        glideCurveRef.current = null;
-        glideIsOverheadRef.current = false;
-        handoffToOrbitControls(glideEndTargetRef.current, desiredPos.current);
-        return;
-      }
+      const path = glideCurveRef.current;
+      const safeDur =
+        Number.isFinite(glideDurationRef.current) && glideDurationRef.current > 0.1
+          ? glideDurationRef.current
+          : 2.0;
 
-      glideProgressRef.current = Math.min(1, glideProgressRef.current + delta / glideDurationRef.current);
+      glideProgressRef.current = Math.min(1, glideProgressRef.current + delta / safeDur);
       const t = glideProgressRef.current;
       const eased = quinticSmootherstep(t);
 
-      const nextPos = curve.getPointAt(eased);
-      if (nextPos) {
-        camera.position.copy(nextPos);
-      }
+      sampleSafeGlidePath(path, eased, camera.position);
 
       if (glideIsWalkthroughRef.current && glideLookAheadMRef.current > 0) {
-        const lookAheadU = Math.min(0.18, glideLookAheadMRef.current / glideLengthRef.current);
+        const lookAheadU = Math.min(0.18, glideLookAheadMRef.current / path.totalLength);
         const aheadT = Math.min(1, eased + lookAheadU);
-        const lookAheadPt = glideCurveRef.current?.getPointAt(aheadT);
-        if (lookAheadPt) lookAheadScratch.current.copy(lookAheadPt);
+        sampleSafeGlidePath(path, aheadT, lookAheadScratch.current);
 
         const endBlend = THREE.MathUtils.smoothstep(eased, 0.72, 1.0);
         desiredLookScratch.current
@@ -945,7 +998,6 @@ function SpatialCameraRig({
       if (glideProgressRef.current >= 1) {
         glideCurveRef.current = null;
         glideIsOverheadRef.current = false;
-        // Zero-Momentum Handoff presisi ke OrbitControls (hasil akhir 100% identik dengan frame akhir glide!)
         handoffToOrbitControls(glideEndTargetRef.current, desiredPos.current);
         emitLightingIfChanged(camera.position, activeZone, false);
         updateRoofStateIfChanged(camera.position, activeZone, stageMode, false);
