@@ -10,6 +10,7 @@ import {
   createWoodPlankTexture,
 } from "../ArenaTextures";
 import {
+  BabyHighChair3D,
   BentwoodBistroChair,
   CafeTablewareProps,
   IlluminatedGlassFridge,
@@ -34,11 +35,13 @@ function FoodHallDiningSet({
   oakTex,
   withUmbrella = false,
   seed = 0,
+  withBabyChair = false,
 }: {
   position: [number, number, number];
   oakTex: THREE.CanvasTexture | null;
   withUmbrella?: boolean;
   seed?: number;
+  withBabyChair?: boolean;
 }) {
   return (
     <group position={position}>
@@ -57,19 +60,27 @@ function FoodHallDiningSet({
 
       <CafeTablewareProps position={[0, 0.775, 0]} seed={seed} />
 
+      {/* 4 Kursi Teak & Anyaman Rotan Cane Ergonomis */}
       {[
-        [-0.45, -0.68, 0],
-        [0.45, -0.68, 0],
-        [-0.45, 0.68, Math.PI],
-        [0.45, 0.68, Math.PI],
+        [-0.46, -0.7, 0],
+        [0.46, -0.7, 0],
+        [-0.46, 0.7, Math.PI],
+        [0.46, 0.7, Math.PI],
       ].map(([cx, cz, ry], ci) => (
         <BentwoodBistroChair
           key={`fdc-${ci}`}
           position={[cx, 0, cz]}
           rotationY={ry}
-          seatColor={withUmbrella ? "#475569" : "#7c5438"}
+          oakTex={oakTex}
+          seatColor="#f4f0e8"
+          woodColor={withUmbrella ? "#9e6b3f" : "#b5804f"}
         />
       ))}
+
+      {/* Kursi Makan Bayi Pastel (Khusus Meja Keluarga!) */}
+      {withBabyChair && (
+        <BabyHighChair3D position={[1.12, 0, 0]} rotationY={-Math.PI / 2} shellColor="#bed6eb" />
+      )}
 
       {withUmbrella && (
         <group>
@@ -553,7 +564,12 @@ export function StandaloneFnbPavilion({
         {[-10.2, -4.4, 4.4, 10.2].map((tx, ti) => (
           <React.Fragment key={`idtab-${ti}`}>
             <FoodHallDiningSet position={[tx, 0.042, -2.2]} oakTex={oakTex} seed={ti} />
-            <FoodHallDiningSet position={[tx, 0.042, 1.4]} oakTex={oakTex} seed={ti + 4} />
+            <FoodHallDiningSet
+              position={[tx, 0.042, 1.4]}
+              oakTex={oakTex}
+              seed={ti + 2}
+              withBabyChair={ti === 1 || ti === 2}
+            />
           </React.Fragment>
         ))}
 
