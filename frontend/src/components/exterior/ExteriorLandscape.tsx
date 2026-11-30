@@ -12,145 +12,383 @@ interface ExteriorLandscapeProps {
   isDaylight: boolean;
 }
 
+interface ShadeTreeSpec {
+  pos: [number, number, number];
+  scale: number;
+  rotY: number;
+}
+
+interface PalmSpec {
+  pos: [number, number, number];
+  h: number;
+  rot: number;
+}
+
+interface BenchSpec {
+  pos: [number, number, number];
+  rotY: number;
+}
+
+// Scratch transform objects (0 alokasi memori saat update matrix / toggle siang-malam)
+const _pMat = new THREE.Matrix4();
+const _gMat = new THREE.Matrix4();
+const _lMat = new THREE.Matrix4();
+const _fMat = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _scl = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _euler = new THREE.Euler();
+const _one = new THREE.Vector3(1, 1, 1);
+
+function setPart(
+  mesh: THREE.InstancedMesh | null,
+  idx: number,
+  parentMat: THREE.Matrix4,
+  lx: number,
+  ly: number,
+  lz: number,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+  rx = 0,
+  ry = 0,
+  rz = 0,
+) {
+  if (!mesh) return;
+  _pos.set(lx, ly, lz);
+  _euler.set(rx, ry, rz);
+  _quat.setFromEuler(_euler);
+  _scl.set(sx, sy, sz);
+  _lMat.compose(_pos, _quat, _scl);
+  _fMat.multiplyMatrices(parentMat, _lMat);
+  mesh.setMatrixAt(idx, _fMat);
+}
+
 /**
- * Pohon Peneduh Tropis Organik (Ketapang / Trembesi):
- * Variasi rotasi & tajuk berlapis deterministik agar tidak tampak seragam.
+ * V21 GPU-Instanced 65 Pohon Peneduh Tropis (650 Draw Calls -> 6 Draw Calls!).
  */
-function TropicalShadeTree({
-  position,
-  scale = 1,
-  rotY = 0,
+function InstancedTropicalShadeTrees({
+  trees,
   isDaylight,
 }: {
-  position: [number, number, number];
-  scale?: number;
-  rotY?: number;
+  trees: ShadeTreeSpec[];
   isDaylight: boolean;
 }) {
-  const c1 = isDaylight ? "#2f5d28" : "#1a3316";
-  const c2 = isDaylight ? "#3f7333" : "#22401c";
-  const c3 = isDaylight ? "#4e873e" : "#2a4d22";
-  const c4 = isDaylight ? "#5c9947" : "#325928";
+  const n = trees.length;
+  const planterRef = useRef<THREE.InstancedMesh>(null);
+  const soilRef = useRef<THREE.InstancedMesh>(null);
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
+  const branchRef = useRef<THREE.InstancedMesh>(null); // 2 cabang per pohon
+  const foliageRef = useRef<THREE.InstancedMesh>(null); // 5 tajuk organik per pohon
+
+  useLayoutEffect(() => {
+    if (n === 0) return;
+
+    const c1 = new THREE.Color(isDaylight ? "#2f5d28" : "#1a3316");
+    const c2 = new THREE.Color(isDaylight ? "#3f7333" : "#22401c");
+    const c3 = new THREE.Color(isDaylight ? "#4e873e" : "#2a4d22");
+    const c4 = new THREE.Color(isDaylight ? "#5c9947" : "#325928");
+
+    trees.forEach(({ pos: [x, y, z], scale, rotY }, i) => {
+      _pos.set(x, y, z);
+      _euler.set(0, rotY, 0);
+      _quat.setFromEuler(_euler);
+      _scl.set(scale, scale, scale);
+      _pMat.compose(_pos, _quat, _scl);
+
+      setPart(planterRef.current, i, _pMat, 0, 0.04, 0);
+      setPart(soilRef.current, i, _pMat, 0, 0.085, 0);
+      setPart(trunkRef.current, i, _pMat, 0, 1.4, 0);
+
+      // 2 Cabang Miring
+      setPart(branchRef.current, i * 2, _pMat, 0.35, 2.15, 0.12, 1, 1.25, 1, 0.15, 0, -0.58);
+      setPart(branchRef.current, i * 2 + 1, _pMat, -0.32, 2.05, -0.18, 0.94, 1.15, 0.94, -0.22, 0, 0.54);
+
+      // 5 Tajuk Organik Berlapis Asimetris (radius * scale asli)
+      const fBase = i * 5;
+      setPart(foliageRef.current, fBase + 0, _pMat, 0, 3.25, 0, 1.18 * 1.45, 0.88 * 1.45, 1.12 * 1.45);
+      foliageRef.current?.setColorAt(fBase + 0, c2);
+
+      setPart(foliageRef.current, fBase + 1, _pMat, 0.92, 2.88, 0.42, 1.1 * 1.05, 0.82 * 1.05, 1.05 * 1.05);
+      foliageRef.current?.setColorAt(fBase + 1, c3);
+
+      setPart(foliageRef.current, fBase + 2, _pMat, -0.86, 2.95, -0.46, 1.12 * 1.12, 0.85 * 1.12, 1.0 * 1.12);
+      foliageRef.current?.setColorAt(fBase + 2, c1);
+
+      setPart(foliageRef.current, fBase + 3, _pMat, 0.24, 4.02, -0.18, 1.08 * 0.98, 0.78 * 0.98, 1.08 * 0.98);
+      foliageRef.current?.setColorAt(fBase + 3, c4);
+
+      setPart(foliageRef.current, fBase + 4, _pMat, -0.38, 2.68, 0.78, 1.0 * 0.82, 0.76 * 0.82, 1.0 * 0.82);
+      foliageRef.current?.setColorAt(fBase + 4, c2);
+    });
+
+    [
+      planterRef.current,
+      soilRef.current,
+      trunkRef.current,
+      branchRef.current,
+      foliageRef.current,
+    ].forEach((m) => {
+      if (!m) return;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    });
+  }, [trees, n, isDaylight]);
+
+  if (n === 0) return null;
 
   return (
-    <group position={position} rotation={[0, rotY, 0]} scale={[scale, scale, scale]}>
-      {/* Bak Pohon Batu & Tanah */}
-      <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[0.74, 0.8, 0.08, 12]} />
+    <group>
+      <instancedMesh ref={planterRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.74, 0.8, 0.08, 10]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.82} />
-      </mesh>
-      <mesh position={[0, 0.085, 0]}>
-        <cylinderGeometry args={[0.64, 0.64, 0.03, 12]} />
+      </instancedMesh>
+      <instancedMesh ref={soilRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.64, 0.64, 0.03, 10]} />
         <meshStandardMaterial color="#52382b" roughness={0.94} />
-      </mesh>
-      {/* Batang Utama + 2 Cabang Miring */}
-      <mesh position={[0, 1.4, 0]} castShadow>
+      </instancedMesh>
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, n]} castShadow frustumCulled={false}>
         <cylinderGeometry args={[0.14, 0.25, 2.75, 8]} />
         <meshStandardMaterial color="#5e4432" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.35, 2.15, 0.12]} rotation={[0.15, 0, -0.58]} castShadow>
-        <cylinderGeometry args={[0.06, 0.11, 1.25, 6]} />
+      </instancedMesh>
+      <instancedMesh ref={branchRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <cylinderGeometry args={[0.06, 0.11, 1, 6]} />
         <meshStandardMaterial color="#5e4432" roughness={0.9} />
-      </mesh>
-      <mesh position={[-0.32, 2.05, -0.18]} rotation={[-0.22, 0, 0.54]} castShadow>
-        <cylinderGeometry args={[0.06, 0.1, 1.15, 6]} />
-        <meshStandardMaterial color="#5e4432" roughness={0.9} />
-      </mesh>
-      {/* Tajuk Organik Berlapis Asimetris */}
-      <mesh position={[0, 3.25, 0]} scale={[1.18, 0.88, 1.12]} castShadow>
-        <icosahedronGeometry args={[1.45, 1]} />
-        <meshStandardMaterial color={c2} roughness={0.84} />
-      </mesh>
-      <mesh position={[0.92, 2.88, 0.42]} scale={[1.1, 0.82, 1.05]} castShadow>
-        <icosahedronGeometry args={[1.05, 1]} />
-        <meshStandardMaterial color={c3} roughness={0.82} />
-      </mesh>
-      <mesh position={[-0.86, 2.95, -0.46]} scale={[1.12, 0.85, 1.0]} castShadow>
-        <icosahedronGeometry args={[1.12, 1]} />
-        <meshStandardMaterial color={c1} roughness={0.86} />
-      </mesh>
-      <mesh position={[0.24, 4.02, -0.18]} scale={[1.08, 0.78, 1.08]} castShadow>
-        <icosahedronGeometry args={[0.98, 1]} />
-        <meshStandardMaterial color={c4} roughness={0.8} />
-      </mesh>
-      <mesh position={[-0.38, 2.68, 0.78]} scale={[1.0, 0.76, 1.0]} castShadow>
-        <icosahedronGeometry args={[0.82, 1]} />
-        <meshStandardMaterial color={c2} roughness={0.84} />
-      </mesh>
+      </instancedMesh>
+      <instancedMesh ref={foliageRef} args={[undefined, undefined, n * 5]} castShadow frustumCulled={false}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.84} />
+      </instancedMesh>
     </group>
   );
 }
 
 /**
- * Palem Raja (Royal Palm — ikon koridor stadion modern Indonesia seperti GBK / Indonesia Arena).
+ * V21 GPU-Instanced 14 Palem Raja (294 Draw Calls -> 6 Draw Calls!).
  */
-function RoyalPalmTree({
-  position,
-  height = 7.4,
-  rotY = 0,
+function InstancedRoyalPalms({
+  palms,
   isDaylight,
 }: {
-  position: [number, number, number];
-  height?: number;
-  rotY?: number;
+  palms: PalmSpec[];
   isDaylight: boolean;
 }) {
-  const trunkH = height * 0.74;
-  const crownShaftH = height * 0.16;
-  const topY = trunkH + crownShaftH;
-  const frondColorA = isDaylight ? "#35702c" : "#1d3d18";
-  const frondColorB = isDaylight ? "#46893a" : "#264d1f";
+  const n = palms.length;
+  const planterRef = useRef<THREE.InstancedMesh>(null);
+  const soilRef = useRef<THREE.InstancedMesh>(null);
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
+  const shaftRef = useRef<THREE.InstancedMesh>(null);
+  const frondRef = useRef<THREE.InstancedMesh>(null); // 8 pelepah x 2 segmen = 16 per palem
+  const spearRef = useRef<THREE.InstancedMesh>(null);
 
-  const frondAngles = [0, 0.78, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5];
+  useLayoutEffect(() => {
+    if (n === 0) return;
 
-  return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      {/* Ring Planter Batu */}
-      <mesh position={[0, 0.08, 0]} receiveShadow>
-        <cylinderGeometry args={[0.68, 0.74, 0.16, 12]} />
-        <meshStandardMaterial color="#d6d3cd" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 0.165, 0]}>
-        <cylinderGeometry args={[0.56, 0.56, 0.03, 12]} />
-        <meshStandardMaterial color="#4b3628" roughness={0.92} />
-      </mesh>
+    const frondAngles = [0, 0.78, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5];
+    const colA = new THREE.Color(isDaylight ? "#35702c" : "#1d3d18");
+    const colB = new THREE.Color(isDaylight ? "#46893a" : "#264d1f");
 
-      {/* Batang Bawah Abu-Abu Halus Khas Palem Raja */}
-      <mesh position={[0, trunkH / 2 + 0.12, 0]} castShadow>
-        <cylinderGeometry args={[0.17, 0.28, trunkH, 10]} />
-        <meshStandardMaterial color={isDaylight ? "#b8b4aa" : "#6b6e75"} roughness={0.84} />
-      </mesh>
+    palms.forEach(({ pos: [x, y, z], h, rot }, i) => {
+      const trunkH = h * 0.74;
+      const crownShaftH = h * 0.16;
+      const topY = trunkH + crownShaftH;
 
-      {/* Pelepah Hijau (Crownshaft) */}
-      <mesh position={[0, trunkH + crownShaftH / 2 + 0.08, 0]} castShadow>
-        <cylinderGeometry args={[0.15, 0.18, crownShaftH, 10]} />
-        <meshStandardMaterial color={isDaylight ? "#427d37" : "#22451c"} roughness={0.72} />
-      </mesh>
+      _pos.set(x, y, z);
+      _euler.set(0, rot, 0);
+      _quat.setFromEuler(_euler);
+      _pMat.compose(_pos, _quat, _one);
 
-      {/* 8 Pelepah Daun Melengkung (2-Segmen Arching Fronds) */}
-      {frondAngles.map((ang, fi) => {
+      setPart(planterRef.current, i, _pMat, 0, 0.08, 0);
+      setPart(soilRef.current, i, _pMat, 0, 0.165, 0);
+      setPart(trunkRef.current, i, _pMat, 0, trunkH / 2 + 0.12, 0, 1, trunkH, 1);
+      setPart(shaftRef.current, i, _pMat, 0, trunkH + crownShaftH / 2 + 0.08, 0, 1, crownShaftH, 1);
+      setPart(spearRef.current, i, _pMat, 0, topY + 0.55, 0);
+
+      frondAngles.forEach((ang, fi) => {
         const isUpper = fi % 2 === 0;
         const tilt1 = isUpper ? 0.35 : 0.62;
         const tilt2 = isUpper ? 0.85 : 1.12;
-        const col = isUpper ? frondColorB : frondColorA;
-        return (
-          <group key={`pf-${fi}`} position={[0, topY, 0]} rotation={[0, ang, 0]}>
-            <mesh position={[0, 0.32, 0.75]} rotation={[tilt1, 0, 0]} castShadow>
-              <boxGeometry args={[0.38, 0.05, 1.65]} />
-              <meshStandardMaterial color={col} roughness={0.78} />
-            </mesh>
-            <mesh position={[0, 0.08, 2.02]} rotation={[tilt2, 0, 0]} castShadow>
-              <boxGeometry args={[0.28, 0.04, 1.35]} />
-              <meshStandardMaterial color={col} roughness={0.78} />
-            </mesh>
-          </group>
-        );
-      })}
-      {/* Pucuk Daun Atas */}
-      <mesh position={[0, topY + 0.55, 0]} castShadow>
+        const col = isUpper ? colB : colA;
+
+        // Transform sub-group pelepah: translate(0, topY, 0) * rotateY(ang)
+        _pos.set(0, topY, 0);
+        _euler.set(0, ang, 0);
+        _quat.setFromEuler(_euler);
+        _lMat.compose(_pos, _quat, _one);
+        _gMat.multiplyMatrices(_pMat, _lMat);
+
+        const idx = i * 16 + fi * 2;
+        setPart(frondRef.current, idx, _gMat, 0, 0.32, 0.75, 0.38, 0.05, 1.65, tilt1);
+        frondRef.current?.setColorAt(idx, col);
+
+        setPart(frondRef.current, idx + 1, _gMat, 0, 0.08, 2.02, 0.28, 0.04, 1.35, tilt2);
+        frondRef.current?.setColorAt(idx + 1, col);
+      });
+    });
+
+    [
+      planterRef.current,
+      soilRef.current,
+      trunkRef.current,
+      shaftRef.current,
+      frondRef.current,
+      spearRef.current,
+    ].forEach((m) => {
+      if (!m) return;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    });
+  }, [palms, n, isDaylight]);
+
+  if (n === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh ref={planterRef} args={[undefined, undefined, n]} receiveShadow frustumCulled={false}>
+        <cylinderGeometry args={[0.68, 0.74, 0.16, 12]} />
+        <meshStandardMaterial color="#d6d3cd" roughness={0.8} />
+      </instancedMesh>
+      <instancedMesh ref={soilRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.56, 0.56, 0.03, 12]} />
+        <meshStandardMaterial color="#4b3628" roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, n]} castShadow frustumCulled={false}>
+        <cylinderGeometry args={[0.17, 0.28, 1, 10]} />
+        <meshStandardMaterial color={isDaylight ? "#b8b4aa" : "#6b6e75"} roughness={0.84} />
+      </instancedMesh>
+      <instancedMesh ref={shaftRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.15, 0.18, 1, 10]} />
+        <meshStandardMaterial color={isDaylight ? "#427d37" : "#22451c"} roughness={0.72} />
+      </instancedMesh>
+      <instancedMesh ref={frondRef} args={[undefined, undefined, n * 16]} castShadow frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.78} />
+      </instancedMesh>
+      <instancedMesh ref={spearRef} args={[undefined, undefined, n]} frustumCulled={false}>
         <coneGeometry args={[0.22, 1.15, 6]} />
-        <meshStandardMaterial color={frondColorB} roughness={0.76} />
-      </mesh>
+        <meshStandardMaterial color={isDaylight ? "#46893a" : "#264d1f"} roughness={0.76} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/**
+ * V21 GPU-Instanced Park Benches (36 Draw Calls -> 2 Draw Calls!).
+ */
+function InstancedParkBenches({
+  benches,
+  oakTex,
+}: {
+  benches: BenchSpec[];
+  oakTex: THREE.CanvasTexture | null;
+}) {
+  const n = benches.length;
+  const legRef = useRef<THREE.InstancedMesh>(null); // 2 kaki per bangku
+  const woodRef = useRef<THREE.InstancedMesh>(null); // 3 dudukan + 1 sandaran = 4 per bangku
+
+  useLayoutEffect(() => {
+    if (n === 0) return;
+    const seatCol = new THREE.Color("#b48250");
+    const backCol = new THREE.Color("#a97748");
+
+    benches.forEach(({ pos: [x, y, z], rotY }, i) => {
+      _pos.set(x, y, z);
+      _euler.set(0, rotY, 0);
+      _quat.setFromEuler(_euler);
+      _pMat.compose(_pos, _quat, _one);
+
+      setPart(legRef.current, i * 2, _pMat, -0.82, 0.22, 0, 0.1, 0.44, 0.56);
+      setPart(legRef.current, i * 2 + 1, _pMat, 0.82, 0.22, 0, 0.1, 0.44, 0.56);
+
+      const wBase = i * 4;
+      [-0.16, 0, 0.16].forEach((sz, si) => {
+        setPart(woodRef.current, wBase + si, _pMat, 0, 0.46, sz, 2.1, 0.045, 0.13);
+        woodRef.current?.setColorAt(wBase + si, seatCol);
+      });
+      setPart(woodRef.current, wBase + 3, _pMat, 0, 0.74, -0.24, 2.1, 0.32, 0.045, 0.18);
+      woodRef.current?.setColorAt(wBase + 3, backCol);
+    });
+
+    [legRef.current, woodRef.current].forEach((m) => {
+      if (!m) return;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    });
+  }, [benches, n]);
+
+  if (n === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh ref={legRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.45} />
+      </instancedMesh>
+      <instancedMesh ref={woodRef} args={[undefined, undefined, n * 4]} castShadow frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial map={oakTex || undefined} color="#ffffff" roughness={0.48} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/**
+ * V21 GPU-Instanced Stone Planters (40 Draw Calls -> 3 Draw Calls!).
+ */
+function InstancedStonePlanters({
+  positions,
+  isDaylight,
+}: {
+  positions: Array<[number, number, number]>;
+  isDaylight: boolean;
+}) {
+  const n = positions.length;
+  const stoneRef = useRef<THREE.InstancedMesh>(null);
+  const soilRef = useRef<THREE.InstancedMesh>(null);
+  const bushRef = useRef<THREE.InstancedMesh>(null); // 3 semak per planter
+
+  useLayoutEffect(() => {
+    if (n === 0) return;
+    const colA = new THREE.Color(isDaylight ? "#3f6e33" : "#1f3d19");
+    const colB = new THREE.Color(isDaylight ? "#4d7f3e" : "#1f3d19");
+
+    positions.forEach(([x, y, z], i) => {
+      _pos.set(x, y, z);
+      _quat.identity();
+      _pMat.compose(_pos, _quat, _one);
+
+      setPart(stoneRef.current, i, _pMat, 0, 0.22, 0);
+      setPart(soilRef.current, i, _pMat, 0, 0.45, 0);
+
+      [-0.35, 0, 0.35].forEach((sx, si) => {
+        setPart(bushRef.current, i * 3 + si, _pMat, sx, 0.62, 0);
+        bushRef.current?.setColorAt(i * 3 + si, si === 1 ? colB : colA);
+      });
+    });
+
+    [stoneRef.current, soilRef.current, bushRef.current].forEach((m) => {
+      if (!m) return;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    });
+  }, [positions, n, isDaylight]);
+
+  if (n === 0) return null;
+
+  return (
+    <group>
+      <instancedMesh ref={stoneRef} args={[undefined, undefined, n]} receiveShadow frustumCulled={false}>
+        <boxGeometry args={[1.5, 0.44, 0.8]} />
+        <meshStandardMaterial color="#dad5cd" roughness={0.76} />
+      </instancedMesh>
+      <instancedMesh ref={soilRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[1.32, 0.06, 0.62]} />
+        <meshStandardMaterial color="#4b3628" roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh ref={bushRef} args={[undefined, undefined, n * 3]} frustumCulled={false}>
+        <icosahedronGeometry args={[0.26, 0]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+      </instancedMesh>
     </group>
   );
 }
@@ -183,76 +421,8 @@ function TrimmedHedge({
   );
 }
 
-function OutdoorParkBench({
-  position,
-  rotY = 0,
-  oakTex,
-}: {
-  position: [number, number, number];
-  rotY?: number;
-  oakTex: THREE.CanvasTexture | null;
-}) {
-  return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      {[-0.82, 0.82].map((lx, li) => (
-        <mesh key={`pbl-${li}`} position={[lx, 0.22, 0]} castShadow>
-          <boxGeometry args={[0.1, 0.44, 0.56]} />
-          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.45} />
-        </mesh>
-      ))}
-      {[-0.16, 0, 0.16].map((sz, si) => (
-        <mesh key={`pbs-${si}`} position={[0, 0.46, sz]} castShadow>
-          <boxGeometry args={[2.1, 0.045, 0.13]} />
-          <meshStandardMaterial map={oakTex || undefined} color="#b48250" roughness={0.48} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.74, -0.24]} rotation={[0.18, 0, 0]} castShadow>
-        <boxGeometry args={[2.1, 0.32, 0.045]} />
-        <meshStandardMaterial map={oakTex || undefined} color="#a97748" roughness={0.5} />
-      </mesh>
-    </group>
-  );
-}
-
-function StonePlanter({
-  position,
-  isDaylight,
-}: {
-  position: [number, number, number];
-  isDaylight: boolean;
-}) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.5, 0.44, 0.8]} />
-        <meshStandardMaterial color="#dad5cd" roughness={0.76} />
-      </mesh>
-      <mesh position={[0, 0.45, 0]}>
-        <boxGeometry args={[1.32, 0.06, 0.62]} />
-        <meshStandardMaterial color="#4b3628" roughness={0.92} />
-      </mesh>
-      {[-0.35, 0, 0.35].map((sx, si) => (
-        <mesh key={`sp-${si}`} position={[sx, 0.62, 0]} castShadow>
-          <icosahedronGeometry args={[0.26, 0]} />
-          <meshStandardMaterial
-            color={
-              isDaylight
-                ? si === 1
-                  ? "#4d7f3e"
-                  : "#3f6e33"
-                : "#1f3d19"
-            }
-            roughness={0.85}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 /**
  * Pagar Perimeter Kompleks Modern (Dinding beton rendah 0.65m + kisi besi gelap + Instanced pilar beton).
- * Terbuka presisi di Gerbang Utama Selatan (X=-9.2..+9.2) & 3 bukaan pejalan kaki (Utara, Timur, Barat).
  */
 function CampusPerimeterFence({ isDaylight }: { isDaylight: boolean }) {
   const fenceTexLong = useMemo(
@@ -271,26 +441,20 @@ function CampusPerimeterFence({ isDaylight }: { isDaylight: boolean }) {
     };
   }, [fenceTexLong, fenceTexMed]);
 
-  // 8 Segmen Pagar mengelilingi X = -86..+96, Z = -67..+86
   const segments = useMemo(
     () => [
-      // Selatan Kiri (-86..-9.2) & Selatan Kanan (+9.2..+96)
       { cx: -47.6, cz: 86.0, len: 76.8, rotY: 0, tex: fenceTexMed },
       { cx: 52.6, cz: 86.0, len: 86.8, rotY: 0, tex: fenceTexLong },
-      // Utara Kiri (-86..-3.4) & Utara Kanan (+3.4..+96)
       { cx: -44.7, cz: -67.0, len: 82.6, rotY: 0, tex: fenceTexLong },
       { cx: 49.7, cz: -67.0, len: 92.6, rotY: 0, tex: fenceTexLong },
-      // Timur Utara (-67..-2.5) & Timur Selatan (+2.5..+86)
       { cx: 96.0, cz: -34.75, len: 64.5, rotY: Math.PI / 2, tex: fenceTexMed },
       { cx: 96.0, cz: 44.25, len: 83.5, rotY: Math.PI / 2, tex: fenceTexLong },
-      // Barat Utara (-67..-2.5) & Barat Selatan (+2.5..+86)
       { cx: -86.0, cz: -34.75, len: 64.5, rotY: Math.PI / 2, tex: fenceTexMed },
       { cx: -86.0, cz: 44.25, len: 83.5, rotY: Math.PI / 2, tex: fenceTexLong },
     ],
     [fenceTexLong, fenceTexMed],
   );
 
-  // Hitung koordinat pilar beton tiap ~8m sepanjang segmen pagar untuk InstancedMesh
   const pillarCoords = useMemo(() => {
     const pts: Array<[number, number]> = [];
     segments.forEach((seg) => {
@@ -333,14 +497,13 @@ function CampusPerimeterFence({ isDaylight }: { isDaylight: boolean }) {
     <group>
       {segments.map((seg, si) => (
         <group key={`fseg-${si}`} position={[seg.cx, 0, seg.cz]} rotation={[0, seg.rotY, 0]}>
-          {/* Dinding Beton Ekspos Rendah (0.65m) */}
           <mesh position={[0, 0.32, 0]} castShadow receiveShadow>
             <boxGeometry args={[seg.len, 0.68, 0.28]} />
             <meshStandardMaterial color={wallCol} roughness={0.82} />
           </mesh>
-          {/* Kisi Besi Vertikal Gelap (0.65m .. 2.20m) */}
+          {/* Tanpa castShadow pada plane alphaTest tipis agar shadow pass ringan di GPU */}
           {seg.tex && (
-            <mesh position={[0, 1.44, 0]} castShadow>
+            <mesh position={[0, 1.44, 0]}>
               <planeGeometry args={[seg.len, 1.56]} />
               <meshStandardMaterial
                 map={seg.tex}
@@ -355,17 +518,17 @@ function CampusPerimeterFence({ isDaylight }: { isDaylight: boolean }) {
         </group>
       ))}
 
-      {/* Instanced Pilar Beton & Cap Gelap */}
       <instancedMesh
         ref={pillarRef}
         args={[undefined, undefined, pillarCoords.length]}
         castShadow
         receiveShadow
+        frustumCulled={false}
       >
         <boxGeometry args={[0.42, 2.34, 0.42]} />
         <meshStandardMaterial color={wallCol} roughness={0.78} />
       </instancedMesh>
-      <instancedMesh ref={capRef} args={[undefined, undefined, pillarCoords.length]}>
+      <instancedMesh ref={capRef} args={[undefined, undefined, pillarCoords.length]} frustumCulled={false}>
         <boxGeometry args={[0.48, 0.08, 0.48]} />
         <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.42} />
       </instancedMesh>
@@ -385,49 +548,112 @@ export function ExteriorLandscape({ isDaylight }: ExteriorLandscapeProps) {
     };
   }, [oakTex]);
 
-  // Sabuk Pepohonan Luar Pagar (deterministik & variatif mengelilingi kampus + tepi selatan Arteri)
-  const perimeterBeltTrees = useMemo(() => {
+  const carParkIslands = useMemo(
+    () => [
+      { x: 60.8, z: -16.0, w: 2.2, l: 20.5, trees: [-7.2, 7.2], horizontal: false },
+      { x: 60.8, z: 16.0, w: 2.2, l: 20.5, trees: [-7.2, 7.2], horizontal: false },
+      { x: 51.5, z: -33.5, w: 14.5, l: 2.6, trees: [-5.0, 0, 5.0], horizontal: true },
+      { x: 51.5, z: 33.5, w: 14.5, l: 2.6, trees: [-5.0, 0, 5.0], horizontal: true },
+    ],
+    [],
+  );
+
+  // Kumpulkan seluruh 65 Pohon Peneduh, 8 Stone Planters & 6 Park Benches untuk GPU Instancing
+  const { allShadeTrees, allPlanters, allBenches } = useMemo(() => {
+    const trees: ShadeTreeSpec[] = [];
+    const planters: Array<[number, number, number]> = [];
+    const benches: BenchSpec[] = [];
+
+    // 1. 2 South Pocket Parks (px = -19.0, +19.0, z = 60.5)
+    [-19.0, 19.0].forEach((px, pi) => {
+      planters.push([px - 4.4, 0.2, 60.5 + 2.5], [px + 4.4, 0.2, 60.5 + 2.5]);
+      benches.push(
+        { pos: [px - 2.4, 0.2, 60.5], rotY: Math.PI / 2 },
+        { pos: [px + 2.4, 0.2, 60.5], rotY: -Math.PI / 2 },
+      );
+      trees.push(
+        { pos: [px - 4.8, 0.18, 60.5 - 2.0], scale: 0.86, rotY: 0.4 + pi },
+        { pos: [px + 4.8, 0.18, 60.5 - 2.0], scale: 0.9, rotY: 1.8 + pi },
+        { pos: [px - 4.8, 0.18, 60.5 + 1.4], scale: 0.82, rotY: 2.7 + pi },
+        { pos: [px + 4.8, 0.18, 60.5 + 1.4], scale: 0.85, rotY: 0.9 + pi },
+      );
+    });
+
+    // 2. 2 West Pocket Parks (NW & SW)
+    [
+      { x: -61.5, z: -39.5, rotB: 0 },
+      { x: -61.5, z: 36.5, rotB: Math.PI },
+    ].forEach((wp, pzi) => {
+      planters.push(
+        [wp.x - 3.8, 0.2, wp.z + (pzi === 0 ? -2.8 : 2.8)],
+        [wp.x + 3.8, 0.2, wp.z + (pzi === 0 ? -2.8 : 2.8)],
+      );
+      benches.push({
+        pos: [wp.x, 0.2, wp.z + (pzi === 0 ? -2.5 : 2.5)],
+        rotY: wp.rotB,
+      });
+      trees.push(
+        { pos: [wp.x - 4.4, 0.18, wp.z + 0.2], scale: 0.92, rotY: 0.6 + pzi },
+        { pos: [wp.x + 0.2, 0.18, wp.z + (pzi === 0 ? 1.8 : -1.8)], scale: 0.86, rotY: 2.2 + pzi },
+        { pos: [wp.x + 4.4, 0.18, wp.z + 0.2], scale: 0.88, rotY: 1.3 + pzi },
+      );
+    });
+
+    // 3. 4 East Car Park Tree Islands
+    carParkIslands.forEach((isl, ii) => {
+      isl.trees.forEach((tp, ti) => {
+        trees.push({
+          pos: isl.horizontal ? [isl.x + tp, 0.16, isl.z] : [isl.x, 0.16, isl.z + tp],
+          scale: 0.85,
+          rotY: (ii * 1.1 + ti * 1.7) % (Math.PI * 2),
+        });
+      });
+    });
+
+    // 4. 2 West Bus Medians
+    [-11.7, 11.7].forEach((iz, ii) => {
+      trees.push(
+        { pos: [-67.2, 0.16, iz - 4.4], scale: 0.84, rotY: 0.5 + ii },
+        { pos: [-67.2, 0.16, iz + 4.4], scale: 0.86, rotY: 2.1 + ii },
+      );
+    });
+
+    // 5. 37 Sabuk Pepohonan Luar Pagar
     const rand = exteriorPrng(30301);
-    const coords: Array<[number, number]> = [
-      // Sisi Utara luar pagar (Z = -75..-84)
+    const beltCoords: Array<[number, number]> = [
       [-76, -76], [-52, -78], [-28, -75], [-10, -78], [12, -76], [34, -79], [58, -75], [82, -78], [104, -74],
-      // Sisi Timur luar pagar (X = +104..+114)
       [105, -52], [108, -28], [105, -10], [107, 14], [105, 38], [109, 62], [104, 84],
-      // Sisi Barat luar pagar (X = -94..-104)
       [-95, -54], [-98, -28], [-95, -10], [-97, 14], [-95, 40], [-98, 64], [-94, 86],
-      // Sisi Selatan sepanjang antara pagar (Z=+86) & trotoar Arteri (Z=+109)
       [-72, 97], [-48, 98], [-26, 97], [28, 97], [52, 98], [76, 97],
-      // Seberang Selatan Jalan Raya Arteri (Z = +134..+138)
       [-105, 136], [-72, 135], [-40, 136], [-12, 135], [16, 136], [46, 135], [78, 136], [112, 135],
     ];
-    return coords.map(([x, z]) => ({
-      x,
-      z,
-      scale: Number((0.92 + rand() * 0.42).toFixed(2)),
-      rotY: Number((rand() * Math.PI * 2).toFixed(2)),
-    }));
-  }, []);
+    beltCoords.forEach(([x, z]) => {
+      trees.push({
+        pos: [x, -0.06, z],
+        scale: Number((0.92 + rand() * 0.42).toFixed(2)),
+        rotY: Number((rand() * Math.PI * 2).toFixed(2)),
+      });
+    });
 
-  // Deretan Palem Raja (Boulevard Selatan, Koridor Kedatangan South Forecourt & Depan Gerbang)
-  const royalPalms = useMemo(
+    return { allShadeTrees: trees, allPlanters: planters, allBenches: benches };
+  }, [carParkIslands]);
+
+  const royalPalms = useMemo<PalmSpec[]>(
     () => [
-      // Mengapit Trotoar Main Boulevard Selatan (X = ±9.6)
-      { pos: [-9.6, -0.05, 89.5] as [number, number, number], h: 7.6, rot: 0.2 },
-      { pos: [9.6, -0.05, 89.5] as [number, number, number], h: 7.5, rot: 1.4 },
-      { pos: [-9.6, -0.05, 98.0] as [number, number, number], h: 7.8, rot: 2.1 },
-      { pos: [9.6, -0.05, 98.0] as [number, number, number], h: 7.4, rot: 0.8 },
-      { pos: [-9.6, -0.05, 106.5] as [number, number, number], h: 7.5, rot: 3.1 },
-      { pos: [9.6, -0.05, 106.5] as [number, number, number], h: 7.9, rot: 2.5 },
-      // Mengapit Aksis Kedatangan South Forecourt Plaza (X = ±10.4, bebas tangga & pocket park)
-      { pos: [-10.4, -0.003, 58.2] as [number, number, number], h: 7.2, rot: 0.6 },
-      { pos: [10.4, -0.003, 58.2] as [number, number, number], h: 7.4, rot: 1.9 },
-      { pos: [-10.4, -0.003, 64.0] as [number, number, number], h: 7.0, rot: 2.8 },
-      { pos: [10.4, -0.003, 64.0] as [number, number, number], h: 7.1, rot: 1.1 },
-      // Aksen Depan Pagar Selatan menghadap Jalan Raya Arteri
-      { pos: [-20.0, -0.05, 106.2] as [number, number, number], h: 7.3, rot: 0.9 },
-      { pos: [-34.0, -0.05, 106.2] as [number, number, number], h: 7.6, rot: 2.2 },
-      { pos: [20.0, -0.05, 106.2] as [number, number, number], h: 7.4, rot: 1.6 },
-      { pos: [34.0, -0.05, 106.2] as [number, number, number], h: 7.2, rot: 3.0 },
+      { pos: [-9.6, -0.05, 89.5], h: 7.6, rot: 0.2 },
+      { pos: [9.6, -0.05, 89.5], h: 7.5, rot: 1.4 },
+      { pos: [-9.6, -0.05, 98.0], h: 7.8, rot: 2.1 },
+      { pos: [9.6, -0.05, 98.0], h: 7.4, rot: 0.8 },
+      { pos: [-9.6, -0.05, 106.5], h: 7.5, rot: 3.1 },
+      { pos: [9.6, -0.05, 106.5], h: 7.9, rot: 2.5 },
+      { pos: [-10.4, -0.003, 58.2], h: 7.2, rot: 0.6 },
+      { pos: [10.4, -0.003, 58.2], h: 7.4, rot: 1.9 },
+      { pos: [-10.4, -0.003, 64.0], h: 7.0, rot: 2.8 },
+      { pos: [10.4, -0.003, 64.0], h: 7.1, rot: 1.1 },
+      { pos: [-20.0, -0.05, 106.2], h: 7.3, rot: 0.9 },
+      { pos: [-34.0, -0.05, 106.2], h: 7.6, rot: 2.2 },
+      { pos: [20.0, -0.05, 106.2], h: 7.4, rot: 1.6 },
+      { pos: [34.0, -0.05, 106.2], h: 7.2, rot: 3.0 },
     ],
     [],
   );
@@ -436,7 +662,7 @@ export function ExteriorLandscape({ isDaylight }: ExteriorLandscapeProps) {
 
   return (
     <group>
-      {/* 1. 4 LANDSCAPED POCKET PARKS (South Forecourt, NW & SW) */}
+      {/* 1. ALAS 4 LANDSCAPED POCKET PARKS (South Forecourt, NW & SW) */}
       {[-19.0, 19.0].map((px, pi) => (
         <group key={`spark-${pi}`} position={[px, 0, 60.5]}>
           <mesh position={[0, 0.085, 0]} receiveShadow>
@@ -451,20 +677,12 @@ export function ExteriorLandscape({ isDaylight }: ExteriorLandscapeProps) {
             <boxGeometry args={[3.2, 0.02, 7.05]} />
             <meshStandardMaterial color="#e5e0d6" roughness={0.68} />
           </mesh>
-          <StonePlanter position={[-4.4, 0.2, 2.5]} isDaylight={isDaylight} />
-          <StonePlanter position={[4.4, 0.2, 2.5]} isDaylight={isDaylight} />
-          <OutdoorParkBench position={[-2.4, 0.2, 0]} rotY={Math.PI / 2} oakTex={oakTex} />
-          <OutdoorParkBench position={[2.4, 0.2, 0]} rotY={-Math.PI / 2} oakTex={oakTex} />
-          <TropicalShadeTree position={[-4.8, 0.18, -2.0]} scale={0.86} rotY={0.4 + pi} isDaylight={isDaylight} />
-          <TropicalShadeTree position={[4.8, 0.18, -2.0]} scale={0.9} rotY={1.8 + pi} isDaylight={isDaylight} />
-          <TropicalShadeTree position={[-4.8, 0.18, 1.4]} scale={0.82} rotY={2.7 + pi} isDaylight={isDaylight} />
-          <TropicalShadeTree position={[4.8, 0.18, 1.4]} scale={0.85} rotY={0.9 + pi} isDaylight={isDaylight} />
         </group>
       ))}
 
       {[
-        { x: -61.5, z: -39.5, rotB: 0 },
-        { x: -61.5, z: 36.5, rotB: Math.PI },
+        { x: -61.5, z: -39.5 },
+        { x: -61.5, z: 36.5 },
       ].map((wp, pzi) => (
         <group key={`wpark-${pzi}`} position={[wp.x, 0, wp.z]}>
           <mesh position={[0, 0.055, 0]} receiveShadow>
@@ -475,26 +693,11 @@ export function ExteriorLandscape({ isDaylight }: ExteriorLandscapeProps) {
             <boxGeometry args={[12.6, 0.04, 8.0]} />
             <meshStandardMaterial color={lawnColor} roughness={0.9} />
           </mesh>
-          <StonePlanter position={[-3.8, 0.2, pzi === 0 ? -2.8 : 2.8]} isDaylight={isDaylight} />
-          <StonePlanter position={[3.8, 0.2, pzi === 0 ? -2.8 : 2.8]} isDaylight={isDaylight} />
-          <OutdoorParkBench
-            position={[0, 0.2, pzi === 0 ? -2.5 : 2.5]}
-            rotY={wp.rotB}
-            oakTex={oakTex}
-          />
-          <TropicalShadeTree position={[-4.4, 0.18, 0.2]} scale={0.92} rotY={0.6 + pzi} isDaylight={isDaylight} />
-          <TropicalShadeTree position={[0.2, 0.18, pzi === 0 ? 1.8 : -1.8]} scale={0.86} rotY={2.2 + pzi} isDaylight={isDaylight} />
-          <TropicalShadeTree position={[4.4, 0.18, 0.2]} scale={0.88} rotY={1.3 + pzi} isDaylight={isDaylight} />
         </group>
       ))}
 
-      {/* 2. TREE ISLANDS (East Car Park & West Bus Median) */}
-      {[
-        { x: 60.8, z: -16.0, w: 2.2, l: 20.5, trees: [-7.2, 7.2], horizontal: false },
-        { x: 60.8, z: 16.0, w: 2.2, l: 20.5, trees: [-7.2, 7.2], horizontal: false },
-        { x: 51.5, z: -33.5, w: 14.5, l: 2.6, trees: [-5.0, 0, 5.0], horizontal: true },
-        { x: 51.5, z: 33.5, w: 14.5, l: 2.6, trees: [-5.0, 0, 5.0], horizontal: true },
-      ].map((isl, ii) => (
+      {/* 2. ALAS TREE ISLANDS (East Car Park & West Bus Median) */}
+      {carParkIslands.map((isl, ii) => (
         <group key={`pisl-${ii}`} position={[isl.x, 0, isl.z]}>
           <mesh position={[0, 0.06, 0]} receiveShadow>
             <boxGeometry args={[isl.w, 0.2, isl.l]} />
@@ -504,15 +707,6 @@ export function ExteriorLandscape({ isDaylight }: ExteriorLandscapeProps) {
             <boxGeometry args={[isl.w - 0.36, 0.03, isl.l - 0.36]} />
             <meshStandardMaterial color={lawnColor} roughness={0.9} />
           </mesh>
-          {isl.trees.map((tp, ti) => (
-            <TropicalShadeTree
-              key={`pt-${ti}`}
-              position={isl.horizontal ? [tp, 0.16, 0] : [0, 0.16, tp]}
-              scale={0.85}
-              rotY={(ii * 1.1 + ti * 1.7) % (Math.PI * 2)}
-              isDaylight={isDaylight}
-            />
-          ))}
         </group>
       ))}
 
@@ -526,41 +720,23 @@ export function ExteriorLandscape({ isDaylight }: ExteriorLandscapeProps) {
             <boxGeometry args={[1.64, 0.03, 13.9]} />
             <meshStandardMaterial color={lawnColor} roughness={0.9} />
           </mesh>
-          <TropicalShadeTree position={[0, 0.16, -4.4]} scale={0.84} rotY={0.5 + ii} isDaylight={isDaylight} />
-          <TropicalShadeTree position={[0, 0.16, 4.4]} scale={0.86} rotY={2.1 + ii} isDaylight={isDaylight} />
         </group>
       ))}
 
-      {/* 3. SEMAK HIAS (Pemisah Promenade Timur <-> Parkir P1 & Depan Pagar Selatan) */}
+      {/* 3. SEMAK HIAS */}
       <TrimmedHedge position={[40.1, -0.02, -18.5]} length={27.0} rotY={Math.PI / 2} isDaylight={isDaylight} />
       <TrimmedHedge position={[40.1, -0.02, 18.5]} length={27.0} rotY={Math.PI / 2} isDaylight={isDaylight} />
       <TrimmedHedge position={[-24.0, -0.04, 87.2]} length={26.0} isDaylight={isDaylight} />
       <TrimmedHedge position={[24.0, -0.04, 87.2]} length={26.0} isDaylight={isDaylight} />
 
-      {/* 4. DERETAN PALEM RAJA */}
-      {royalPalms.map((p, pi) => (
-        <RoyalPalmTree
-          key={`palm-${pi}`}
-          position={p.pos}
-          height={p.h}
-          rotY={p.rot}
-          isDaylight={isDaylight}
-        />
-      ))}
+      {/* 4. GPU-INSTANCED TREES, PALMS, PLANTERS & BENCHES (1,020 -> 17 Draw Calls!) */}
+      <InstancedTropicalShadeTrees trees={allShadeTrees} isDaylight={isDaylight} />
+      <InstancedRoyalPalms palms={royalPalms} isDaylight={isDaylight} />
+      <InstancedStonePlanters positions={allPlanters} isDaylight={isDaylight} />
+      <InstancedParkBenches benches={allBenches} oakTex={oakTex} />
 
       {/* 5. PAGAR PERIMETER KOMPLEKS MODERN */}
       <CampusPerimeterFence isDaylight={isDaylight} />
-
-      {/* 6. SABUK PEPOHONAN LUAR PAGAR */}
-      {perimeterBeltTrees.map((t, ti) => (
-        <TropicalShadeTree
-          key={`belt-${ti}`}
-          position={[t.x, -0.06, t.z]}
-          scale={t.scale}
-          rotY={t.rotY}
-          isDaylight={isDaylight}
-        />
-      ))}
     </group>
   );
 }
