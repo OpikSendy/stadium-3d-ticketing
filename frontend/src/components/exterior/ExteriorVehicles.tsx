@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   createSignTexture,
@@ -17,221 +17,296 @@ interface ExteriorVehiclesProps {
   isDaylight: boolean;
 }
 
-function DetailedParkedCar({
-  x,
-  z,
-  rotY,
-  color,
-  bodyType,
-  lightsOn,
+const _parentMat = new THREE.Matrix4();
+const _localMat = new THREE.Matrix4();
+const _finalMat = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scale = new THREE.Vector3();
+const _euler = new THREE.Euler();
+const _col = new THREE.Color();
+const _one = new THREE.Vector3(1, 1, 1);
+
+function setPartMatrix(
+  mesh: THREE.InstancedMesh | null,
+  idx: number,
+  parentMat: THREE.Matrix4,
+  lx: number,
+  ly: number,
+  lz: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  rx = 0,
+  ry = 0,
+  rz = 0,
+) {
+  if (!mesh) return;
+  _pos.set(lx, ly, lz);
+  _euler.set(rx, ry, rz);
+  _quat.setFromEuler(_euler);
+  _scale.set(sx, sy, sz);
+  _localMat.compose(_pos, _quat, _scale);
+  _finalMat.multiplyMatrices(parentMat, _localMat);
+  mesh.setMatrixAt(idx, _finalMat);
+}
+
+/**
+ * V21 GPU-Instanced Parked Cars (39 Mobil -> 13 Draw Calls, bukan ~850 Draw Calls!).
+ */
+function InstancedParkedCars({
+  cars,
   isDaylight,
   shadowTex,
-}: CarSpec & {
+}: {
+  cars: CarSpec[];
   isDaylight: boolean;
   shadowTex: THREE.CanvasTexture | null;
 }) {
-  const isSuv = bodyType === "suv";
-  const isMpv = bodyType === "mpv";
-  const length = isMpv ? 4.46 : isSuv ? 4.34 : 4.26;
-  const width = isSuv ? 1.86 : 1.78;
-  const chassisH = isSuv ? 0.56 : 0.48;
-  const roofL = isMpv ? 2.15 : isSuv ? 1.85 : 1.48;
-  const roofH = isMpv ? 0.56 : isSuv ? 0.52 : 0.44;
-  const roofZ = isMpv ? -0.22 : isSuv ? -0.26 : -0.18;
-  const beltY = 0.25 + chassisH;
-  const activeNightLights = !isDaylight && lightsOn;
+  const n = cars.length;
+  const shadowRef = useRef<THREE.InstancedMesh>(null);
+  const bodyRef = useRef<THREE.InstancedMesh>(null);
+  const hoodRef = useRef<THREE.InstancedMesh>(null);
+  const roofRef = useRef<THREE.InstancedMesh>(null);
+  const cabinRef = useRef<THREE.InstancedMesh>(null);
+  const frontGlassRef = useRef<THREE.InstancedMesh>(null);
+  const rearGlassRef = useRef<THREE.InstancedMesh>(null);
+  const trimRef = useRef<THREE.InstancedMesh>(null); // 2 bumper per mobil -> 2*n
+  const headLightRef = useRef<THREE.InstancedMesh>(null); // 2 lampu depan -> 2*n
+  const tailLightRef = useRef<THREE.InstancedMesh>(null); // 2 lampu belakang -> 2*n
+  const tireRef = useRef<THREE.InstancedMesh>(null); // 4 roda -> 4*n
+  const rimRef = useRef<THREE.InstancedMesh>(null); // 4 velg -> 4*n
+
+  useLayoutEffect(() => {
+    cars.forEach((car, i) => {
+      const isSuv = car.bodyType === "suv";
+      const isMpv = car.bodyType === "mpv";
+      const length = isMpv ? 4.46 : isSuv ? 4.34 : 4.26;
+      const width = isSuv ? 1.86 : 1.78;
+      const chassisH = isSuv ? 0.56 : 0.48;
+      const roofL = isMpv ? 2.15 : isSuv ? 1.85 : 1.48;
+      const roofH = isMpv ? 0.56 : isSuv ? 0.52 : 0.44;
+      const roofZ = isMpv ? -0.22 : isSuv ? -0.26 : -0.18;
+      const beltY = 0.25 + chassisH;
+      const activeNightLights = !isDaylight && Boolean(car.lightsOn);
+
+      _pos.set(car.x, -0.032, car.z);
+      _euler.set(0, car.rotY, 0);
+      _quat.setFromEuler(_euler);
+      _parentMat.compose(_pos, _quat, _one);
+
+      // Contact Shadow
+      setPartMatrix(shadowRef.current, i, _parentMat, 0, 0.01, 0, width + 0.52, length + 0.65, 1, -Math.PI / 2);
+
+      // Colored Body Parts
+      _col.set(car.color);
+      setPartMatrix(bodyRef.current, i, _parentMat, 0, 0.25 + chassisH / 2, -0.06, width, chassisH, length - 0.36);
+      bodyRef.current?.setColorAt(i, _col);
+
+      setPartMatrix(hoodRef.current, i, _parentMat, 0, beltY - 0.11, length * 0.31, width * 0.94, 0.2, length * 0.34, 0.14);
+      hoodRef.current?.setColorAt(i, _col);
+
+      setPartMatrix(roofRef.current, i, _parentMat, 0, beltY + roofH - 0.02, roofZ, width * 0.8, 0.055, roofL * 0.96);
+      roofRef.current?.setColorAt(i, _col);
+
+      // Cabin Glass & Windshields
+      setPartMatrix(cabinRef.current, i, _parentMat, 0, beltY + roofH * 0.46, roofZ, width * 0.82, roofH * 0.88, roofL);
+      setPartMatrix(frontGlassRef.current, i, _parentMat, 0, beltY + roofH * 0.42, roofZ + roofL / 2 + 0.22, width * 0.78, roofH * 0.92, 0.06, -0.62);
+      setPartMatrix(rearGlassRef.current, i, _parentMat, 0, beltY + roofH * 0.42, roofZ - roofL / 2 - 0.18, width * 0.78, roofH * 0.86, 0.06, 0.52);
+
+      // Bumpers
+      setPartMatrix(trimRef.current, i * 2, _parentMat, 0, 0.27, length / 2 - 0.02, width * 0.96, 0.22, 0.14);
+      setPartMatrix(trimRef.current, i * 2 + 1, _parentMat, 0, 0.28, -length / 2 + 0.02, width * 0.96, 0.24, 0.12);
+
+      // Headlights & Taillights
+      const headCol = _col.set(activeNightLights ? "#fef08a" : "#f8fafc");
+      setPartMatrix(headLightRef.current, i * 2, _parentMat, -width * 0.34, 0.48, length / 2 - 0.01, 0.28, 0.1, 0.04);
+      setPartMatrix(headLightRef.current, i * 2 + 1, _parentMat, width * 0.34, 0.48, length / 2 - 0.01, 0.28, 0.1, 0.04);
+      headLightRef.current?.setColorAt(i * 2, headCol);
+      headLightRef.current?.setColorAt(i * 2 + 1, headCol);
+
+      const tailCol = _col.set(activeNightLights ? "#ff2a2a" : "#dc2626");
+      setPartMatrix(tailLightRef.current, i * 2, _parentMat, -width * 0.34, beltY - 0.08, -length / 2 + 0.02, 0.3, 0.09, 0.04);
+      setPartMatrix(tailLightRef.current, i * 2 + 1, _parentMat, width * 0.34, beltY - 0.08, -length / 2 + 0.02, 0.3, 0.09, 0.04);
+      tailLightRef.current?.setColorAt(i * 2, tailCol);
+      tailLightRef.current?.setColorAt(i * 2 + 1, tailCol);
+
+      // 4 Wheels & Alloy Rims
+      const wheelCoords: Array<[number, number]> = [
+        [-width / 2 + 0.05, length * 0.3],
+        [width / 2 - 0.05, length * 0.3],
+        [-width / 2 + 0.05, -length * 0.3],
+        [width / 2 - 0.05, -length * 0.3],
+      ];
+      wheelCoords.forEach(([wx, wz], wi) => {
+        setPartMatrix(tireRef.current, i * 4 + wi, _parentMat, wx, 0.3, wz, 1, 1, 1, 0, 0, Math.PI / 2);
+        setPartMatrix(rimRef.current, i * 4 + wi, _parentMat, wx, 0.3, wz, 1, 1, 1, 0, 0, Math.PI / 2);
+      });
+    });
+
+    const allMeshes = [
+      shadowRef.current,
+      bodyRef.current,
+      hoodRef.current,
+      roofRef.current,
+      cabinRef.current,
+      frontGlassRef.current,
+      rearGlassRef.current,
+      trimRef.current,
+      headLightRef.current,
+      tailLightRef.current,
+      tireRef.current,
+      rimRef.current,
+    ];
+    allMeshes.forEach((m) => {
+      if (!m) return;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    });
+  }, [cars, isDaylight]);
 
   return (
-    <group position={[x, -0.032, z]} rotation={[0, rotY, 0]}>
-      {/* Underbody Contact Shadow (Fake AO) */}
+    <group>
       {shadowTex && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-          <planeGeometry args={[width + 0.52, length + 0.65]} />
+        <instancedMesh ref={shadowRef} args={[undefined, undefined, n]} frustumCulled={false}>
+          <planeGeometry args={[1, 1]} />
           <meshBasicMaterial
             map={shadowTex}
             transparent
             opacity={isDaylight ? 0.72 : 0.55}
             depthWrite={false}
           />
-        </mesh>
+        </instancedMesh>
       )}
-
-      {/* Lower Chassis Body */}
-      <mesh position={[0, 0.25 + chassisH / 2, -0.06]} castShadow receiveShadow>
-        <boxGeometry args={[width, chassisH, length - 0.36]} />
-        <meshStandardMaterial color={color} roughness={0.28} metalness={0.42} />
-      </mesh>
-      {/* Sloped Front Hood */}
-      <mesh position={[0, beltY - 0.11, length * 0.31]} rotation={[0.14, 0, 0]} castShadow>
-        <boxGeometry args={[width * 0.94, 0.2, length * 0.34]} />
-        <meshStandardMaterial color={color} roughness={0.26} metalness={0.44} />
-      </mesh>
-      {/* Front & Rear Bumpers + Grille + Plat Nomor */}
-      <mesh position={[0, 0.27, length / 2 - 0.02]}>
-        <boxGeometry args={[width * 0.96, 0.22, 0.14]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.58} />
-      </mesh>
-      <mesh position={[0, 0.43, length / 2 + 0.01]}>
-        <boxGeometry args={[width * 0.52, 0.16, 0.04]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.5} />
-      </mesh>
-      <mesh position={[0, 0.28, length / 2 + 0.055]}>
-        <boxGeometry args={[0.42, 0.11, 0.015]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0.28, -length / 2 + 0.02]}>
-        <boxGeometry args={[width * 0.96, 0.24, 0.12]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.58} />
-      </mesh>
-      <mesh position={[0, 0.32, -length / 2 - 0.045]}>
-        <boxGeometry args={[0.42, 0.11, 0.015]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-      </mesh>
-
-      {/* Cabin Core Glass & Roof Panel */}
-      <mesh position={[0, beltY + roofH * 0.46, roofZ]} castShadow>
-        <boxGeometry args={[width * 0.82, roofH * 0.88, roofL]} />
+      <instancedMesh ref={bodyRef} args={[undefined, undefined, n]} castShadow receiveShadow frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.28} metalness={0.42} />
+      </instancedMesh>
+      <instancedMesh ref={hoodRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.26} metalness={0.44} />
+      </instancedMesh>
+      <instancedMesh ref={roofRef} args={[undefined, undefined, n]} castShadow frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.26} metalness={0.44} />
+      </instancedMesh>
+      <instancedMesh ref={cabinRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#1e293b" roughness={0.12} metalness={0.6} />
-      </mesh>
-      <mesh position={[0, beltY + roofH - 0.02, roofZ]} castShadow>
-        <boxGeometry args={[width * 0.8, 0.055, roofL * 0.96]} />
-        <meshStandardMaterial color={color} roughness={0.26} metalness={0.44} />
-      </mesh>
-
-      {/* SUV Roof Rails */}
-      {isSuv &&
-        [-width * 0.34, width * 0.34].map((rx, ri) => (
-          <mesh key={`rr-${ri}`} position={[rx, beltY + roofH + 0.03, roofZ]}>
-            <boxGeometry args={[0.045, 0.045, roofL * 0.82]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.72} roughness={0.28} />
-          </mesh>
-        ))}
-
-      {/* Angled Front Windshield & Rear Window */}
-      <mesh
-        position={[0, beltY + roofH * 0.42, roofZ + roofL / 2 + 0.22]}
-        rotation={[-0.62, 0, 0]}
-      >
-        <boxGeometry args={[width * 0.78, roofH * 0.92, 0.06]} />
+      </instancedMesh>
+      <instancedMesh ref={frontGlassRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#0f172a" roughness={0.08} metalness={0.68} />
-      </mesh>
-      <mesh
-        position={[0, beltY + roofH * 0.42, roofZ - roofL / 2 - 0.18]}
-        rotation={[0.52, 0, 0]}
-      >
-        <boxGeometry args={[width * 0.78, roofH * 0.86, 0.06]} />
+      </instancedMesh>
+      <instancedMesh ref={rearGlassRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#0f172a" roughness={0.1} metalness={0.64} />
-      </mesh>
-
-      {/* Side Mirrors */}
-      {[-1, 1].map((side) => (
-        <group key={`sm-${side}`} position={[side * (width * 0.49), beltY + 0.06, 0.44]}>
-          <mesh position={[side * 0.06, 0, 0]}>
-            <boxGeometry args={[0.14, 0.04, 0.05]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.45} />
-          </mesh>
-          <mesh position={[side * 0.12, 0.02, -0.02]}>
-            <boxGeometry args={[0.12, 0.1, 0.09]} />
-            <meshStandardMaterial color={color} roughness={0.28} metalness={0.42} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Headlights & Taillights */}
-      {[-width * 0.34, width * 0.34].map((lx, li) => (
-        <React.Fragment key={`cl-${li}`}>
-          <mesh position={[lx, 0.48, length / 2 - 0.01]}>
-            <boxGeometry args={[0.28, 0.1, 0.04]} />
-            <meshBasicMaterial color={activeNightLights ? "#fef08a" : "#f8fafc"} />
-          </mesh>
-          <mesh position={[lx, beltY - 0.08, -length / 2 + 0.02]}>
-            <boxGeometry args={[0.3, 0.09, 0.04]} />
-            <meshBasicMaterial color={activeNightLights ? "#ff2a2a" : "#dc2626"} />
-          </mesh>
-        </React.Fragment>
-      ))}
-
-      {/* 4 Wheel Arches + Tires + Alloy Rims */}
-      {[
-        [-width / 2 + 0.05, length * 0.3],
-        [width / 2 - 0.05, length * 0.3],
-        [-width / 2 + 0.05, -length * 0.3],
-        [width / 2 - 0.05, -length * 0.3],
-      ].map(([wx, wz], wi) => (
-        <group key={`cw-${wi}`} position={[wx, 0.3, wz]}>
-          <mesh position={[0, 0.06, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <torusGeometry args={[0.36, 0.045, 8, 14, Math.PI]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.68} />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.3, 0.3, 0.22, 16]} />
-            <meshStandardMaterial color="#111827" roughness={0.86} />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.18, 0.18, 0.232, 12]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.76} roughness={0.24} />
-          </mesh>
-        </group>
-      ))}
+      </instancedMesh>
+      <instancedMesh ref={trimRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.58} />
+      </instancedMesh>
+      <instancedMesh ref={headLightRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial color="#ffffff" />
+      </instancedMesh>
+      <instancedMesh ref={tailLightRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial color="#ffffff" />
+      </instancedMesh>
+      <instancedMesh ref={tireRef} args={[undefined, undefined, n * 4]} frustumCulled={false}>
+        <cylinderGeometry args={[0.3, 0.3, 0.22, 12]} />
+        <meshStandardMaterial color="#111827" roughness={0.86} />
+      </instancedMesh>
+      <instancedMesh ref={rimRef} args={[undefined, undefined, n * 4]} frustumCulled={false}>
+        <cylinderGeometry args={[0.18, 0.18, 0.232, 10]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.76} roughness={0.24} />
+      </instancedMesh>
     </group>
   );
 }
 
-function DetailedParkedMotorbike({
-  x,
-  z,
-  rotY,
-  color,
+/**
+ * V21 GPU-Instanced Parked Motorbikes (37 Motor -> 7 Draw Calls, bukan ~440 Draw Calls!).
+ */
+function InstancedParkedMotos({
+  motos,
   shadowTex,
-}: MotoSpec & { shadowTex: THREE.CanvasTexture | null }) {
+}: {
+  motos: MotoSpec[];
+  shadowTex: THREE.CanvasTexture | null;
+}) {
+  const n = motos.length;
+  const shadowRef = useRef<THREE.InstancedMesh>(null);
+  const bodyRef = useRef<THREE.InstancedMesh>(null); // main body + front shield -> 2*n
+  const seatRef = useRef<THREE.InstancedMesh>(null);
+  const wheelRef = useRef<THREE.InstancedMesh>(null); // 2 wheels -> 2*n
+  const handleRef = useRef<THREE.InstancedMesh>(null);
+  const lightRef = useRef<THREE.InstancedMesh>(null); // front + rear -> 2*n
+
+  useLayoutEffect(() => {
+    motos.forEach((m, i) => {
+      _pos.set(m.x, -0.032, m.z);
+      _euler.set(0, m.rotY, 0);
+      _quat.setFromEuler(_euler);
+      _parentMat.compose(_pos, _quat, _one);
+
+      setPartMatrix(shadowRef.current, i, _parentMat, 0, 0.01, 0, 0.85, 1.85, 1, -Math.PI / 2);
+
+      _col.set(m.color);
+      setPartMatrix(bodyRef.current, i * 2, _parentMat, 0, 0.56, -0.1, 0.36, 0.24, 1.08);
+      setPartMatrix(bodyRef.current, i * 2 + 1, _parentMat, 0, 0.64, 0.42, 0.32, 0.58, 0.14, -0.26);
+      bodyRef.current?.setColorAt(i * 2, _col);
+      bodyRef.current?.setColorAt(i * 2 + 1, _col);
+
+      setPartMatrix(seatRef.current, i, _parentMat, 0, 0.71, -0.24, 0.32, 0.1, 0.7);
+      setPartMatrix(wheelRef.current, i * 2, _parentMat, 0, 0.24, 0.58, 1, 1, 1, 0, 0, Math.PI / 2);
+      setPartMatrix(wheelRef.current, i * 2 + 1, _parentMat, 0, 0.24, -0.56, 1, 1, 1, 0, 0, Math.PI / 2);
+      setPartMatrix(handleRef.current, i, _parentMat, 0, 0.96, 0.32, 1, 1, 1, 0, 0, Math.PI / 2);
+
+      setPartMatrix(lightRef.current, i * 2, _parentMat, 0, 0.76, 0.5, 0.16, 0.09, 0.03);
+      lightRef.current?.setColorAt(i * 2, _col.set("#f8fafc"));
+      setPartMatrix(lightRef.current, i * 2 + 1, _parentMat, 0, 0.64, -0.68, 0.14, 0.07, 0.03);
+      lightRef.current?.setColorAt(i * 2 + 1, _col.set("#ef4444"));
+    });
+
+    [shadowRef.current, bodyRef.current, seatRef.current, wheelRef.current, handleRef.current, lightRef.current].forEach(
+      (m) => {
+        if (!m) return;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      },
+    );
+  }, [motos]);
+
   return (
-    <group position={[x, -0.032, z]} rotation={[0, rotY, 0]}>
+    <group>
       {shadowTex && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-          <planeGeometry args={[0.85, 1.85]} />
+        <instancedMesh ref={shadowRef} args={[undefined, undefined, n]} frustumCulled={false}>
+          <planeGeometry args={[1, 1]} />
           <meshBasicMaterial map={shadowTex} transparent opacity={0.62} depthWrite={false} />
-        </mesh>
+        </instancedMesh>
       )}
-      {[0.58, -0.56].map((wz, wi) => (
-        <group key={`mw-${wi}`} position={[0, 0.24, wz]}>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.24, 0.24, 0.11, 14]} />
-            <meshStandardMaterial color="#111827" roughness={0.86} />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.14, 0.14, 0.12, 10]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.72} roughness={0.26} />
-          </mesh>
-        </group>
-      ))}
-      <mesh position={[0, 0.36, -0.04]}>
-        <boxGeometry args={[0.24, 0.24, 0.78]} />
-        <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.42} />
-      </mesh>
-      <mesh position={[0, 0.56, -0.1]} castShadow>
-        <boxGeometry args={[0.36, 0.24, 1.08]} />
-        <meshStandardMaterial color={color} roughness={0.3} metalness={0.36} />
-      </mesh>
-      <mesh position={[0, 0.71, -0.24]}>
-        <boxGeometry args={[0.32, 0.1, 0.7]} />
+      <instancedMesh ref={bodyRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.3} metalness={0.36} />
+      </instancedMesh>
+      <instancedMesh ref={seatRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#1f2937" roughness={0.78} />
-      </mesh>
-      <mesh position={[0, 0.64, 0.42]} rotation={[-0.26, 0, 0]} castShadow>
-        <boxGeometry args={[0.32, 0.58, 0.14]} />
-        <meshStandardMaterial color={color} roughness={0.3} metalness={0.36} />
-      </mesh>
-      <mesh position={[0, 0.96, 0.32]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.022, 0.022, 0.7, 8]} />
+      </instancedMesh>
+      <instancedMesh ref={wheelRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <cylinderGeometry args={[0.24, 0.24, 0.11, 10]} />
+        <meshStandardMaterial color="#111827" roughness={0.86} />
+      </instancedMesh>
+      <instancedMesh ref={handleRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.022, 0.022, 0.7, 6]} />
         <meshStandardMaterial color="#475569" metalness={0.72} roughness={0.28} />
-      </mesh>
-      <mesh position={[0, 0.76, 0.5]}>
-        <boxGeometry args={[0.16, 0.09, 0.03]} />
-        <meshBasicMaterial color="#f8fafc" />
-      </mesh>
-      <mesh position={[0, 0.64, -0.68]}>
-        <boxGeometry args={[0.14, 0.07, 0.03]} />
-        <meshBasicMaterial color="#ef4444" />
-      </mesh>
+      </instancedMesh>
+      <instancedMesh ref={lightRef} args={[undefined, undefined, n * 2]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial color="#ffffff" />
+      </instancedMesh>
     </group>
   );
 }
@@ -286,12 +361,10 @@ function DetailedTeamBus({
           )}
         </React.Fragment>
       ))}
-      {/* Pintu Penumpang Sisi Timur (menghadap tangga kedatangan BOH) */}
       <mesh position={[1.295, 1.38, 4.4]}>
         <boxGeometry args={[0.025, 2.08, 1.05]} />
         <meshStandardMaterial color="#0f172a" roughness={0.14} metalness={0.58} />
       </mesh>
-
       <mesh position={[0, 2.15, 5.91]}>
         <boxGeometry args={[2.36, 1.28, 0.04]} />
         <meshStandardMaterial color="#0f172a" roughness={0.1} metalness={0.65} />
@@ -307,7 +380,7 @@ function DetailedTeamBus({
         </mesh>
       ))}
       {[-2.2, 1.8].map((az, ai) => (
-        <mesh key={`bac-${ai}`} position={[0, 3.22, az]} castShadow>
+        <mesh key={`bac-${ai}`} position={[0, 3.22, az]}>
           <boxGeometry args={[1.68, 0.24, 2.4]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.45} />
         </mesh>
@@ -334,11 +407,11 @@ function DetailedTeamBus({
       ].map(([wx, wz], wi) => (
         <group key={`bw-${wi}`} position={[wx, 0.52, wz]}>
           <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.52, 0.52, 0.32, 16]} />
+            <cylinderGeometry args={[0.52, 0.52, 0.32, 14]} />
             <meshStandardMaterial color="#111827" roughness={0.86} />
           </mesh>
           <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.3, 0.3, 0.34, 12]} />
+            <cylinderGeometry args={[0.3, 0.3, 0.34, 10]} />
             <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.25} />
           </mesh>
         </group>
@@ -392,17 +465,8 @@ export function ExteriorVehicles({ isDaylight }: ExteriorVehiclesProps) {
 
   return (
     <group>
-      {parkedCars.map((car, ci) => (
-        <DetailedParkedCar
-          key={`car-${ci}`}
-          {...car}
-          isDaylight={isDaylight}
-          shadowTex={shadowTex}
-        />
-      ))}
-      {parkedMotos.map((m, mi) => (
-        <DetailedParkedMotorbike key={`moto-${mi}`} {...m} shadowTex={shadowTex} />
-      ))}
+      <InstancedParkedCars cars={parkedCars} isDaylight={isDaylight} shadowTex={shadowTex} />
+      <InstancedParkedMotos motos={parkedMotos} shadowTex={shadowTex} />
       <DetailedTeamBus
         position={[-56.5, -0.032, 8.6]}
         rotY={0}
