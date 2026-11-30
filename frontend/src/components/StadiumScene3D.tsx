@@ -254,6 +254,52 @@ function ArenaLightingAndIBL({
   );
 }
 
+/**
+ * V21: Menghentikan render ulang shadow map 2048x2048 di setiap frame.
+ * - Saat simulasi hidup: update bayangan 1x tiap 4 frame (~15 Hz) -> hemat 75% GPU shadow pass.
+ * - Saat simulasi mati / diam: 0x shadow pass per frame (hanya re-bake saat atap/siang-malam/zona berubah).
+ */
+function SmartShadowManager({
+  simulationActive,
+  dirtyKey,
+}: {
+  simulationActive: boolean;
+  dirtyKey: string;
+}) {
+  const { gl } = useThree();
+  const frameRef = useRef(0);
+
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, dirtyKey]);
+
+  useFrame(() => {
+    if (!simulationActive) return;
+    frameRef.current += 1;
+    if (frameRef.current % 4 === 0) {
+      gl.shadowMap.needsUpdate = true;
+    }
+  });
+
+  return null;
+}
+
+function PerfDiagnosticsBridge() {
+  const { gl } = useThree();
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    (window as any).__GARUDA_PERF__ = () => ({
+      drawCalls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+      geometries: gl.info.memory.geometries,
+      textures: gl.info.memory.textures,
+      dpr: gl.getPixelRatio(),
+    });
+  }, [gl]);
+  return null;
+}
+
 function SpatialCameraRig({
   stageMode,
   activeZone,
@@ -267,6 +313,7 @@ function SpatialCameraRig({
   onZoneWalkChange,
   onLiveLightingChange,
   onRoofCutawayChange,
+  onGlidingChange,
   cameraTelemetryRef,
 }: {
   stageMode: StageMode;
@@ -281,6 +328,7 @@ function SpatialCameraRig({
   onZoneWalkChange?: (zone: ArenaZoneId) => void;
   onLiveLightingChange?: (state: LiveLightingState) => void;
   onRoofCutawayChange?: (isOpen: boolean) => void;
+  onGlidingChange?: (gliding: boolean) => void;
   cameraTelemetryRef?: React.MutableRefObject<CameraTelemetry>;
 }) {
   const { camera, gl } = useThree();
@@ -331,6 +379,7 @@ function SpatialCameraRig({
   const lastLightKeyRef = useRef<string>("");
   const roofOpenRef = useRef<boolean>(isRoofCutaway);
   const initializedRef = useRef<boolean>(false);
+  const wasGlidingRef = useRef<boolean>(false);
 
   // V19 Live CCTV POV + PTZ Pan/Tilt State
   const savedPreCctvRef = useRef<{
@@ -1074,6 +1123,12 @@ function SpatialCameraRig({
       cameraTelemetryRef.current.yawRad = Math.atan2(dirVec.current.x, dirVec.current.z);
       cameraTelemetryRef.current.zone = walkedZoneRef.current;
     }
+
+    const nowGliding = Boolean(glideCurveRef.current && glideProgressRef.current < 1);
+    if (nowGliding !== wasGlidingRef.current) {
+      wasGlidingRef.current = nowGliding;
+      onGlidingChange?.(nowGliding);
+    }
   });
 
   return (
@@ -1097,6 +1152,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
   const isPov = activeZone === "MAIN_ARENA" && props.stageMode === "POV";
 
   const [isRoofCutaway, setIsRoofCutaway] = useState<boolean>(roofMode === "OPEN");
+  const [isGliding, setIsGliding] = useState<boolean>(false);
   const [liveLights, setLiveLights] = useState<LiveLightingState>({
     lobbyAndPavilions: false,
     skyVip: false,
@@ -1122,6 +1178,37 @@ export function StadiumScene3D(props: StadiumSceneProps) {
 
   const skyVipLightsOn = liveLights.skyVip || activeZone === "SKY_VIP_RESTO";
 
+  // V21 Smart Zone Occlusion Culling (memakai visible={...}, bukan unmount -> 0 ms stutter saat pindah zona)
+  const simOn = props.simulationActive ?? true;
+  const isBohZone =
+    activeZone === "PLAYER_TUNNEL" ||
+    activeZone === "SECURITY_CENTER" ||
+    activeZone.startsWith("HOME_") ||
+    activeZone.startsWith("AWAY_");
+  const isEnclosedBohRoom =
+    activeZone.startsWith("HOME_") || activeZone.startsWith("AWAY_");
+  const isLobbyOrConcourse =
+    activeZone === "MAIN_LOBBY" ||
+    activeZone === "WEST_PROMENADE" ||
+    activeZone === "UNDERSTAND_CORRIDOR" ||
+    activeZone === "MUSHOLA_PAVILION" ||
+    activeZone === "FNB_PAVILION";
+  const isMainBowl =
+    activeZone === "MAIN_ARENA" ||
+    activeZone === "SKY_VIP_RESTO" ||
+    activeZone === "COMMENTATOR_BOOTH";
+  const isExt = isExteriorZone(activeZone);
+  const showAll =
+    isRoofCutaway || isGliding || activeZone === "SECURITY_CENTER" || Boolean(props.activeCctvId);
+
+  const showExteriorCampus = showAll || !isEnclosedBohRoom;
+  const showBackOfHouse = showAll || isBohZone || isExt;
+  const showLobbyAndPavilions = showAll || isLobbyOrConcourse || isExt;
+  const showSkyVip = showAll || isMainBowl || isExt;
+  const showFoldingChairs = showAll || isMainBowl;
+  const showTraining = showAll || isMainBowl || activeZone === "PLAYER_TUNNEL";
+  const showInteriorNpcs = showAll || !isEnclosedBohRoom;
+
   return (
     <div
       className={`w-full h-full relative ${isPov || Boolean(props.activeCctvId) ? "cursor-grab active:cursor-grabbing" : ""}`}
@@ -1132,55 +1219,86 @@ export function StadiumScene3D(props: StadiumSceneProps) {
     >
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         gl={{
           antialias: true,
+          powerPreference: "high-performance",
+          stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: props.isDaylight ? 1.03 : 1.0,
         }}
         camera={{ position: [0.0, 11.4, 33.8], fov: 58, near: 0.18, far: 620 }}
       >
-        <ArenaLightingAndIBL isDaylight={props.isDaylight} isRoofCutaway={isRoofCutaway} />
-        <ArenaExteriorCampusMesh
-          isDaylight={props.isDaylight}
-          isCutawayOverview={isRoofCutaway}
-          scoreboard={props.scoreboard}
-          simulationActive={props.simulationActive ?? true}
+        <SmartShadowManager
+          simulationActive={simOn}
+          dirtyKey={`${props.isDaylight}-${isRoofCutaway}-${activeZone}-${simOn}-${showAll}`}
         />
+        <PerfDiagnosticsBridge />
+        <ArenaLightingAndIBL isDaylight={props.isDaylight} isRoofCutaway={isRoofCutaway} />
+
+        <group visible={showExteriorCampus}>
+          <ArenaExteriorCampusMesh
+            isDaylight={props.isDaylight}
+            isCutawayOverview={isRoofCutaway}
+            scoreboard={props.scoreboard}
+            simulationActive={simOn && showExteriorCampus}
+          />
+        </group>
+
         <IndoorArenaMesh
           isDaylight={props.isDaylight}
           scoreboard={props.scoreboard}
           isCutawayOverview={isRoofCutaway}
-          simulationActive={props.simulationActive ?? true}
+          simulationActive={simOn && showTraining}
         />
         <ArenaMicroDetails isCutawayOverview={isRoofCutaway} />
-        <FutsalTrainingSimulation simulationActive={props.simulationActive ?? true} />
-        <ArenaInteriorNPCs simulationActive={props.simulationActive ?? true} />
+
+        <group visible={showTraining}>
+          <FutsalTrainingSimulation simulationActive={simOn && showTraining} />
+        </group>
+
+        <group visible={showInteriorNpcs}>
+          <ArenaInteriorNPCs simulationActive={simOn && showInteriorNpcs} />
+        </group>
+
         <StadiumCctvNetwork activeZone={activeZone} activeCctvId={props.activeCctvId ?? null} />
-        <ArenaCorridorsMesh
-          isDaylight={props.isDaylight}
-          activeZone={liveLights.corridors ? "PLAYER_TUNNEL" : activeZone}
-          isCutawayOverview={isRoofCutaway}
-        />
-        <ArenaBackOfHouseMesh activeZone={activeZone} isCutawayOverview={isRoofCutaway} />
-        <ArenaSkyVipRestoMesh
-          isCutawayOverview={isRoofCutaway}
-          lightsActive={skyVipLightsOn}
-        />
-        <ArenaLobbyAndUnderStandMesh
-          isDaylight={props.isDaylight}
-          isCutawayOverview={isRoofCutaway}
-          lightsActive={lobbyLightsOn}
-        />
-        <FoldingChairsMesh
-          seats={props.seats}
-          blocks={props.blocks}
-          selectedSeats={props.selectedSeats}
-          povSeatId={props.povSeat?.id || null}
-          isPovMode={isPov}
-          onSelectSeat={props.onSelectSeat}
-          onHoverSeat={props.onHoverSeat}
-        />
+
+        <group visible={showBackOfHouse}>
+          <ArenaCorridorsMesh
+            isDaylight={props.isDaylight}
+            activeZone={liveLights.corridors ? "PLAYER_TUNNEL" : activeZone}
+            isCutawayOverview={isRoofCutaway}
+          />
+          <ArenaBackOfHouseMesh activeZone={activeZone} isCutawayOverview={isRoofCutaway} />
+        </group>
+
+        <group visible={showSkyVip}>
+          <ArenaSkyVipRestoMesh
+            isCutawayOverview={isRoofCutaway}
+            lightsActive={skyVipLightsOn}
+          />
+        </group>
+
+        <group visible={showLobbyAndPavilions}>
+          <ArenaLobbyAndUnderStandMesh
+            isDaylight={props.isDaylight}
+            isCutawayOverview={isRoofCutaway}
+            lightsActive={lobbyLightsOn}
+          />
+        </group>
+
+        <group visible={showFoldingChairs}>
+          <FoldingChairsMesh
+            seats={props.seats}
+            blocks={props.blocks}
+            selectedSeats={props.selectedSeats}
+            povSeatId={props.povSeat?.id || null}
+            isPovMode={isPov}
+            onSelectSeat={props.onSelectSeat}
+            onHoverSeat={props.onHoverSeat}
+          />
+        </group>
+
         {props.children}
         <SpatialCameraRig
           stageMode={props.stageMode}
@@ -1195,6 +1313,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           onZoneWalkChange={props.onZoneWalkChange}
           onLiveLightingChange={setLiveLights}
           onRoofCutawayChange={handleRoofChange}
+          onGlidingChange={setIsGliding}
           cameraTelemetryRef={props.cameraTelemetryRef}
         />
       </Canvas>
