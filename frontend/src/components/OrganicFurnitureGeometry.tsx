@@ -4,17 +4,262 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 
 /**
- * Pustaka Geometri & Komponen Furnitur Organik Non-Boxy v7 (Shared Geometry Cache -> 60 FPS):
- * Seluruh sofa bergaya IKEA, armchair kulit melengkung, meja oval, kursi taktik/broadcast/operator,
- * tong sampah arsitektural dual-stream, kulkas kaca menyala, & tanaman monstera dibangun dari
- * ExtrudeGeometry ber-bevel halus, TubeGeometry, dan kurva organik — NOL kotak kaku!
+ * Pustaka Geometri & Furnitur Organik Aesthetic V20 (Shared Geometry & Micro-Texture Cache -> 60 FPS):
+ * - Procedural Micro-Textures: Linen Boucle (+Bump), Woven Rattan Cane (Alpha), Teak/Walnut Grain, Leather Grain
+ * - Teak & Rattan Cane Armchair (Food Hall & Sky-VIP)
+ * - Walnut, Brass & Cream Boucle Bar Stool (Sky-VIP, Charging Bar & Locker Coach)
+ * - Pastel Baby High Chair (Family Tables Food Hall)
+ * - Deep-Lounge Boucle Sofas & Ergonomic Operator Chairs
  */
 
 const padCache = new Map<string, THREE.BufferGeometry>();
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
+// ==================== SHARED PROCEDURAL MICRO-TEXTURE CACHE (ALOKASI 1x PER SESI -> 60 FPS) ====================
+interface FurnitureTextureBundle {
+  linenMap: THREE.CanvasTexture;
+  linenBump: THREE.CanvasTexture;
+  rattanMap: THREE.CanvasTexture;
+  teakMap: THREE.CanvasTexture;
+  walnutMap: THREE.CanvasTexture;
+  leatherBump: THREE.CanvasTexture;
+}
+
+let cachedTextures: FurnitureTextureBundle | null = null;
+
+function makeWoodGrainTexture(baseHex: string, darkHex: string, highlightHex: string): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 64; i++) {
+      const y = (i / 64) * 256;
+      g.strokeStyle = i % 3 === 0 ? darkHex : highlightHex;
+      g.globalAlpha = i % 3 === 0 ? 0.24 : 0.14;
+      g.lineWidth = 1.5 + (i % 4);
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(85, y + Math.sin(i * 0.7) * 7, 170, y - Math.cos(i * 0.5) * 7, 256, y);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function makeLinenBoucleTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const cMap = document.createElement("canvas");
+  cMap.width = 256;
+  cMap.height = 256;
+  const gm = cMap.getContext("2d");
+
+  const cBump = document.createElement("canvas");
+  cBump.width = 256;
+  cBump.height = 256;
+  const gb = cBump.getContext("2d");
+
+  if (gm && gb) {
+    gm.fillStyle = "#f2ede4";
+    gm.fillRect(0, 0, 256, 256);
+    gb.fillStyle = "#808080";
+    gb.fillRect(0, 0, 256, 256);
+
+    // Anyaman benang halus linen-boucle (horizontal & vertikal + slub acak deterministik)
+    for (let y = 0; y < 256; y += 4) {
+      for (let x = 0; x < 256; x += 4) {
+        const hash = ((x * 37 + y * 91) ^ (x * y)) & 255;
+        const shade = (hash / 255 - 0.5) * 18;
+        const v = Math.round(236 + shade);
+        gm.fillStyle = `rgb(${v}, ${v - 5}, ${v - 13})`;
+        gm.fillRect(x, y, 3, 3);
+
+        const bv = Math.round(128 + shade * 3.2);
+        gb.fillStyle = `rgb(${bv}, ${bv}, ${bv})`;
+        gb.fillRect(x, y, 3, 3);
+      }
+    }
+  }
+
+  const map = new THREE.CanvasTexture(cMap);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3.5, 3.5);
+
+  const bump = new THREE.CanvasTexture(cBump);
+  bump.wrapS = THREE.RepeatWrapping;
+  bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(3.5, 3.5);
+
+  return { map, bump };
+}
+
+function makeRattanCaneTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext("2d");
+  if (g) {
+    g.clearRect(0, 0, 256, 256);
+    const step = 32;
+
+    // Helaian vertikal & horizontal rotan hangat
+    g.lineWidth = 6.5;
+    for (let i = 0; i <= 256; i += step) {
+      g.strokeStyle = "#b88a55";
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i, 256);
+      g.stroke();
+
+      g.strokeStyle = "#c99b63";
+      g.beginPath();
+      g.moveTo(0, i);
+      g.lineTo(256, i);
+      g.stroke();
+    }
+
+    // Anyaman diagonal kanan-kiri membentuk lubang oktagonal khas rattan cane webbing
+    g.lineWidth = 4.6;
+    for (let i = -256; i <= 512; i += step) {
+      g.strokeStyle = "#a37542";
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + 256, 256);
+      g.stroke();
+
+      g.strokeStyle = "#d3a66f";
+      g.beginPath();
+      g.moveTo(i, 256);
+      g.lineTo(i + 256, 0);
+      g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.4, 1.5);
+  return tex;
+}
+
+function makeLeatherGrainBumpTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = "#808080";
+    g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 3) {
+      for (let x = 0; x < 128; x += 3) {
+        const h = ((x * 53 + y * 97) ^ (x * 19)) & 255;
+        const v = 104 + (h % 48);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(x, y, 2, 2);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  return tex;
+}
+
+export function getFurnitureTextures(): FurnitureTextureBundle | null {
+  if (typeof document === "undefined") return null;
+  if (cachedTextures) return cachedTextures;
+  const linen = makeLinenBoucleTextures();
+  cachedTextures = {
+    linenMap: linen.map,
+    linenBump: linen.bump,
+    rattanMap: makeRattanCaneTexture(),
+    teakMap: makeWoodGrainTexture("#a97546", "#6f4725", "#c89664"),
+    walnutMap: makeWoodGrainTexture("#664026", "#3d2212", "#875938"),
+    leatherBump: makeLeatherGrainBumpTexture(),
+  };
+  return cachedTextures;
+}
 
 /**
- * Bantal / dudukan / sandaran organik membulat dengan bevel empuk (ExtrudeGeometry).
+ * Helper sambungan kayu/logam point-to-point persis (0% melayang, 0% sudut miring meleset!).
  */
+function TaperedStrut({
+  from,
+  to,
+  rTop,
+  rBot,
+  radialSegments = 10,
+  material,
+  castShadow = true,
+}: {
+  from: [number, number, number];
+  to: [number, number, number];
+  rTop: number;
+  rBot: number;
+  radialSegments?: number;
+  material: React.ReactNode;
+  castShadow?: boolean;
+}) {
+  const { pos, quat, len } = useMemo(() => {
+    const a = new THREE.Vector3(...from);
+    const b = new THREE.Vector3(...to);
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const length = dir.length();
+    const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(UP_AXIS, dir.normalize());
+    return { pos: [mid.x, mid.y, mid.z] as [number, number, number], quat: q, len: length };
+  }, [from, to]);
+
+  return (
+    <mesh position={pos} quaternion={quat} castShadow={castShadow} receiveShadow>
+      <cylinderGeometry args={[rTop, rBot, len, radialSegments]} />
+      {material}
+    </mesh>
+  );
+}
+
+function BoxStrut({
+  from,
+  to,
+  w,
+  d,
+  material,
+  castShadow = true,
+}: {
+  from: [number, number, number];
+  to: [number, number, number];
+  w: number;
+  d: number;
+  material: React.ReactNode;
+  castShadow?: boolean;
+}) {
+  const { pos, quat, len } = useMemo(() => {
+    const a = new THREE.Vector3(...from);
+    const b = new THREE.Vector3(...to);
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const length = dir.length();
+    const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(UP_AXIS, dir.normalize());
+    return { pos: [mid.x, mid.y, mid.z] as [number, number, number], quat: q, len: length };
+  }, [from, to]);
+
+  return (
+    <mesh position={pos} quaternion={quat} castShadow={castShadow} receiveShadow>
+      <boxGeometry args={[w, len, d]} />
+      {material}
+    </mesh>
+  );
+}
+
 export function getBeveledPadGeometry(
   w: number,
   h: number,
@@ -56,11 +301,6 @@ export function getBeveledPadGeometry(
   return g;
 }
 
-/**
- * Cangkang sandaran punggung melengkung ergonomis (U-Curve Extrude) untuk Armchair & Kursi Taktik/Broadcast.
- * Orientasi native v8: sandaran punggung di `-Z` (belakang) dan bukaan duduk menghadap `+Z` (depan),
- * selaras dengan seluruh sofa & kursi lain agar tidak pernah terbalik!
- */
 export function getCurvedBackShellGeometry(
   radius = 0.34,
   thickness = 0.055,
@@ -71,7 +311,6 @@ export function getCurvedBackShellGeometry(
   const cached = padCache.get(key);
   if (cached) return cached;
 
-  // Pusat busur di +PI/2 pada Shape 2D (y = +R) -> setelah rotateX(-PI/2) menjadi z = -R (belakang) & terbuka ke +Z (depan)
   const start = Math.PI / 2 - arcSpan / 2;
   const end = Math.PI / 2 + arcSpan / 2;
   const s = new THREE.Shape();
@@ -93,9 +332,6 @@ export function getCurvedBackShellGeometry(
   return g;
 }
 
-/**
- * Bingkai persegi membulat berongga (ExtrudeGeometry + Path hole) untuk bodi & bibir bullnose Bak Mandi Hydrotherapy.
- */
 export function getHollowRoundedFrameGeometry(
   outerW: number,
   outerD: number,
@@ -145,9 +381,6 @@ export function getHollowRoundedFrameGeometry(
   return g;
 }
 
-/**
- * Geometri kursi santai spa berkontur gelombang ergonomis (Bezier Wave Chaise Longue) untuk Zona Cool-Down.
- */
 export function getWaveLoungerGeometry(width = 0.68): THREE.BufferGeometry {
   const key = `wavelounger_${width.toFixed(2)}`;
   const cached = padCache.get(key);
@@ -177,9 +410,6 @@ export function getWaveLoungerGeometry(width = 0.68): THREE.BufferGeometry {
   return g;
 }
 
-/**
- * Permukaan meja oval organik ber-bevel halus untuk Coffee Table VIP & Break Table Security.
- */
 export function getOvalTabletopGeometry(rx = 0.72, rz = 0.44, thickness = 0.048): THREE.BufferGeometry {
   const key = `oval_${rx.toFixed(3)}_${rz.toFixed(3)}_${thickness.toFixed(3)}`;
   const cached = padCache.get(key);
@@ -201,9 +431,6 @@ export function getOvalTabletopGeometry(rx = 0.72, rz = 0.44, thickness = 0.048)
   return g;
 }
 
-/**
- * Meja konsol lengkung arsitektural (untuk Broadcast Commentator Booth & Security CCTV Operator Console).
- */
 export function getCurvedConsoleArcGeometry(
   innerR: number,
   outerR: number,
@@ -233,9 +460,6 @@ export function getCurvedConsoleArcGeometry(
   return g;
 }
 
-/**
- * Pipa lengkung fleksibel (TubeGeometry) untuk selang handheld shower, arc lamp, & stainless U-rail Cold Plunge.
- */
 export function createTubeFromPoints(
   points: Array<[number, number, number]>,
   radius = 0.016,
@@ -245,9 +469,21 @@ export function createTubeFromPoints(
   return new THREE.TubeGeometry(curve, tubularSegments, radius, 10, false);
 }
 
+function getCachedTube(
+  key: string,
+  points: Array<[number, number, number]>,
+  radius: number,
+  segments = 24,
+): THREE.BufferGeometry {
+  const cached = padCache.get(key);
+  if (cached) return cached;
+  const g = createTubeFromPoints(points, radius, segments);
+  padCache.set(key, g);
+  return g;
+}
+
 /**
- * 1 Unit Tong Sampah Stadion Modern Dual-Stream (Organik Hijau + Daur Ulang Biru)
- * Tubuh brushed stainless membulat + tutup hooded melengkung modern + lubang buang ganda.
+ * 1 Unit Tong Sampah Stadion Modern Dual-Stream (Organik Hijau + Daur Ulang Biru).
  */
 export function DualStreamWasteBin({
   position,
@@ -263,20 +499,16 @@ export function DualStreamWasteBin({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Plinth dasar karet hitam anti-selip */}
       <mesh position={[0, 0.03, 0]}>
         <boxGeometry args={[0.8, 0.06, 0.4]} />
         <meshStandardMaterial color="#0f172a" roughness={0.85} />
       </mesh>
-      {/* Bodi utama brushed stainless + panel samping matte charcoal */}
       <mesh geometry={bodyGeom} position={[0, 0.48, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#94a3b8" metalness={0.68} roughness={0.32} />
       </mesh>
-      {/* Hood tutup melengkung atas */}
       <mesh geometry={hoodGeom} position={[0, 0.96, 0]} castShadow>
         <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.38} />
       </mesh>
-      {/* 2 Lubang Slot Pembuangan (Kiri: Organik Hijau, Kanan: Daur Ulang Biru) */}
       <mesh position={[-0.2, 0.96, 0.215]}>
         <boxGeometry args={[0.28, 0.11, 0.04]} />
         <meshStandardMaterial color="#090d14" roughness={0.9} />
@@ -285,7 +517,6 @@ export function DualStreamWasteBin({
         <boxGeometry args={[0.28, 0.11, 0.04]} />
         <meshStandardMaterial color="#090d14" roughness={0.9} />
       </mesh>
-      {/* Strip Aksen Kode Warna Atas */}
       <mesh position={[-0.2, 1.045, 0.12]}>
         <boxGeometry args={[0.3, 0.025, 0.14]} />
         <meshStandardMaterial color="#10b981" roughness={0.35} />
@@ -294,7 +525,6 @@ export function DualStreamWasteBin({
         <boxGeometry args={[0.3, 0.025, 0.14]} />
         <meshStandardMaterial color="#2563eb" roughness={0.35} />
       </mesh>
-      {/* Panel Stiker Depan Organik & Daur Ulang */}
       {labelTex && (
         <mesh position={[0, 0.56, 0.226]}>
           <planeGeometry args={[0.72, 0.34]} />
@@ -306,118 +536,211 @@ export function DualStreamWasteBin({
 }
 
 /**
- * Sofa Organik 2-Seater bergaya IKEA SÖDERHAMN / STOCKHOLM (bantal bevel empuk, kaki kayu miring, throw pillows).
+ * V20 — AESTHETIC DEEP-LOUNGE 2-SEATER SOFA (Textured Linen-Boucle + Walnut Frame + Brass Ferrules + Piping):
+ * Menggunakan tekstur tenun linen + bump map agar tampak empuk & natural layaknya katalog interior.
  */
 export function OrganicIkeaSofa2Seater({
   position,
   rotationY = 0,
-  fabricColor = "#d8d0c4",
-  pillowColors = ["#475569", "#6b7f72"],
+  fabricColor = "#eae4da",
+  pillowColors = ["#475569", "#788677"],
 }: {
   position: [number, number, number];
   rotationY?: number;
   fabricColor?: string;
   pillowColors?: [string, string];
 }) {
-  const plinthGeom = useMemo(() => getBeveledPadGeometry(2.14, 0.075, 0.94, 0.11, 0.024), []);
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.94, 0.21, 0.82, 0.12, 0.062), []);
-  const backGeom = useMemo(() => getBeveledPadGeometry(0.9, 0.19, 0.48, 0.12, 0.058), []);
-  const armGeom = useMemo(() => getBeveledPadGeometry(0.2, 0.42, 0.86, 0.08, 0.045), []);
-  const pillowGeom = useMemo(() => getBeveledPadGeometry(0.36, 0.11, 0.36, 0.08, 0.04), []);
+  const tex = useMemo(() => getFurnitureTextures(), []);
+  const plinthGeom = useMemo(() => getBeveledPadGeometry(2.14, 0.08, 0.96, 0.12, 0.026), []);
+  const baseDeckGeom = useMemo(() => getBeveledPadGeometry(2.04, 0.07, 0.88, 0.1, 0.022), []);
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.92, 0.22, 0.84, 0.14, 0.072), []);
+  const backGeom = useMemo(() => getBeveledPadGeometry(0.89, 0.21, 0.5, 0.14, 0.068), []);
+  const backShellGeom = useMemo(() => getBeveledPadGeometry(2.1, 0.62, 0.11, 0.08, 0.032), []);
+  const armGeom = useMemo(() => getBeveledPadGeometry(0.22, 0.44, 0.88, 0.1, 0.062), []);
+  const pillowGeom = useMemo(() => getBeveledPadGeometry(0.4, 0.13, 0.4, 0.11, 0.052), []);
+  const blanketTopGeom = useMemo(() => getBeveledPadGeometry(0.26, 0.042, 0.44, 0.05, 0.018), []);
+  const blanketDropGeom = useMemo(() => getBeveledPadGeometry(0.05, 0.36, 0.42, 0.04, 0.016), []);
+
+  const woodMat = (
+    <meshStandardMaterial map={tex?.walnutMap} color="#8a603e" roughness={0.44} metalness={0.04} />
+  );
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Plinth Kayu Oak Tipis + 4 Kaki Kerucut Miring */}
+      {/* Frame Plinth Walnut Melengkung + 4 Kaki Meruncing Bersepatu Kuningan */}
       <mesh geometry={plinthGeom} position={[0, 0.2, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#b68b5d" roughness={0.54} />
+        {woodMat}
+      </mesh>
+      <mesh geometry={baseDeckGeom} position={[0, 0.25, 0]}>
+        <meshStandardMaterial
+          map={tex?.linenMap}
+          bumpMap={tex?.linenBump}
+          bumpScale={0.012}
+          color={fabricColor}
+          roughness={0.92}
+        />
       </mesh>
       {[
-        [-0.86, -0.34],
-        [0.86, -0.34],
-        [-0.86, 0.34],
-        [0.86, 0.34],
-      ].map(([lx, lz], i) => (
-        <mesh
-          key={`leg-${i}`}
-          position={[lx, 0.1, lz]}
-          rotation={[lz > 0 ? 0.12 : -0.12, 0, lx > 0 ? 0.14 : -0.14]}
-        >
-          <cylinderGeometry args={[0.025, 0.015, 0.21, 10]} />
-          <meshStandardMaterial color="#a07448" roughness={0.55} />
-        </mesh>
-      ))}
-      {/* 2 Bantal Dudukan + 2 Sandaran Punggung Miring Empuk */}
-      {[-0.48, 0.48].map((xc, i) => (
-        <React.Fragment key={`cush-${i}`}>
-          <mesh geometry={seatGeom} position={[xc, 0.34, 0.03]} castShadow receiveShadow>
-            <meshStandardMaterial color={fabricColor} roughness={0.88} />
-          </mesh>
-          <mesh
-            geometry={backGeom}
-            position={[xc, 0.67, -0.32]}
-            rotation={[Math.PI / 2 - 0.18, 0, 0]}
-            castShadow
-          >
-            <meshStandardMaterial color={fabricColor} roughness={0.9} />
+        [-0.86, -0.34, -0.94, -0.4],
+        [0.86, -0.34, 0.94, -0.4],
+        [-0.86, 0.34, -0.94, 0.4],
+        [0.86, 0.34, 0.94, 0.4],
+      ].map(([tx, tz, bx, bz], i) => (
+        <React.Fragment key={`sleg-${i}`}>
+          <TaperedStrut from={[bx, 0.02, bz]} to={[tx, 0.19, tz]} rTop={0.026} rBot={0.016} material={woodMat} />
+          <mesh position={[bx, 0.018, bz]}>
+            <cylinderGeometry args={[0.017, 0.015, 0.036, 10]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.86} roughness={0.2} />
           </mesh>
         </React.Fragment>
       ))}
-      {/* 2 Sandaran Lengan Empuk */}
-      {[-1.0, 1.0].map((xa, i) => (
-        <mesh key={`arm-${i}`} geometry={armGeom} position={[xa, 0.45, 0]} castShadow>
-          <meshStandardMaterial color={fabricColor} roughness={0.9} />
+
+      {/* Cangkang Belakang Ber-bevel Empuk */}
+      <mesh geometry={backShellGeom} position={[0, 0.56, -0.42]} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={tex?.linenMap}
+          bumpMap={tex?.linenBump}
+          bumpScale={0.014}
+          color={fabricColor}
+          roughness={0.92}
+        />
+      </mesh>
+
+      {/* 2 Bantal Dudukan + 2 Bantal Punggung Empuk (Boucle Textured + Dimple Tufting) */}
+      {[-0.47, 0.47].map((xc, i) => (
+        <React.Fragment key={`cush-${i}`}>
+          <mesh geometry={seatGeom} position={[xc, 0.36, 0.05]} castShadow receiveShadow>
+            <meshStandardMaterial
+              map={tex?.linenMap}
+              bumpMap={tex?.linenBump}
+              bumpScale={0.018}
+              color={fabricColor}
+              roughness={0.9}
+            />
+          </mesh>
+          <mesh
+            geometry={backGeom}
+            position={[xc, 0.69, -0.27]}
+            rotation={[Math.PI / 2 - 0.2, 0, 0]}
+            castShadow
+          >
+            <meshStandardMaterial
+              map={tex?.linenMap}
+              bumpMap={tex?.linenBump}
+              bumpScale={0.018}
+              color={fabricColor}
+              roughness={0.92}
+            />
+          </mesh>
+          {/* 2 Kancing Tufting Halus per Bantal Punggung */}
+          {[-0.18, 0.18].map((tx, ti) => (
+            <mesh key={`tf-${ti}`} position={[xc + tx, 0.69, -0.17]}>
+              <sphereGeometry args={[0.016, 8, 8]} />
+              <meshStandardMaterial color="#b9b0a3" roughness={0.88} />
+            </mesh>
+          ))}
+        </React.Fragment>
+      ))}
+
+      {/* 2 Sandaran Lengan Empuk Membulat */}
+      {[-0.99, 0.99].map((xa, i) => (
+        <mesh key={`arm-${i}`} geometry={armGeom} position={[xa, 0.47, 0.01]} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={tex?.linenMap}
+            bumpMap={tex?.linenBump}
+            bumpScale={0.016}
+            color={fabricColor}
+            roughness={0.92}
+          />
         </mesh>
       ))}
+
+      {/* Selimut Rajut Lipat Drape di Armrest Kanan */}
+      <group position={[1.0, 0.69, 0.08]}>
+        <mesh geometry={blanketTopGeom} castShadow>
+          <meshStandardMaterial
+            map={tex?.linenMap}
+            bumpMap={tex?.linenBump}
+            bumpScale={0.02}
+            color={pillowColors[1]}
+            roughness={0.94}
+          />
+        </mesh>
+        <mesh geometry={blanketDropGeom} position={[0.11, -0.18, 0]} castShadow>
+          <meshStandardMaterial
+            map={tex?.linenMap}
+            bumpMap={tex?.linenBump}
+            bumpScale={0.02}
+            color={pillowColors[1]}
+            roughness={0.94}
+          />
+        </mesh>
+      </group>
+
       {/* 2 Bantal Lempar Natural Miring */}
       <mesh
         geometry={pillowGeom}
-        position={[-0.68, 0.58, -0.14]}
-        rotation={[Math.PI / 2 - 0.32, 0.24, 0.12]}
+        position={[-0.67, 0.6, -0.11]}
+        rotation={[Math.PI / 2 - 0.34, 0.26, 0.12]}
+        castShadow
       >
-        <meshStandardMaterial color={pillowColors[0]} roughness={0.86} />
+        <meshStandardMaterial
+          map={tex?.linenMap}
+          bumpMap={tex?.linenBump}
+          bumpScale={0.018}
+          color={pillowColors[0]}
+          roughness={0.88}
+        />
       </mesh>
       <mesh
         geometry={pillowGeom}
-        position={[0.68, 0.58, -0.14]}
-        rotation={[Math.PI / 2 - 0.28, -0.22, -0.1]}
+        position={[0.67, 0.6, -0.11]}
+        rotation={[Math.PI / 2 - 0.3, -0.24, -0.1]}
+        castShadow
       >
-        <meshStandardMaterial color={pillowColors[1]} roughness={0.86} />
+        <meshStandardMaterial
+          map={tex?.linenMap}
+          bumpMap={tex?.linenBump}
+          bumpScale={0.018}
+          color={pillowColors[1]}
+          roughness={0.88}
+        />
       </mesh>
     </group>
   );
 }
 
 /**
- * Sofa Modular L-Shape Organik IKEA-Style (Chaise Longue + 2-Seater) untuk VIP Hospitality Lounge.
+ * V20 — Sofa Modular L-Shape Linen-Boucle + Walnut Base + Brass Ferrules.
  */
 export function OrganicIkeaSofaLShape({
   position,
   rotationY = 0,
   mirrorChaise = false,
-  fabricColor = "#d8d0c4",
+  fabricColor = "#eae4da",
 }: {
   position: [number, number, number];
   rotationY?: number;
   mirrorChaise?: boolean;
   fabricColor?: string;
 }) {
+  const tex = useMemo(() => getFurnitureTextures(), []);
   const s = mirrorChaise ? -1 : 1;
   const plinthMain = useMemo(() => getBeveledPadGeometry(2.85, 0.075, 0.96, 0.11, 0.024), []);
   const plinthChaise = useMemo(() => getBeveledPadGeometry(0.98, 0.075, 1.12, 0.12, 0.024), []);
-  const seatMain = useMemo(() => getBeveledPadGeometry(0.9, 0.22, 0.84, 0.12, 0.064), []);
-  const chaiseSeat = useMemo(() => getBeveledPadGeometry(0.92, 0.22, 1.72, 0.14, 0.065), []);
-  const backMain = useMemo(() => getBeveledPadGeometry(0.88, 0.19, 0.48, 0.12, 0.058), []);
-  const armGeom = useMemo(() => getBeveledPadGeometry(0.2, 0.43, 0.88, 0.08, 0.045), []);
-  const pillowGeom = useMemo(() => getBeveledPadGeometry(0.38, 0.11, 0.38, 0.08, 0.042), []);
+  const seatMain = useMemo(() => getBeveledPadGeometry(0.9, 0.22, 0.84, 0.13, 0.068), []);
+  const chaiseSeat = useMemo(() => getBeveledPadGeometry(0.92, 0.22, 1.72, 0.14, 0.068), []);
+  const backMain = useMemo(() => getBeveledPadGeometry(0.88, 0.2, 0.48, 0.13, 0.062), []);
+  const armGeom = useMemo(() => getBeveledPadGeometry(0.21, 0.44, 0.88, 0.09, 0.052), []);
+  const pillowGeom = useMemo(() => getBeveledPadGeometry(0.38, 0.12, 0.38, 0.1, 0.048), []);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Plinth Oak Utama & Chaise + Kaki Kayu Skandinavia */}
       <mesh geometry={plinthMain} position={[0, 0.2, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#b68b5d" roughness={0.54} />
+        <meshStandardMaterial map={tex?.walnutMap} color="#8a603e" roughness={0.44} />
       </mesh>
       <mesh geometry={plinthChaise} position={[s * -0.94, 0.2, 0.92]} castShadow receiveShadow>
-        <meshStandardMaterial color="#b68b5d" roughness={0.54} />
+        <meshStandardMaterial map={tex?.walnutMap} color="#8a603e" roughness={0.44} />
       </mesh>
       {[
         [-1.24, -0.35],
@@ -427,119 +750,659 @@ export function OrganicIkeaSofaLShape({
         [s * -1.26, 1.32],
         [s * -0.62, 1.32],
       ].map(([lx, lz], i) => (
-        <mesh key={`lleg-${i}`} position={[lx, 0.1, lz]} rotation={[0, 0, lx > 0 ? 0.12 : -0.12]}>
-          <cylinderGeometry args={[0.026, 0.016, 0.21, 10]} />
-          <meshStandardMaterial color="#a07448" roughness={0.55} />
-        </mesh>
+        <group key={`lleg-${i}`} position={[lx, 0.1, lz]} rotation={[0, 0, lx > 0 ? 0.12 : -0.12]}>
+          <mesh>
+            <cylinderGeometry args={[0.026, 0.016, 0.21, 10]} />
+            <meshStandardMaterial map={tex?.walnutMap} color="#8a603e" roughness={0.46} />
+          </mesh>
+          <mesh position={[0, -0.088, 0]}>
+            <cylinderGeometry args={[0.018, 0.015, 0.04, 10]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.86} roughness={0.2} />
+          </mesh>
+        </group>
       ))}
-
-      {/* Bantal Chaise Longue Panjang Empuk */}
-      <mesh geometry={chaiseSeat} position={[s * -0.94, 0.34, 0.46]} castShadow receiveShadow>
-        <meshStandardMaterial color={fabricColor} roughness={0.88} />
+      <mesh geometry={chaiseSeat} position={[s * -0.94, 0.35, 0.46]} castShadow receiveShadow>
+        <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.018} color={fabricColor} roughness={0.9} />
       </mesh>
-      {/* 2 Bantal Dudukan Bagian Utama */}
       {[s * 0.02, s * 0.92].map((xc, i) => (
-        <mesh key={`ms-${i}`} geometry={seatMain} position={[xc, 0.34, 0.04]} castShadow receiveShadow>
-          <meshStandardMaterial color={fabricColor} roughness={0.88} />
+        <mesh key={`ms-${i}`} geometry={seatMain} position={[xc, 0.35, 0.04]} castShadow receiveShadow>
+          <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.018} color={fabricColor} roughness={0.9} />
         </mesh>
       ))}
-      {/* 3 Sandaran Punggung Empuk */}
       {[s * -0.94, s * 0.02, s * 0.92].map((xc, i) => (
         <mesh
           key={`mb-${i}`}
           geometry={backMain}
-          position={[xc, 0.68, -0.34]}
+          position={[xc, 0.69, -0.32]}
           rotation={[Math.PI / 2 - 0.18, 0, 0]}
           castShadow
         >
-          <meshStandardMaterial color={fabricColor} roughness={0.9} />
+          <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.018} color={fabricColor} roughness={0.92} />
         </mesh>
       ))}
-      {/* Sandaran Lengan Sisi Chaise & Sisi Ujung */}
-      <mesh geometry={armGeom} position={[s * 1.4, 0.46, 0]} castShadow>
-        <meshStandardMaterial color={fabricColor} roughness={0.9} />
+      <mesh geometry={armGeom} position={[s * 1.4, 0.47, 0]} castShadow>
+        <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.016} color={fabricColor} roughness={0.92} />
       </mesh>
-      <mesh geometry={armGeom} position={[s * -1.42, 0.46, 0.16]} castShadow>
-        <meshStandardMaterial color={fabricColor} roughness={0.9} />
+      <mesh geometry={armGeom} position={[s * -1.42, 0.47, 0.16]} castShadow>
+        <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.016} color={fabricColor} roughness={0.92} />
       </mesh>
-      {/* 3 Bantal Lempar Natural (Charcoal + 2 Muted Sage) */}
-      <mesh
-        geometry={pillowGeom}
-        position={[s * -1.06, 0.59, -0.14]}
-        rotation={[Math.PI / 2 - 0.3, s * 0.35, 0.1]}
-      >
-        <meshStandardMaterial color="#475569" roughness={0.86} />
+      <mesh geometry={pillowGeom} position={[s * -1.06, 0.6, -0.14]} rotation={[Math.PI / 2 - 0.3, s * 0.35, 0.1]}>
+        <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.018} color="#475569" roughness={0.88} />
       </mesh>
-      <mesh
-        geometry={pillowGeom}
-        position={[s * -0.58, 0.59, -0.16]}
-        rotation={[Math.PI / 2 - 0.25, -s * 0.18, -0.08]}
-      >
-        <meshStandardMaterial color="#738c7c" roughness={0.86} />
+      <mesh geometry={pillowGeom} position={[s * -0.58, 0.6, -0.16]} rotation={[Math.PI / 2 - 0.25, -s * 0.18, -0.08]}>
+        <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.018} color="#738c7c" roughness={0.88} />
       </mesh>
-      <mesh
-        geometry={pillowGeom}
-        position={[s * 1.06, 0.59, -0.14]}
-        rotation={[Math.PI / 2 - 0.3, -s * 0.3, -0.1]}
-      >
-        <meshStandardMaterial color="#738c7c" roughness={0.86} />
+      <mesh geometry={pillowGeom} position={[s * 1.06, 0.6, -0.14]} rotation={[Math.PI / 2 - 0.3, -s * 0.3, -0.1]}>
+        <meshStandardMaterial map={tex?.linenMap} bumpMap={tex?.linenBump} bumpScale={0.018} color="#738c7c" roughness={0.88} />
       </mesh>
     </group>
   );
 }
 
 /**
- * Accent Lounge Armchair Kulit Cognac Melengkung dengan kaki baja ramping matte black.
+ * Mesin Inti Kursi Kayu Teak & Anyaman Rotan Cane + Bantal Linen Empuk (1:1 Referensi Royal Living):
+ * - Rangka kayu jati utuh: kaki depan tegak, sandaran tangan melengkung menerus ke belakang, kaki belakang miring A-frame
+ * - Panel anyaman rotan (woven cane webbing transparan) di sisi kiri, kanan & punggung lengkung
+ * - Bantal duduk tebal & bantal sandaran linen-boucle krem empuk
+ * Orientasi native: depan menghadap +Z, sandaran di -Z.
+ */
+function TeakRattanAestheticChair({
+  position,
+  rotationY = 0,
+  scale = 1,
+  woodTint = "#b5804f",
+  cushionColor = "#f5f2eb",
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  scale?: number;
+  woodTint?: string;
+  cushionColor?: string;
+}) {
+  const tex = useMemo(() => getFurnitureTextures(), []);
+
+  // Lengkungan top rail + armrest menerus U-shape dari ujung kanan depan -> belakang -> ujung kiri depan
+  const armArcGeom = useMemo(
+    () =>
+      getCachedTube(
+        "teak_rattan_arm_arc_v20",
+        [
+          [-0.255, 0.625, 0.22],
+          [-0.255, 0.675, 0.0],
+          [-0.248, 0.725, -0.19],
+          [-0.145, 0.745, -0.255],
+          [0.0, 0.752, -0.27],
+          [0.145, 0.745, -0.255],
+          [0.248, 0.725, -0.19],
+          [0.255, 0.675, 0.0],
+          [0.255, 0.625, 0.22],
+        ],
+        0.023,
+        34,
+      ),
+    [],
+  );
+
+  // Panel side webbing trapesium miring mengikuti kemiringan armrest
+  const sideRattanGeom = useMemo(() => {
+    const key = "teak_rattan_side_panel_v20";
+    const cached = padCache.get(key);
+    if (cached) return cached;
+    const s = new THREE.Shape();
+    s.moveTo(-0.18, 0.39);
+    s.lineTo(0.21, 0.39);
+    s.lineTo(0.21, 0.615);
+    s.lineTo(-0.19, 0.705);
+    s.closePath();
+    const g = new THREE.ShapeGeometry(s);
+    // Rotate ke bidang YZ (x=0, z mengikuti sumbu X 2D)
+    g.rotateY(-Math.PI / 2);
+    padCache.set(key, g);
+    return g;
+  }, []);
+
+  const seatCushionGeom = useMemo(() => getBeveledPadGeometry(0.47, 0.125, 0.47, 0.1, 0.05), []);
+  const backPillowGeom = useMemo(() => getBeveledPadGeometry(0.42, 0.135, 0.38, 0.1, 0.056), []);
+
+  const woodMat = (
+    <meshStandardMaterial map={tex?.teakMap} color={woodTint} roughness={0.44} metalness={0.04} />
+  );
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
+      {/* 2 Kaki Depan Vertikal Tegak menyatu langsung ke Ujung Armrest */}
+      {[-0.255, 0.255].map((sx, i) => (
+        <React.Fragment key={`trf-${i}`}>
+          <BoxStrut from={[sx, 0.0, 0.22]} to={[sx, 0.632, 0.22]} w={0.042} d={0.044} material={woodMat} />
+          {/* Kaki Belakang Miring A-Angle Khas Kursi Jati Modern */}
+          <BoxStrut from={[sx, 0.0, -0.32]} to={[sx, 0.71, -0.18]} w={0.042} d={0.048} material={woodMat} />
+          {/* Rail Samping Bawah Dudukan */}
+          <BoxStrut from={[sx, 0.385, 0.21]} to={[sx, 0.385, -0.22]} w={0.036} d={0.048} material={woodMat} />
+          {/* Panel Anyaman Rotan Cane Webbing Kiri & Kanan */}
+          <mesh geometry={sideRattanGeom} position={[sx, 0, 0]}>
+            <meshStandardMaterial
+              map={tex?.rattanMap}
+              transparent
+              alphaTest={0.22}
+              roughness={0.72}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </React.Fragment>
+      ))}
+
+      {/* Rail Depan & Belakang Apron Dudukan */}
+      <BoxStrut from={[-0.255, 0.385, 0.21]} to={[0.255, 0.385, 0.21]} w={0.044} d={0.042} material={woodMat} />
+      <BoxStrut from={[-0.255, 0.385, -0.21]} to={[0.255, 0.385, -0.21]} w={0.044} d={0.042} material={woodMat} />
+
+      {/* Top Armrest & Curved Backrest Rail Menerus (TubeGeometry Halus!) */}
+      <mesh geometry={armArcGeom} castShadow receiveShadow>
+        {woodMat}
+      </mesh>
+
+      {/* Panel Anyaman Rotan Belakang Melengkung */}
+      <mesh position={[0, 0.56, -0.02]} rotation={[0, Math.PI, 0]}>
+        <cylinderGeometry args={[0.252, 0.242, 0.33, 18, 1, true, -Math.PI * 0.38, Math.PI * 0.76]} />
+        <meshStandardMaterial
+          map={tex?.rattanMap}
+          transparent
+          alphaTest={0.22}
+          roughness={0.72}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Bantal Dudukan Linen-Boucle Krem Tebal & Empuk */}
+      <mesh geometry={seatCushionGeom} position={[0, 0.455, 0.025]} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={tex?.linenMap}
+          bumpMap={tex?.linenBump}
+          bumpScale={0.016}
+          color={cushionColor}
+          roughness={0.88}
+        />
+      </mesh>
+
+      {/* Bantal Sandaran Punggung Linen-Boucle Plump Miring Natural */}
+      <mesh
+        geometry={backPillowGeom}
+        position={[0, 0.69, -0.135]}
+        rotation={[Math.PI / 2 - 0.22, 0, 0]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          map={tex?.linenMap}
+          bumpMap={tex?.linenBump}
+          bumpScale={0.016}
+          color={cushionColor}
+          roughness={0.9}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * V20 — Teak & Woven Rattan Dining / Lounge Armchair (Sky-VIP Fine-Dining & Balcony):
+ * Mempertahankan nama & props `CognacCurvedArmchair` agar 100% drop-in compatible.
  */
 export function CognacCurvedArmchair({
   position,
   rotationY = 0,
-  leatherColor = "#9a5b32",
+  leatherColor = "#f5f2eb",
 }: {
   position: [number, number, number];
   rotationY?: number;
   leatherColor?: string;
 }) {
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.66, 0.15, 0.64, 0.18, 0.048), []);
-  const shellGeom = useMemo(() => getCurvedBackShellGeometry(0.38, 0.075, 0.54, Math.PI * 1.08), []);
+  // Jika pemanggil lama mengirim warna cokelat gelap, kita arahkan ke krem-linen hangat agar serasi dengan kayu jati & rotan
+  const isWarmCream = leatherColor === "#cbbba8" || leatherColor === "#f5f2eb" || leatherColor === "#f3efe6";
+  const cushionCol = isWarmCream ? "#f5f2eb" : "#efe8dc";
+
+  return (
+    <TeakRattanAestheticChair
+      position={position}
+      rotationY={rotationY}
+      scale={1.0}
+      woodTint="#b5804f"
+      cushionColor={cushionCol}
+    />
+  );
+}
+
+/**
+ * V20 — Compact Teak & Woven Rattan Cafe Dining Chair (Food Hall Indoor & Outdoor Patio):
+ * Skala 0.94x sehingga 4 kursi duduk super rapi di meja 1.65m x 0.96m dengan ruang jalan lega.
+ */
+export function BentwoodBistroChair({
+  position,
+  rotationY = 0,
+  seatColor = "#f4f0e8",
+  woodColor = "#b5804f",
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  oakTex?: THREE.CanvasTexture | null;
+  seatColor?: string;
+  woodColor?: string;
+  frameColor?: string;
+}) {
+  const isDarkLegacy = seatColor === "#334155" || seatColor === "#475569";
+  const cushionCol = isDarkLegacy ? "#f4f0e8" : seatColor;
+
+  return (
+    <TeakRattanAestheticChair
+      position={position}
+      rotationY={rotationY}
+      scale={0.94}
+      woodTint={woodColor}
+      cushionColor={cushionCol}
+    />
+  );
+}
+
+/**
+ * V20 — LUXURY WALNUT, BRASS & CREAM BOUCLE BAR STOOL (1:1 Referensi Zavid Bar Stool):
+ * - 4 kaki walnut meruncing miring + palang kayu berujung kuningan + sepasang batang footrest kuningan diagonal
+ * - Ring dudukan walnut tebal + bantal duduk & sandaran lengkung kain boucle krem
+ * - Sandaran tangan pipa kuningan melengkung dengan sleeve kayu walnut di bagian grip!
+ * Orientasi native: depan menghadap +Z, sandaran di -Z.
+ */
+export function SculptedBarStool({
+  position,
+  rotationY = 0,
+  seatColor,
+  color,
+  baseColor = "#7a4e2f",
+  seatHeight = 0.74,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  seatColor?: string;
+  color?: string;
+  baseColor?: string;
+  seatHeight?: number;
+}) {
+  const tex = useMemo(() => getFurnitureTextures(), []);
+  const sY = seatHeight / 0.74;
+  const apronY = seatHeight - 0.052;
+  const resolvedSeat = seatColor ?? color ?? "#eee8dd";
+  const isDarkTheme = resolvedSeat === "#1f2937" || resolvedSeat === "#1e293b";
+  const actualCushionCol = isDarkTheme ? "#262c38" : "#eee8dd";
+  const actualWoodCol = isDarkTheme ? "#4d3321" : baseColor === "#1e293b" ? "#7a4e2f" : baseColor;
+
+  const apronGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.056, 0.44, 0.16, 0.024), []);
+  const cushionGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.105, 0.43, 0.16, 0.044), []);
+  const backGeom = useMemo(() => getCurvedBackShellGeometry(0.225, 0.068, 0.3, Math.PI * 0.76), []);
+
+  // Pipa Kuningan Melengkung Kiri & Kanan (dari bawah apron -> naik melengkung -> masuk sisi atas sandaran)
+  const leftBrassArm = useMemo(
+    () =>
+      getCachedTube(
+        "barstool_brass_arm_L_v20",
+        [
+          [-0.195, -0.04, 0.13],
+          [-0.228, 0.03, 0.18],
+          [-0.232, 0.145, 0.16],
+          [-0.232, 0.215, 0.06],
+          [-0.225, 0.215, -0.09],
+          [-0.185, 0.215, -0.155],
+        ],
+        0.01,
+        24,
+      ),
+    [],
+  );
+  const rightBrassArm = useMemo(
+    () =>
+      getCachedTube(
+        "barstool_brass_arm_R_v20",
+        [
+          [0.195, -0.04, 0.13],
+          [0.228, 0.03, 0.18],
+          [0.232, 0.145, 0.16],
+          [0.232, 0.215, 0.06],
+          [0.225, 0.215, -0.09],
+          [0.185, 0.215, -0.155],
+        ],
+        0.01,
+        24,
+      ),
+    [],
+  );
+
+  const woodMat = (
+    <meshStandardMaterial map={tex?.walnutMap} color={actualWoodCol} roughness={0.38} metalness={0.05} />
+  );
+  const brassMat = <meshStandardMaterial color="#d9b25f" metalness={0.9} roughness={0.18} />;
+
+  // Titik 4 kaki meruncing miring (top di bawah apron, bottom di lantai y=0)
+  const legs: Array<[[number, number, number], [number, number, number]]> = [
+    [[-0.22, 0.0, 0.21], [-0.145, apronY, 0.14]],
+    [[0.22, 0.0, 0.21], [0.145, apronY, 0.14]],
+    [[-0.22, 0.0, -0.21], [-0.145, apronY, -0.14]],
+    [[0.22, 0.0, -0.21], [0.145, apronY, -0.14]],
+  ];
+
+  const frontFootY = 0.235 * sY;
+  const sideStretcherY = 0.285 * sY;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* 4 Kaki Baja Matte Black Miring */}
-      {[
-        [-0.24, -0.22],
-        [0.24, -0.22],
-        [-0.24, 0.22],
-        [0.24, 0.22],
-      ].map(([lx, lz], i) => (
-        <mesh
-          key={`cl-${i}`}
-          position={[lx, 0.19, lz]}
-          rotation={[lz > 0 ? 0.18 : -0.18, 0, lx > 0 ? 0.18 : -0.18]}
-        >
-          <cylinderGeometry args={[0.014, 0.01, 0.4, 8]} />
-          <meshStandardMaterial color="#181c24" metalness={0.78} roughness={0.28} />
+      {/* 4 Kaki Kayu Walnut Meruncing Miring */}
+      {legs.map(([bot, top], i) => (
+        <TaperedStrut key={`bslg-${i}`} from={bot} to={top} rTop={0.025} rBot={0.0165} material={woodMat} />
+      ))}
+
+      {/* Palang Footrest Depan Kayu Walnut Berujung Tutup Kuningan */}
+      <TaperedStrut
+        from={[-0.23, frontFootY, 0.195]}
+        to={[0.23, frontFootY, 0.195]}
+        rTop={0.018}
+        rBot={0.018}
+        material={woodMat}
+      />
+      {[-0.236, 0.236].map((ex, ei) => (
+        <mesh key={`fcap-${ei}`} position={[ex, frontFootY, 0.195]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.019, 0.019, 0.028, 12]} />
+          {brassMat}
         </mesh>
       ))}
-      {/* Dudukan Kulit Cognac Empuk */}
-      <mesh geometry={seatGeom} position={[0, 0.41, 0.02]} castShadow receiveShadow>
-        <meshStandardMaterial color={leatherColor} roughness={0.44} metalness={0.05} />
+
+      {/* Palang Kayu Belakang & Samping */}
+      <TaperedStrut
+        from={[-0.19, sideStretcherY, -0.185]}
+        to={[0.19, sideStretcherY, -0.185]}
+        rTop={0.015}
+        rBot={0.015}
+        material={woodMat}
+      />
+      {/* Sepasang Batang Kuningan Diagonal Penguat Tengah */}
+      <TaperedStrut
+        from={[-0.08, frontFootY + 0.005, 0.185]}
+        to={[0.14, sideStretcherY, -0.175]}
+        rTop={0.009}
+        rBot={0.009}
+        material={brassMat}
+        castShadow={false}
+      />
+      <TaperedStrut
+        from={[0.08, frontFootY + 0.005, 0.185]}
+        to={[-0.14, sideStretcherY, -0.175]}
+        rTop={0.009}
+        rBot={0.009}
+        material={brassMat}
+        castShadow={false}
+      />
+
+      {/* Ring Apron Kayu Walnut Membulat Tebal di Bawah Dudukan */}
+      <mesh geometry={apronGeom} position={[0, apronY, 0]} castShadow receiveShadow>
+        {woodMat}
       </mesh>
-      {/* Cangkang Sandaran & Lengan Melengkung Organik (sandaran di -Z, bukaan duduk menghadap +Z!) */}
+
+      {/* Bantal Dudukan Boucle Krem Tebal */}
+      <mesh geometry={cushionGeom} position={[0, seatHeight + 0.012, 0.005]} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={isDarkTheme ? undefined : tex?.linenMap}
+          bumpMap={isDarkTheme ? tex?.leatherBump : tex?.linenBump}
+          bumpScale={0.016}
+          color={actualCushionCol}
+          roughness={isDarkTheme ? 0.48 : 0.88}
+        />
+      </mesh>
+
+      {/* Sandaran Punggung Melengkung Empuk */}
       <mesh
-        geometry={shellGeom}
-        position={[0, 0.65, -0.1]}
-        rotation={[-0.12, 0, 0]}
+        geometry={backGeom}
+        position={[0, seatHeight + 0.175, -0.025]}
+        rotation={[-0.1, 0, 0]}
         castShadow
+        receiveShadow
       >
-        <meshStandardMaterial color={leatherColor} roughness={0.46} metalness={0.05} />
+        <meshStandardMaterial
+          map={isDarkTheme ? undefined : tex?.linenMap}
+          bumpMap={isDarkTheme ? tex?.leatherBump : tex?.linenBump}
+          bumpScale={0.016}
+          color={actualCushionCol}
+          roughness={isDarkTheme ? 0.48 : 0.9}
+        />
       </mesh>
+
+      {/* Sandaran Tangan Pipa Kuningan Melengkung + Grip Kayu Walnut */}
+      <group position={[0, seatHeight, 0]}>
+        <mesh geometry={leftBrassArm} castShadow>
+          {brassMat}
+        </mesh>
+        <mesh geometry={rightBrassArm} castShadow>
+          {brassMat}
+        </mesh>
+        {[-0.23, 0.23].map((ax, ai) => (
+          <mesh key={`wgrp-${ai}`} position={[ax, 0.215, -0.025]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.016, 0.016, 0.145, 10]} />
+            {woodMat}
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
 
 /**
- * Meja Kopi / Meja Break Oval Kayu Walnut Organik + Nampan + 2 Cangkir Espresso + Majalah.
+ * V20 NEW — PASTEL BABY HIGH CHAIR (1:1 Referensi IKEA ANTILOP untuk Meja Keluarga Food Hall):
+ * - Cangkang kursi bayi biru pastel membulat + sandaran lengkung tinggi
+ * - Baki makan depan berbibir antituang (raised rim)
+ * - 4 kaki aluminium melebar berujung karet putih + tali pengaman abu-abu gelap
+ * Orientasi native: depan (baki) menghadap +Z, sandaran di -Z.
+ */
+export function BabyHighChair3D({
+  position,
+  rotationY = 0,
+  shellColor = "#bed6eb",
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  shellColor?: string;
+}) {
+  const seatBucketGeom = useMemo(() => getBeveledPadGeometry(0.35, 0.15, 0.32, 0.11, 0.045), []);
+  const backShellGeom = useMemo(() => getCurvedBackShellGeometry(0.18, 0.032, 0.34, Math.PI * 0.94), []);
+  const trayBaseGeom = useMemo(() => getBeveledPadGeometry(0.42, 0.024, 0.26, 0.05, 0.01), []);
+  const trayRimGeom = useMemo(() => getHollowRoundedFrameGeometry(0.43, 0.27, 0.39, 0.23, 0.038, 0.055, 0.04, 0.008), []);
+
+  const legMat = <meshStandardMaterial color="#b4bcc8" metalness={0.78} roughness={0.26} />;
+  const shellMat = <meshStandardMaterial color={shellColor} roughness={0.26} metalness={0.04} />;
+
+  const legs: Array<[[number, number, number], [number, number, number]]> = [
+    [[-0.27, 0.01, 0.26], [-0.15, 0.56, 0.13]],
+    [[0.27, 0.01, 0.26], [0.15, 0.56, 0.13]],
+    [[-0.27, 0.01, -0.25], [-0.15, 0.56, -0.13]],
+    [[0.27, 0.01, -0.25], [0.15, 0.56, -0.13]],
+  ];
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* 4 Kaki Aluminium Melebar + Karet Kaki Putih */}
+      {legs.map(([bot, top], i) => (
+        <React.Fragment key={`bhl-${i}`}>
+          <TaperedStrut from={bot} to={top} rTop={0.015} rBot={0.013} radialSegments={10} material={legMat} />
+          <mesh position={[bot[0], 0.012, bot[2]]}>
+            <cylinderGeometry args={[0.016, 0.017, 0.024, 10]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.55} />
+          </mesh>
+        </React.Fragment>
+      ))}
+
+      {/* Cangkang Dudukan Bucket + Sandaran Tinggi Lengkung */}
+      <mesh geometry={seatBucketGeom} position={[0, 0.58, -0.01]} castShadow receiveShadow>
+        {shellMat}
+      </mesh>
+      <mesh geometry={backShellGeom} position={[0, 0.77, -0.03]} rotation={[-0.08, 0, 0]} castShadow>
+        {shellMat}
+      </mesh>
+      {/* Puncak Sandaran Membulat (Arch Crest) */}
+      <mesh position={[0, 0.92, -0.195]} scale={[1.05, 0.85, 0.35]} castShadow>
+        <sphereGeometry args={[0.145, 14, 10]} />
+        {shellMat}
+      </mesh>
+
+      {/* Baki Makan Depan + Bibir Raised Spill Rim */}
+      <group position={[0, 0.73, 0.21]}>
+        <mesh geometry={trayBaseGeom} castShadow receiveShadow>
+          {shellMat}
+        </mesh>
+        <mesh geometry={trayRimGeom} position={[0, 0.012, 0]} castShadow>
+          {shellMat}
+        </mesh>
+      </group>
+
+      {/* Tali Sabuk Pengaman Abu-Abu Gelap Menjuntai Ringan */}
+      {[-0.075, 0.085].map((sx, si) => (
+        <mesh
+          key={`bhstr-${si}`}
+          position={[sx, 0.43, si === 0 ? 0.08 : 0.02]}
+          rotation={[si === 0 ? 0.08 : -0.06, 0, si === 0 ? 0.05 : -0.04]}
+        >
+          <boxGeometry args={[0.024, 0.24, 0.006]} />
+          <meshStandardMaterial color="#475569" roughness={0.88} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Tableware Micro-Props untuk Meja Kafe & Food Hall.
+ */
+export function CafeTablewareProps({
+  position,
+  seed = 0,
+}: {
+  position: [number, number, number];
+  seed?: number;
+}) {
+  const mode = Math.abs(seed) % 3;
+  const drinkCol = mode === 0 ? "#b45309" : mode === 1 ? "#15803d" : "#f59e0b";
+
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.06, 0]}>
+        <boxGeometry args={[0.12, 0.12, 0.07]} />
+        <meshStandardMaterial color="#7c5333" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.125, 0]}>
+        <boxGeometry args={[0.09, 0.03, 0.03]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.85} />
+      </mesh>
+      <mesh position={[0.16, 0.045, -0.05]}>
+        <cylinderGeometry args={[0.036, 0.03, 0.09, 10]} />
+        <meshStandardMaterial color="#e5e0d8" roughness={0.45} />
+      </mesh>
+      <mesh position={[0.16, 0.11, -0.05]}>
+        <dodecahedronGeometry args={[0.048, 0]} />
+        <meshStandardMaterial color="#2f6b32" roughness={0.78} />
+      </mesh>
+
+      {mode !== 2 && (
+        <group position={[-0.36, 0.012, 0.12]} rotation={[0, 0.12, 0]}>
+          <mesh>
+            <boxGeometry args={[0.4, 0.02, 0.28]} />
+            <meshStandardMaterial color="#334155" roughness={0.55} />
+          </mesh>
+          <mesh position={[-0.08, 0.02, 0]}>
+            <cylinderGeometry args={[0.095, 0.08, 0.018, 14]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.22} />
+          </mesh>
+          <mesh position={[0.1, 0.065, -0.03]}>
+            <cylinderGeometry args={[0.036, 0.03, 0.09, 10]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.22} />
+          </mesh>
+        </group>
+      )}
+      {mode !== 0 && (
+        <group position={[0.38, 0.012, -0.14]}>
+          <mesh position={[0, 0.065, 0]}>
+            <cylinderGeometry args={[0.036, 0.028, 0.13, 10]} />
+            <meshStandardMaterial color={drinkCol} transparent opacity={0.76} roughness={0.14} />
+          </mesh>
+          <mesh position={[0.01, 0.14, 0]} rotation={[0, 0, -0.18]}>
+            <cylinderGeometry args={[0.004, 0.004, 0.1, 6]} />
+            <meshStandardMaterial color="#f8fafc" />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
+
+/**
+ * Fine-Dining Table Centerpiece & Place Settings untuk Sky-VIP Resto.
+ */
+export function FineDiningPlaceSetting({
+  position,
+  rotationY = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  seed?: number;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[0, 0.08, 0]}>
+        <cylinderGeometry args={[0.045, 0.055, 0.16, 12]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.78} roughness={0.24} />
+      </mesh>
+      <mesh position={[0, 0.19, 0]}>
+        <sphereGeometry args={[0.068, 10, 8]} />
+        <meshStandardMaterial color="#fef3c7" emissive="#f59e0b" emissiveIntensity={0.45} roughness={0.3} />
+      </mesh>
+
+      {[
+        [-0.45, -0.24],
+        [0.45, -0.24],
+        [-0.45, 0.24],
+        [0.45, 0.24],
+      ].map(([px, pz], pi) => (
+        <group key={`fdp-${pi}`} position={[px, 0, pz]}>
+          <mesh position={[0, 0.008, 0]}>
+            <cylinderGeometry args={[0.135, 0.125, 0.012, 16]} />
+            <meshStandardMaterial color="#d6cfc4" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.019, 0]}>
+            <cylinderGeometry args={[0.105, 0.09, 0.014, 16]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.16} />
+          </mesh>
+          <mesh position={[0, 0.03, 0]}>
+            <boxGeometry args={[0.08, 0.014, 0.12]} />
+            <meshStandardMaterial color="#78716c" roughness={0.85} />
+          </mesh>
+          {[-0.165, 0.165].map((cx, ci) => (
+            <mesh key={`cut-${ci}`} position={[cx, 0.006, 0]}>
+              <boxGeometry args={[0.014, 0.006, 0.17]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.14} />
+            </mesh>
+          ))}
+          <group position={[px > 0 ? -0.18 : 0.18, 0, pz > 0 ? -0.11 : 0.11]}>
+            <mesh position={[0, 0.005, 0]}>
+              <cylinderGeometry args={[0.028, 0.03, 0.008, 10]} />
+              <meshStandardMaterial color="#e0f2fe" transparent opacity={0.58} roughness={0.08} />
+            </mesh>
+            <mesh position={[0, 0.045, 0]}>
+              <cylinderGeometry args={[0.005, 0.005, 0.08, 8]} />
+              <meshStandardMaterial color="#e0f2fe" transparent opacity={0.58} roughness={0.08} />
+            </mesh>
+            <mesh position={[0, 0.11, 0]}>
+              <cylinderGeometry args={[0.032, 0.022, 0.075, 12]} />
+              <meshStandardMaterial color="#e0f2fe" transparent opacity={0.55} roughness={0.08} />
+            </mesh>
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Meja Kopi Oval Kayu Walnut Organik + Serat Kayu Natural + Brass Ferrules.
  */
 export function OvalWalnutCoffeeTable({
   position,
@@ -552,12 +1415,13 @@ export function OvalWalnutCoffeeTable({
   rx?: number;
   rz?: number;
 }) {
+  const tex = useMemo(() => getFurnitureTextures(), []);
   const topGeom = useMemo(() => getOvalTabletopGeometry(rx, rz, 0.048), [rx, rz]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       <mesh geometry={topGeom} position={[0, 0.43, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#5c4130" roughness={0.38} />
+        <meshStandardMaterial map={tex?.walnutMap} color="#7a5136" roughness={0.36} />
       </mesh>
       {[
         [-rx * 0.56, -rz * 0.52],
@@ -565,12 +1429,17 @@ export function OvalWalnutCoffeeTable({
         [-rx * 0.56, rz * 0.52],
         [rx * 0.56, rz * 0.52],
       ].map(([lx, lz], i) => (
-        <mesh key={`tl-${i}`} position={[lx, 0.21, lz]} rotation={[0, 0, lx > 0 ? 0.1 : -0.1]}>
-          <cylinderGeometry args={[0.022, 0.014, 0.43, 10]} />
-          <meshStandardMaterial color="#463022" roughness={0.45} />
-        </mesh>
+        <group key={`tl-${i}`} position={[lx, 0.21, lz]} rotation={[0, 0, lx > 0 ? 0.1 : -0.1]}>
+          <mesh>
+            <cylinderGeometry args={[0.022, 0.014, 0.43, 10]} />
+            <meshStandardMaterial map={tex?.walnutMap} color="#633f28" roughness={0.42} />
+          </mesh>
+          <mesh position={[0, -0.195, 0]}>
+            <cylinderGeometry args={[0.015, 0.014, 0.035, 8]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.86} roughness={0.2} />
+          </mesh>
+        </group>
       ))}
-      {/* Nampan Kayu Gelap + 2 Cangkir Espresso Keramik Putih */}
       <mesh position={[-rx * 0.24, 0.468, -0.03]}>
         <boxGeometry args={[0.38, 0.024, 0.28]} />
         <meshStandardMaterial color="#2c211a" roughness={0.48} />
@@ -581,7 +1450,6 @@ export function OvalWalnutCoffeeTable({
           <meshStandardMaterial color="#f8fafc" roughness={0.22} />
         </mesh>
       ))}
-      {/* Majalah Matchday Programme */}
       <mesh position={[rx * 0.28, 0.464, 0.04]} rotation={[0, 0.18, 0]}>
         <boxGeometry args={[0.24, 0.018, 0.31]} />
         <meshStandardMaterial color="#e2e8f0" roughness={0.4} />
@@ -591,7 +1459,7 @@ export function OvalWalnutCoffeeTable({
 }
 
 /**
- * Kursi Operator / Broadcast Ergonomis Beroda 5 + Cangkang Sandaran Melengkung + Headrest.
+ * Kursi Operator / Broadcast Ergonomis Beroda 5 + Leather Grain Bump + Chrome Accent.
  */
 export function SwivelOperatorChair({
   position,
@@ -602,16 +1470,16 @@ export function SwivelOperatorChair({
   rotationY?: number;
   accentColor?: string;
 }) {
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.09, 0.48, 0.09, 0.026), []);
-  const backGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.06, 0.58, 0.09, 0.02), []);
-  const headGeom = useMemo(() => getBeveledPadGeometry(0.28, 0.06, 0.15, 0.05, 0.02), []);
+  const tex = useMemo(() => getFurnitureTextures(), []);
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.09, 0.48, 0.11, 0.028), []);
+  const backShellGeom = useMemo(() => getCurvedBackShellGeometry(0.28, 0.045, 0.56, Math.PI * 0.72), []);
+  const headGeom = useMemo(() => getBeveledPadGeometry(0.28, 0.06, 0.15, 0.05, 0.022), []);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Batang Pneumatik + 5 Kaki Roda Bintang */}
       <mesh position={[0, 0.24, 0]}>
         <cylinderGeometry args={[0.028, 0.032, 0.42, 10]} />
-        <meshStandardMaterial color="#475569" metalness={0.82} roughness={0.24} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.86} roughness={0.2} />
       </mesh>
       {[0, 1, 2, 3, 4].map((idx) => {
         const a = (idx / 5) * Math.PI * 2;
@@ -619,34 +1487,42 @@ export function SwivelOperatorChair({
           <group key={`leg-${idx}`} rotation={[0, a, 0]}>
             <mesh position={[0, 0.065, 0.15]}>
               <boxGeometry args={[0.036, 0.028, 0.29]} />
-              <meshStandardMaterial color="#334155" metalness={0.74} roughness={0.3} />
+              <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.26} />
             </mesh>
             <mesh position={[0, 0.028, 0.28]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.026, 0.026, 0.028, 8]} />
+              <cylinderGeometry args={[0.028, 0.028, 0.034, 8]} />
               <meshStandardMaterial color="#0f172a" roughness={0.7} />
             </mesh>
           </group>
         );
       })}
-      {/* Dudukan Berkontur + Sandaran Melengkung + Headrest + Armrests */}
       <mesh geometry={seatGeom} position={[0, 0.47, 0]} castShadow>
-        <meshStandardMaterial color={accentColor} roughness={0.58} />
+        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color={accentColor} roughness={0.5} />
       </mesh>
-      <mesh geometry={backGeom} position={[0, 0.83, 0.21]} rotation={[Math.PI / 2 + 0.14, 0, 0]} castShadow>
-        <meshStandardMaterial color="#111827" roughness={0.72} />
+      <mesh
+        geometry={backShellGeom}
+        position={[0, 0.82, 0.02]}
+        rotation={[0.14, Math.PI, 0]}
+        castShadow
+      >
+        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.01} color="#111827" roughness={0.62} />
       </mesh>
-      <mesh geometry={headGeom} position={[0, 1.19, 0.24]} rotation={[Math.PI / 2 + 0.08, 0, 0]}>
-        <meshStandardMaterial color={accentColor} roughness={0.52} />
+      <mesh position={[0, 0.66, 0.26]}>
+        <boxGeometry args={[0.08, 0.34, 0.04]} />
+        <meshStandardMaterial color="#334155" metalness={0.76} roughness={0.26} />
+      </mesh>
+      <mesh geometry={headGeom} position={[0, 1.18, 0.25]} rotation={[Math.PI / 2 + 0.08, 0, 0]}>
+        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color={accentColor} roughness={0.46} />
       </mesh>
       {[-0.27, 0.27].map((xa, i) => (
         <group key={`oa-${i}`}>
           <mesh position={[xa, 0.65, 0.04]}>
-            <boxGeometry args={[0.048, 0.036, 0.32]} />
-            <meshStandardMaterial color="#0f172a" roughness={0.5} />
+            <boxGeometry args={[0.052, 0.036, 0.32]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.48} />
           </mesh>
           <mesh position={[xa, 0.56, 0.14]}>
             <boxGeometry args={[0.032, 0.18, 0.04]} />
-            <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
+            <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.24} />
           </mesh>
         </group>
       ))}
@@ -654,9 +1530,6 @@ export function SwivelOperatorChair({
   );
 }
 
-/**
- * Tanaman Hias Indoor Monstera / Fiddle-Leaf dalam Pot Keramik Matte (Melembutkan Sudut VIP & Break Room).
- */
 export function PottedMonsteraPlant({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
@@ -698,9 +1571,6 @@ export function PottedMonsteraPlant({ position }: { position: [number, number, n
   );
 }
 
-/**
- * Kulkas Minuman & Snack Pintu Kaca Menyala (Hollow Carcass + 4 Rak Botol Warna-Warni + Pintu Kaca).
- */
 export function IlluminatedGlassFridge({
   position,
   rotationY = 0,
@@ -715,7 +1585,6 @@ export function IlluminatedGlassFridge({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={[1, scaleY, 1]}>
-      {/* Rangka Berongga Hitam Matte */}
       <mesh position={[0, 0.94, -0.17]} castShadow>
         <boxGeometry args={[0.86, 1.88, 0.38]} />
         <meshStandardMaterial color="#111827" metalness={0.62} roughness={0.32} />
@@ -736,12 +1605,10 @@ export function IlluminatedGlassFridge({
         <boxGeometry args={[0.86, 0.28, 0.72]} />
         <meshStandardMaterial color="#111827" metalness={0.62} roughness={0.32} />
       </mesh>
-      {/* Dinding Dalam Menyala Dingin */}
       <mesh position={[0, 1.02, 0.03]}>
         <planeGeometry args={[0.74, 1.48]} />
         <meshBasicMaterial color="#e0f2fe" />
       </mesh>
-      {/* 4 Rak + Deretan Botol Minuman 3D */}
       {[0.44, 0.8, 1.16, 1.5].map((sy, si) => (
         <group key={`fshelf-${si}`}>
           <mesh position={[0, sy, 0.18]}>
@@ -759,7 +1626,6 @@ export function IlluminatedGlassFridge({
           ))}
         </group>
       ))}
-      {/* Pintu Kaca Depan + Gagang Chrome */}
       <mesh position={[0, 1.02, 0.355]}>
         <boxGeometry args={[0.76, 1.48, 0.025]} />
         <meshStandardMaterial
@@ -775,356 +1641,6 @@ export function IlluminatedGlassFridge({
         <cylinderGeometry args={[0.012, 0.012, 0.55, 8]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} />
       </mesh>
-    </group>
-  );
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-// V18 — KOMPONEN BARU: BentwoodBistroChair, SculptedBarStool,
-//        CafeTablewareProps, FineDiningPlaceSetting
-// ═══════════════════════════════════════════════════════════════
-
-/**
- * Kursi Kafe Bentwood Oak Lengkung — desain Thonet-inspired.
- * Rangka kayu oak melengkung + dudukan kulit cokelat hangat.
- */
-export function BentwoodBistroChair({
-  position,
-  rotationY = 0,
-  seatColor = "#7c5438",
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-  seatColor?: string;
-}) {
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.052, 0.42, 0.058, 0.02), []);
-  const backGeom = useMemo(() => getCurvedBackShellGeometry(0.26, 0.038, 0.52, Math.PI * 0.84), []);
-
-  const OAK = { color: "#b08b5e", roughness: 0.52, metalness: 0.0 };
-  const LEATHER = { color: seatColor, roughness: 0.62, metalness: 0.0 };
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Sandaran Punggung Melengkung */}
-      <mesh geometry={backGeom} position={[0, 0.98, -0.08]} castShadow>
-        <meshStandardMaterial {...OAK} />
-      </mesh>
-      {/* Dudukan Kulit */}
-      <mesh geometry={seatGeom} position={[0, 0.49, 0.0]} castShadow>
-        <meshStandardMaterial {...LEATHER} />
-      </mesh>
-      {/* Pipa Sandaran Kulit Tipis */}
-      <mesh position={[0, 0.49, 0.0]}>
-        <boxGeometry args={[0.46, 0.012, 0.44]} />
-        <meshStandardMaterial {...OAK} />
-      </mesh>
-      {/* 4 Kaki Kayu Oak Miring */}
-      {([ [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14] ] as [number, number][]).map(
-        ([lx, lz], ki) => (
-          <mesh
-            key={`leg-${ki}`}
-            position={[lx * 1.08, 0.24, lz * 1.08]}
-            rotation={[lz * 0.1, 0, lx * -0.1]}
-            castShadow
-          >
-            <cylinderGeometry args={[0.016, 0.019, 0.48, 7]} />
-            <meshStandardMaterial {...OAK} />
-          </mesh>
-        ),
-      )}
-      {/* Cross Stretcher Bawah */}
-      <mesh position={[0, 0.14, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <boxGeometry args={[0.0, 0.0, 0.0]} />
-      </mesh>
-      {[0, Math.PI / 2].map((ry, si) => (
-        <mesh key={`str-${si}`} position={[0, 0.14, 0]} rotation={[0, ry, 0]}>
-          <cylinderGeometry args={[0.011, 0.011, 0.26, 7]} />
-          <meshStandardMaterial {...OAK} />
-        </mesh>
-      ))}
-      {/* Ferrule Kuningan (Brass Ferrules) */}
-      {([ [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14] ] as [number, number][]).map(
-        ([lx, lz], ki) => (
-          <mesh key={`fer-${ki}`} position={[lx * 1.08, 0.015, lz * 1.08]}>
-            <cylinderGeometry args={[0.0205, 0.021, 0.025, 8]} />
-            <meshStandardMaterial color="#b8963e" metalness={0.78} roughness={0.26} />
-          </mesh>
-        ),
-      )}
-    </group>
-  );
-}
-
-/**
- * Kursi Bar Ergonomis Sculpted — dudukan cangkang organik + pijakan kaki melingkar.
- */
-export function SculptedBarStool({
-  position,
-  rotationY = 0,
-  seatHeight = 0.74,
-  color = "#2c2c2c",
-  seatColor,
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-  seatHeight?: number;
-  color?: string;
-  seatColor?: string;
-}) {
-  const shellGeom = useMemo(() => getCurvedBackShellGeometry(0.22, 0.045, 0.14, Math.PI * 1.28), []);
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.42, 0.065, 0.4, 0.07, 0.025), []);
-
-  const MAT_SEAT = { color: seatColor ?? color, roughness: 0.42, metalness: 0.0 };
-  const MAT_CHROME = { color: "#c8ced8", metalness: 0.86, roughness: 0.16 };
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Dudukan Organik */}
-      <mesh geometry={seatGeom} position={[0, seatHeight, 0]} castShadow>
-        <meshStandardMaterial {...MAT_SEAT} />
-      </mesh>
-      {/* Rim Shell Kontur */}
-      <mesh geometry={shellGeom} position={[0, seatHeight - 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <meshStandardMaterial {...MAT_SEAT} />
-      </mesh>
-      {/* Tiang Tengah Chrome */}
-      <mesh position={[0, seatHeight * 0.5, 0]} castShadow>
-        <cylinderGeometry args={[0.028, 0.034, seatHeight, 10]} />
-        <meshStandardMaterial {...MAT_CHROME} />
-      </mesh>
-      {/* Footrest Ring Melingkar */}
-      <mesh position={[0, seatHeight * 0.42, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.16, 0.014, 8, 24]} />
-        <meshStandardMaterial {...MAT_CHROME} />
-      </mesh>
-      {/* Base Spider 4 Kaki */}
-      {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((ang, bi) => (
-        <mesh
-          key={`base-${bi}`}
-          position={[Math.sin(ang) * 0.17, 0.028, Math.cos(ang) * 0.17]}
-          rotation={[0, ang, Math.PI * 0.08]}
-          castShadow
-        >
-          <cylinderGeometry args={[0.016, 0.022, 0.37, 7]} />
-          <meshStandardMaterial {...MAT_CHROME} />
-        </mesh>
-      ))}
-      {/* Rubber Foot */}
-      {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((ang, bi) => (
-        <mesh key={`foot-${bi}`} position={[Math.sin(ang) * 0.3, 0.012, Math.cos(ang) * 0.3]}>
-          <cylinderGeometry args={[0.023, 0.023, 0.016, 8]} />
-          <meshStandardMaterial color="#1a1a1a" roughness={0.8} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-/**
- * Micro-Props Meja Kafe: nampan, cangkir kopi es, tisu, vas mini — seed untuk variasi.
- */
-export function CafeTablewareProps({
-  position,
-  seed = 0,
-}: {
-  position: [number, number, number];
-  seed?: number;
-}) {
-  // Variasi berdasar seed agar tiap meja terasa beda
-  const hasGlass = seed % 3 !== 2;
-  const hasCup = seed % 2 === 0;
-  const hasTissue = seed % 4 !== 1;
-
-  const MAT_GLASS = { color: "#bae6fd", transparent: true as const, opacity: 0.44, roughness: 0.08, metalness: 0.14 };
-  const MAT_CERAMIC = { color: "#f0ede8", roughness: 0.28, metalness: 0.0 };
-  const MAT_CHROME = { color: "#dde3ec", metalness: 0.84, roughness: 0.18 };
-
-  return (
-    <group position={position}>
-      {/* Nampan Stainless */}
-      <mesh position={[0, 0.006, 0]}>
-        <cylinderGeometry args={[0.21, 0.19, 0.012, 16]} />
-        <meshStandardMaterial {...MAT_CHROME} />
-      </mesh>
-      {/* Gelas Es Kopi (iced coffee) */}
-      {hasGlass && (
-        <group position={[-0.06, 0, -0.04]}>
-          <mesh>
-            <cylinderGeometry args={[0.038, 0.032, 0.14, 12]} />
-            <meshStandardMaterial {...MAT_GLASS} />
-          </mesh>
-          {/* Es batu kecil */}
-          <mesh position={[0, 0.06, 0]}>
-            <boxGeometry args={[0.025, 0.025, 0.025]} />
-            <meshStandardMaterial color="#d0eeff" transparent opacity={0.6} roughness={0.1} />
-          </mesh>
-        </group>
-      )}
-      {/* Cangkir Kopi */}
-      {hasCup && (
-        <group position={[0.07, 0, 0.03]}>
-          <mesh>
-            <cylinderGeometry args={[0.034, 0.028, 0.072, 12]} />
-            <meshStandardMaterial {...MAT_CERAMIC} />
-          </mesh>
-          <mesh position={[0, 0.038, 0]}>
-            <cylinderGeometry args={[0.034, 0.034, 0.008, 12]} />
-            <meshStandardMaterial {...MAT_CERAMIC} />
-          </mesh>
-          {/* Kopi di dalam */}
-          <mesh position={[0, 0.034, 0]}>
-            <cylinderGeometry args={[0.028, 0.028, 0.004, 10]} />
-            <meshStandardMaterial color="#2c1a0e" roughness={0.6} />
-          </mesh>
-        </group>
-      )}
-      {/* Tempat Tisu */}
-      {hasTissue && (
-        <group position={[0.0, 0, -0.1]}>
-          <mesh>
-            <boxGeometry args={[0.09, 0.07, 0.07]} />
-            <meshStandardMaterial color="#f5f1ec" roughness={0.3} />
-          </mesh>
-          {/* Tisu keluar */}
-          <mesh position={[0, 0.038, 0]}>
-            <boxGeometry args={[0.055, 0.016, 0.004]} />
-            <meshStandardMaterial color="#f8f6f2" roughness={0.6} />
-          </mesh>
-        </group>
-      )}
-      {/* Vas Mini + Bunga */}
-      <group position={[seed % 2 === 0 ? 0.0 : -0.08, 0, seed % 2 === 0 ? 0.1 : 0.06]}>
-        <mesh>
-          <cylinderGeometry args={[0.022, 0.016, 0.055, 10]} />
-          <meshStandardMaterial color="#6b8fa0" roughness={0.44} />
-        </mesh>
-        {[0, 1, 2].map((fi) => (
-          <mesh
-            key={`fl-${fi}`}
-            position={[
-              Math.sin((fi / 3) * Math.PI * 2) * 0.018,
-              0.065 + fi * 0.012,
-              Math.cos((fi / 3) * Math.PI * 2) * 0.018,
-            ]}
-          >
-            <sphereGeometry args={[0.016, 7, 6]} />
-            <meshStandardMaterial
-              color={["#f9a8d4", "#fdba74", "#86efac"][fi]}
-              roughness={0.6}
-            />
-          </mesh>
-        ))}
-      </group>
-    </group>
-  );
-}
-
-/**
- * Fine Dining Place Setting — piring charger + gelas goblet + serbet + alat makan + vas tengah.
- */
-export function FineDiningPlaceSetting({
-  position,
-  rotationY = 0,
-  seed = 0,
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-  seed?: number;
-}) {
-  const MAT_PORSELEN = { color: "#f7f4ee", roughness: 0.14, metalness: 0.0 };
-  const MAT_SILVER = { color: "#d8dde6", metalness: 0.86, roughness: 0.18 };
-  const MAT_GLASS = { color: "#c8e0f4", transparent: true as const, opacity: 0.38, roughness: 0.06, metalness: 0.1 };
-  const napkinColor = ["#dbeafe", "#dcfce7", "#fce7f3", "#fef3c7"][seed % 4];
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Charger Plate (piring alas besar) */}
-      <mesh position={[0, 0.004, 0]}>
-        <cylinderGeometry args={[0.165, 0.158, 0.014, 20]} />
-        <meshStandardMaterial color="#c9bfad" metalness={0.52} roughness={0.3} />
-      </mesh>
-      {/* Piring Utama Porselen */}
-      <mesh position={[0, 0.016, 0]}>
-        <cylinderGeometry args={[0.13, 0.126, 0.018, 20]} />
-        <meshStandardMaterial {...MAT_PORSELEN} />
-      </mesh>
-      {/* Rim porselen lingkar dekorasi */}
-      <mesh position={[0, 0.025, 0]}>
-        <torusGeometry args={[0.118, 0.006, 6, 20]} />
-        <meshStandardMaterial color="#bfb5a2" roughness={0.3} />
-      </mesh>
-      {/* Gelas Goblet Anggur */}
-      <group position={[0.19, 0, 0.04]}>
-        <mesh position={[0, 0.08, 0]}>
-          <cylinderGeometry args={[0.044, 0.032, 0.12, 14]} />
-          <meshStandardMaterial {...MAT_GLASS} />
-        </mesh>
-        {/* Stem */}
-        <mesh position={[0, 0.016, 0]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.032, 8]} />
-          <meshStandardMaterial {...MAT_GLASS} />
-        </mesh>
-        {/* Base */}
-        <mesh position={[0, 0.004, 0]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.008, 12]} />
-          <meshStandardMaterial {...MAT_GLASS} />
-        </mesh>
-      </group>
-      {/* Serbet Lipat (folded napkin) */}
-      <group position={[-0.12, 0.022, 0.0]}>
-        <mesh rotation={[0, (seed % 3) * 0.42, 0]}>
-          <boxGeometry args={[0.07, 0.038, 0.04]} />
-          <meshStandardMaterial color={napkinColor} roughness={0.72} />
-        </mesh>
-        {/* Lipatan atas serbet */}
-        <mesh position={[0, 0.024, 0]} rotation={[0.22, 0, 0]}>
-          <boxGeometry args={[0.07, 0.006, 0.055]} />
-          <meshStandardMaterial color={napkinColor} roughness={0.68} />
-        </mesh>
-      </group>
-      {/* Fork (garpu) */}
-      <mesh position={[-0.195, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <boxGeometry args={[0.016, 0.001, 0.14]} />
-        <meshStandardMaterial {...MAT_SILVER} />
-      </mesh>
-      {[0, 1, 2, 3].map((ti) => (
-        <mesh key={`tine-${ti}`} position={[-0.204 + ti * 0.008, 0.004, -0.058]}>
-          <boxGeometry args={[0.004, 0.001, 0.028]} />
-          <meshStandardMaterial {...MAT_SILVER} />
-        </mesh>
-      ))}
-      {/* Knife (pisau) */}
-      <mesh position={[0.195, 0.004, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <boxGeometry args={[0.016, 0.001, 0.14]} />
-        <meshStandardMaterial {...MAT_SILVER} />
-      </mesh>
-      {/* Spoon (sendok) */}
-      <mesh position={[0.215, 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <boxGeometry args={[0.012, 0.001, 0.13]} />
-        <meshStandardMaterial {...MAT_SILVER} />
-      </mesh>
-      <mesh position={[0.215, 0.012, -0.055]} scale={[1, 0.42, 1]}>
-        <sphereGeometry args={[0.018, 10, 7]} />
-        <meshStandardMaterial {...MAT_SILVER} />
-      </mesh>
-      {/* Lilin Tengah (candle centerpiece) */}
-      <group position={[0, 0, 0.14]}>
-        <mesh position={[0, 0.062, 0]}>
-          <cylinderGeometry args={[0.016, 0.018, 0.12, 10]} />
-          <meshStandardMaterial color="#f9f5ed" roughness={0.6} />
-        </mesh>
-        {/* Flame */}
-        <mesh position={[0, 0.132, 0]} scale={[1, 1.4, 1]}>
-          <coneGeometry args={[0.008, 0.028, 8]} />
-          <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={1.2} />
-        </mesh>
-        {/* Candle holder */}
-        <mesh position={[0, 0.016, 0]}>
-          <cylinderGeometry args={[0.028, 0.026, 0.032, 10]} />
-          <meshStandardMaterial color="#c8bfa8" metalness={0.44} roughness={0.4} />
-        </mesh>
-      </group>
     </group>
   );
 }
