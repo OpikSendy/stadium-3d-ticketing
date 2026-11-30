@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import {
-  createCctvFeedTexture,
   createEvacMapTexture,
   createServerRackTexture,
   createShiftRosterTexture,
@@ -18,6 +17,66 @@ import {
   getCurvedConsoleArcGeometry,
 } from "./OrganicFurnitureGeometry";
 import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
+import {
+  CCTV_FEED_SPECS,
+  CctvCameraId,
+  getCctvLiveTexture,
+  triggerCctvMonitorSelect,
+} from "./shared/StadiumCctvNetwork";
+
+function createCctvHudOverlayTexture(camId: string, title: string): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 288;
+  const g = c.getContext("2d");
+  if (g) {
+    g.clearRect(0, 0, 512, 288);
+    // Bar atas semi-transparan
+    g.fillStyle = "rgba(9, 13, 22, 0.56)";
+    g.fillRect(0, 0, 512, 42);
+    // Titik merah REC + kode kamera
+    g.fillStyle = "#ef4444";
+    g.beginPath();
+    g.arc(22, 21, 7, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#f8fafc";
+    g.font = "bold 18px monospace";
+    g.fillText(`${camId} · ${title}`, 38, 27);
+    g.fillStyle = "#34d399";
+    g.font = "bold 15px monospace";
+    g.fillText("LIVE", 454, 26);
+
+    // Bracket sudut viewfinder
+    g.strokeStyle = "rgba(52, 211, 153, 0.72)";
+    g.lineWidth = 3;
+    const m = 12;
+    const l = 22;
+    g.beginPath();
+    g.moveTo(m, 52 + l);
+    g.lineTo(m, 52);
+    g.lineTo(m + l, 52);
+    g.moveTo(512 - m - l, 52);
+    g.lineTo(512 - m, 52);
+    g.lineTo(512 - m, 52 + l);
+    g.moveTo(m, 288 - m - l);
+    g.lineTo(m, 288 - m);
+    g.lineTo(m + l, 288 - m);
+    g.moveTo(512 - m - l, 288 - m);
+    g.lineTo(512 - m, 288 - m);
+    g.lineTo(512 - m, 288 - m - l);
+    g.stroke();
+
+    // Hint klik halus di bawah
+    g.fillStyle = "rgba(15, 23, 42, 0.55)";
+    g.fillRect(354, 254, 146, 22);
+    g.fillStyle = "#e2e8f0";
+    g.font = "bold 12px sans-serif";
+    g.fillText("KLIK PANTAU POV", 365, 269);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 /**
  * V12 Stage 2A — Relocated Security, Referee & CCTV Command Center + 24H Staff Break Lounge
@@ -33,25 +92,14 @@ export function ArenaSecurityCenterMesh({
   isCutawayOverview: boolean;
   lightsActive: boolean;
 }) {
+  const [hoveredCam, setHoveredCam] = useState<CctvCameraId | null>(null);
+
   const camFeeds = useMemo(() => {
     if (typeof document === "undefined") return [];
-    const specs: Array<{
-      id: string;
-      title: string;
-      type: "court" | "tunnel" | "gates" | "stands" | "vip" | "telemetry";
-      col: number;
-      row: number;
-    }> = [
-      { id: "CAM-01", title: "MAIN COURT", type: "court", col: -1, row: 1 },
-      { id: "CAM-02", title: "BUS CORRIDOR & MIX ZONE", type: "tunnel", col: 0, row: 1 },
-      { id: "CAM-03", title: "MAIN GATE TURNSTILES", type: "gates", col: 1, row: 1 },
-      { id: "CAM-04", title: "EAST & WEST STANDS", type: "stands", col: -1, row: 0 },
-      { id: "CAM-05", title: "SKY-LOUNGE CORRIDOR", type: "vip", col: 0, row: 0 },
-      { id: "CAM-06", title: "ACCESS TELEMETRY", type: "telemetry", col: 1, row: 0 },
-    ];
-    return specs.map((s) => ({
+    return CCTV_FEED_SPECS.map((s) => ({
       ...s,
-      tex: createCctvFeedTexture(s.id, s.title, s.type),
+      liveTex: getCctvLiveTexture(s.id),
+      overlayTex: createCctvHudOverlayTexture(s.id, s.title),
     }));
   }, []);
 
@@ -87,7 +135,7 @@ export function ArenaSecurityCenterMesh({
 
   useEffect(() => {
     return () => {
-      camFeeds.forEach((c) => c.tex.dispose());
+      camFeeds.forEach((c) => c.overlayTex.dispose());
       rackTex?.dispose();
       shiftTex?.dispose();
       evacTex?.dispose();
@@ -183,15 +231,47 @@ export function ArenaSecurityCenterMesh({
         const x = 0.65 + cam.col * 1.94;
         const z = -3.09 + Math.abs(cam.col) * 0.1;
         const y = cam.row === 1 ? 2.62 : 1.52;
+        const isHov = hoveredCam === cam.id;
         return (
-          <group key={`cam-${ci}`} position={[x, y, z]} rotation={[0, angle, 0]}>
+          <group
+            key={`cam-${ci}`}
+            position={[x, y, z]}
+            rotation={[0, angle, 0]}
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerCctvMonitorSelect(cam.id);
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHoveredCam(cam.id);
+              document.body.style.cursor = "pointer";
+            }}
+            onPointerOut={() => {
+              setHoveredCam((cur) => (cur === cam.id ? null : cur));
+              document.body.style.cursor = "auto";
+            }}
+          >
             <mesh>
               <boxGeometry args={[1.84, 1.02, 0.06]} />
-              <meshStandardMaterial color="#0f172a" metalness={0.6} roughness={0.3} />
+              <meshStandardMaterial
+                color={isHov ? "#10b981" : "#0f172a"}
+                emissive={isHov ? "#059669" : "#000000"}
+                emissiveIntensity={isHov ? 0.5 : 0}
+                metalness={0.6}
+                roughness={0.3}
+              />
             </mesh>
-            <mesh position={[0, 0, 0.036]}>
+            {/* Live 3D RenderTarget Feed */}
+            {cam.liveTex && (
+              <mesh position={[0, 0, 0.034]}>
+                <planeGeometry args={[1.76, 0.94]} />
+                <meshBasicMaterial map={cam.liveTex} />
+              </mesh>
+            )}
+            {/* Overlay HUD NVR Transparan */}
+            <mesh position={[0, 0, 0.039]}>
               <planeGeometry args={[1.76, 0.94]} />
-              <meshBasicMaterial map={cam.tex} />
+              <meshBasicMaterial map={cam.overlayTex} transparent depthWrite={false} />
             </mesh>
           </group>
         );
@@ -226,12 +306,21 @@ export function ArenaSecurityCenterMesh({
                     <boxGeometry args={[0.42, 0.25, 0.024]} />
                     <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.35} />
                   </mesh>
-                  {camFeeds.length > 0 && (
-                    <mesh position={[0, 0, 0.015]}>
-                      <planeGeometry args={[0.38, 0.21]} />
-                      <meshBasicMaterial map={camFeeds[(idx + mi * 3) % camFeeds.length].tex} />
-                    </mesh>
-                  )}
+                  {camFeeds.length > 0 && (() => {
+                    const feed = camFeeds[(idx + mi * 3) % camFeeds.length];
+                    return (
+                      <mesh
+                        position={[0, 0, 0.015]}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          triggerCctvMonitorSelect(feed.id);
+                        }}
+                      >
+                        <planeGeometry args={[0.38, 0.21]} />
+                        <meshBasicMaterial map={feed.liveTex || feed.overlayTex} />
+                      </mesh>
+                    );
+                  })()}
                   <mesh position={[0, -0.15, -0.02]}>
                     <boxGeometry args={[0.042, 0.18, 0.04]} />
                     <meshStandardMaterial color="#334155" metalness={0.7} />
