@@ -59,6 +59,150 @@ function QueueStanchionRow({
   );
 }
 
+/**
+ * Jalur Antrean Zig-Zag 2-Lajur di Depan Box Office (Stainless + Pita Emerald + Papan Antrean).
+ */
+function ZigZagBoxOfficeQueue({
+  position,
+  signTex,
+}: {
+  position: [number, number, number];
+  signTex: THREE.CanvasTexture | null;
+}) {
+  const Post = ({ x, z }: { x: number; z: number }) => (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 0.02, 0]} receiveShadow>
+        <cylinderGeometry args={[0.15, 0.16, 0.04, 14]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.48, 0]} castShadow>
+        <cylinderGeometry args={[0.026, 0.03, 0.92, 10]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.18} />
+      </mesh>
+    </group>
+  );
+
+  const Belt = ({ a, b }: { a: [number, number]; b: [number, number] }) => {
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    return (
+      <mesh
+        position={[(a[0] + b[0]) / 2, 0.82, (a[1] + b[1]) / 2]}
+        rotation={[0, -Math.atan2(dz, dx), 0]}
+      >
+        <boxGeometry args={[Math.max(0.1, len - 0.06), 0.052, 0.012]} />
+        <meshStandardMaterial color="#059669" roughness={0.65} />
+      </mesh>
+    );
+  };
+
+  // Zig-zag 2 baris rapi: depan z=+1.85, tengah z=+0.95, belakang terbuka menghadap meja Box Office
+  return (
+    <group position={position}>
+      {/* Baris Depan (masuk dari sisi kanan x=+2.2) */}
+      <Post x={-2.3} z={1.85} />
+      <Post x={-0.6} z={1.85} />
+      <Post x={1.1} z={1.85} />
+      <Belt a={[-2.3, 1.85]} b={[-0.6, 1.85]} />
+      <Belt a={[-0.6, 1.85]} b={[1.1, 1.85]} />
+
+      {/* Penutup Samping Kiri & Kanan */}
+      <Post x={-2.3} z={0.85} />
+      <Post x={2.2} z={0.85} />
+      <Belt a={[-2.3, 1.85]} b={[-2.3, 0.85]} />
+
+      {/* Sekat Tengah Zig-Zag (berbelok ke kiri lalu maju ke loket) */}
+      <Post x={-0.8} z={0.95} />
+      <Post x={0.7} z={0.95} />
+      <Post x={2.2} z={0.95} />
+      <Belt a={[-0.8, 0.95]} b={[0.7, 0.95]} />
+      <Belt a={[0.7, 0.95]} b={[2.2, 0.95]} />
+
+      {/* Papan Kecil "ANTRIAN TIKET" di Tiang Masuk Kanan */}
+      {signTex && (
+        <group position={[2.2, 1.12, 0.95]}>
+          <mesh>
+            <boxGeometry args={[0.42, 0.28, 0.03]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0, 0.02]}>
+            <planeGeometry args={[0.38, 0.23]} />
+            <meshBasicMaterial map={signTex} />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
+
+/**
+ * Keset Pintu Masuk Karet Berbingkai Aluminium + Rak Payung Stainless.
+ */
+function EntranceFloorMat({
+  position,
+  width,
+  depth,
+  rotY = 0,
+}: {
+  position: [number, number, number];
+  width: number;
+  depth: number;
+  rotY?: number;
+}) {
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      <mesh position={[0, 0.008, 0]} receiveShadow>
+        <boxGeometry args={[width + 0.08, 0.014, depth + 0.08]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.75} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 0.012, 0]} receiveShadow>
+        <boxGeometry args={[width, 0.016, depth]} />
+        <meshStandardMaterial color="#1f242c" roughness={0.95} />
+      </mesh>
+    </group>
+  );
+}
+
+function StandingDirectoryKiosk({
+  position,
+  rotY = 0,
+  screenTex,
+}: {
+  position: [number, number, number];
+  rotY?: number;
+  screenTex: THREE.CanvasTexture | null;
+}) {
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      <mesh position={[0, 0.03, 0]} receiveShadow>
+        <boxGeometry args={[0.78, 0.06, 0.46]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.32} />
+      </mesh>
+      <mesh position={[0, 0.96, 0]} castShadow>
+        <boxGeometry args={[0.68, 1.82, 0.12]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.34} />
+      </mesh>
+      <mesh position={[0, 1.88, 0]}>
+        <boxGeometry args={[0.7, 0.04, 0.14]} />
+        <meshStandardMaterial color="#059669" roughness={0.35} />
+      </mesh>
+      {screenTex && (
+        <>
+          <mesh position={[0, 1.14, 0.066]}>
+            <planeGeometry args={[0.58, 1.04]} />
+            <meshBasicMaterial map={screenTex} />
+          </mesh>
+          <mesh position={[0, 1.14, -0.066]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[0.58, 1.04]} />
+            <meshBasicMaterial map={screenTex} />
+          </mesh>
+        </>
+      )}
+    </group>
+  );
+}
+
 export function SouthAtriumLobby({
   isDaylight,
   isCutawayOverview,
@@ -164,6 +308,34 @@ export function SouthAtriumLobby({
     () => (typeof document !== "undefined" ? createJerseyTexture("7", "away") : null),
     [],
   );
+  const queueSignTex = useMemo(
+    () =>
+      typeof document !== "undefined"
+        ? createSignTexture("ANTRIAN TIKET", {
+            width: 384,
+            height: 224,
+            bg: "#064e3b",
+            fg: "#fef3c7",
+            fontSize: 44,
+            border: "#10b981",
+          })
+        : null,
+    [],
+  );
+  const directoryKioskTex = useMemo(
+    () =>
+      typeof document !== "undefined"
+        ? createSignTexture("PETA ARENA  ·  GATE A–D · MUSHOLA · FOOD HALL", {
+            width: 512,
+            height: 896,
+            bg: "#090d16",
+            fg: "#34d399",
+            fontSize: 32,
+            border: "#059669",
+          })
+        : null,
+    [],
+  );
 
   useEffect(() => {
     return () => {
@@ -177,6 +349,8 @@ export function SouthAtriumLobby({
       foodHallDirTex?.dispose();
       homeJerseyTex?.dispose();
       awayJerseyTex?.dispose();
+      queueSignTex?.dispose();
+      directoryKioskTex?.dispose();
     };
   }, [
     atriumTerrazzo,
@@ -189,6 +363,8 @@ export function SouthAtriumLobby({
     foodHallDirTex,
     homeJerseyTex,
     awayJerseyTex,
+    queueSignTex,
+    directoryKioskTex,
   ]);
 
   const turnstilePedestalXs = [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0];
@@ -258,6 +434,23 @@ export function SouthAtriumLobby({
           metalness={0.04}
         />
       </mesh>
+      {/* V19: Keset Pintu Masuk Utama & Portal Food Hall + Rak Payung + 2 Digital Directory Kiosk */}
+      <EntranceFloorMat position={[0, 0.016, 53.35]} width={11.8} depth={1.75} />
+      <EntranceFloorMat position={[25.15, 0.016, 51.5]} width={1.05} depth={3.1} />
+      {[-7.55, 7.55].map((ux, ui) => (
+        <group key={`umbst-${ui}`} position={[ux, 0.016, 53.05]}>
+          <mesh position={[0, 0.34, 0]} castShadow>
+            <cylinderGeometry args={[0.16, 0.14, 0.68, 12]} />
+            <meshStandardMaterial color="#334155" metalness={0.76} roughness={0.28} />
+          </mesh>
+          <mesh position={[0.04, 0.54, 0]} rotation={[0, 0, -0.14]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.56, 8]} />
+            <meshStandardMaterial color={ui === 0 ? "#059669" : "#1d4ed8"} roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+      <StandingDirectoryKiosk position={[-9.8, 0.016, 52.0]} rotY={0.24} screenTex={directoryKioskTex} />
+      <StandingDirectoryKiosk position={[9.8, 0.016, 52.0]} rotY={-0.24} screenTex={directoryKioskTex} />
 
       {/* Dinding Samping Barat Atrium (solid) */}
       <mesh position={[-25.9, 2.9, atriumCenterZ - 0.1]} castShadow receiveShadow>
@@ -410,6 +603,8 @@ export function SouthAtriumLobby({
         <OvalWalnutCoffeeTable position={[-4.2, 0.02, 2.2]} rotationY={Math.PI / 2} rx={0.62} rz={0.38} />
         <PottedMonsteraPlant position={[-5.6, 0.02, 4.1]} />
         <PottedMonsteraPlant position={[4.1, 0.02, -1.6]} />
+        {/* V19: Tiang Antrean Zig-Zag 2-Lajur Depan Box Office */}
+        <ZigZagBoxOfficeQueue position={[0, 0.016, 0.55]} signTex={queueSignTex} />
       </group>
 
       {/* ==================== 4. SAYAP TIMUR ATRIUM: GARUDA OFFICIAL STORE & LOUNGE ==================== */}
@@ -560,6 +755,8 @@ export function SouthAtriumLobby({
         {/* Barisan Tiang Antrean Stanchions Kiri & Kanan sebelum Speed-Gate */}
         <QueueStanchionRow z={2.6} xs={[-7.6, -5.8, -4.0]} />
         <QueueStanchionRow z={2.6} xs={[4.0, 5.8, 7.6]} />
+        <QueueStanchionRow z={1.55} xs={[-7.6, -5.8]} />
+        <QueueStanchionRow z={1.55} xs={[5.8, 7.6]} />
       </group>
     </group>
   );
