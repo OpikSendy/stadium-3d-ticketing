@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { createBrushedHeaderTexture } from "./ArenaTextures";
 import {
   IlluminatedGlassFridge,
+  SculptedBarStool,
   getBeveledPadGeometry,
   getCurvedBackShellGeometry,
 } from "./OrganicFurnitureGeometry";
@@ -31,8 +32,10 @@ function DenseProLockerBay({
 }) {
   const seatPadGeom = useMemo(() => getBeveledPadGeometry(0.86, 0.11, 0.56, 0.06, 0.03), []);
   const backPadGeom = useMemo(() => getBeveledPadGeometry(0.84, 0.08, 0.42, 0.06, 0.025), []);
+  const headPadGeom = useMemo(() => getBeveledPadGeometry(0.54, 0.065, 0.16, 0.05, 0.02), []);
   const duffelGeom = useMemo(() => getBeveledPadGeometry(0.56, 0.24, 0.34, 0.09, 0.055), []);
   const towelGeom = useMemo(() => getBeveledPadGeometry(0.28, 0.08, 0.24, 0.04, 0.02), []);
+  const bootUpperGeom = useMemo(() => getBeveledPadGeometry(0.1, 0.072, 0.24, 0.042, 0.022), []);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
@@ -106,8 +109,13 @@ function DenseProLockerBay({
         </group>
       )}
 
+      {/* Bantalan Duduk, Sandaran Punggung + Headrest Pad & Aksen Jahitan */}
       <mesh geometry={seatPadGeom} position={[0, 0.49, 0.06]} castShadow receiveShadow>
         <meshStandardMaterial color="#20242d" roughness={0.42} />
+      </mesh>
+      <mesh position={[0, 0.548, 0.29]}>
+        <boxGeometry args={[0.74, 0.012, 0.02]} />
+        <meshStandardMaterial color={accentColor} roughness={0.4} />
       </mesh>
       <mesh
         geometry={backPadGeom}
@@ -115,6 +123,13 @@ function DenseProLockerBay({
         rotation={[Math.PI / 2 - 0.08, 0, 0]}
       >
         <meshStandardMaterial color="#1c2028" roughness={0.44} />
+      </mesh>
+      <mesh
+        geometry={headPadGeom}
+        position={[0, 1.02, -0.28]}
+        rotation={[Math.PI / 2 - 0.06, 0, 0]}
+      >
+        <meshStandardMaterial color="#242934" roughness={0.42} />
       </mesh>
       <mesh geometry={towelGeom} position={[0.22, 0.58, 0.08]}>
         <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
@@ -128,15 +143,24 @@ function DenseProLockerBay({
         <boxGeometry args={[0.94, 0.06, 0.68]} />
         <meshStandardMaterial map={woodTex || undefined} color={woodTint} roughness={0.62} />
       </mesh>
+
+      {/* V19 Sculpted Futsal Boots (Outsole Karet + Upper Membulat + Collar & Laces) */}
       {[-0.14, 0.14].map((xb, bi) => (
-        <group key={`boot-${bi}`} position={[xb, 0.12, 0.06]}>
-          <mesh position={[0, -0.025, 0]}>
-            <boxGeometry args={[0.11, 0.03, 0.27]} />
-            <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
+        <group key={`boot-${bi}`} position={[xb, 0.115, 0.06]} rotation={[0, bi === 0 ? 0.06 : -0.06, 0]}>
+          <mesh position={[0, -0.022, 0.005]}>
+            <boxGeometry args={[0.105, 0.024, 0.26]} />
+            <meshStandardMaterial color="#d97706" roughness={0.78} />
           </mesh>
-          <mesh position={[0, 0.025, -0.02]}>
-            <boxGeometry args={[0.1, 0.08, 0.23]} />
-            <meshStandardMaterial color={bootColor} roughness={0.48} />
+          <mesh geometry={bootUpperGeom} position={[0, 0.018, -0.005]} castShadow>
+            <meshStandardMaterial color={bootColor} roughness={0.44} />
+          </mesh>
+          <mesh position={[0, 0.055, -0.075]}>
+            <cylinderGeometry args={[0.044, 0.048, 0.042, 10]} />
+            <meshStandardMaterial color="#111827" roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0.056, 0.02]} rotation={[0.22, 0, 0]}>
+            <boxGeometry args={[0.048, 0.012, 0.09]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.6} />
           </mesh>
         </group>
       ))}
@@ -181,35 +205,83 @@ function LShapeCornerCabinet({
   );
 }
 
-function OrganicTacticalChair({
+/**
+ * V19 — PRO TACTICAL BRIEFING CHAIR (Cantilever Sled-Base Sport Chair + Padded Armrests + Lumbar + Club Accent):
+ * Orientasi native: sandaran di -Z, bukaan duduk menghadap +Z.
+ */
+function ProTacticalBriefingChair({
   position,
   rotationY = Math.PI,
+  accentColor = "#dc2626",
 }: {
   position: [number, number, number];
   rotationY?: number;
+  accentColor?: string;
 }) {
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.075, 0.46, 0.12, 0.024), []);
-  const backShell = useMemo(() => getCurvedBackShellGeometry(0.28, 0.045, 0.36, Math.PI * 0.85), []);
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.088, 0.48, 0.12, 0.028), []);
+  const backShell = useMemo(() => getCurvedBackShellGeometry(0.28, 0.048, 0.44, Math.PI * 0.88), []);
+  const lumbarGeom = useMemo(() => getBeveledPadGeometry(0.32, 0.055, 0.14, 0.04, 0.018), []);
+  const armPadGeom = useMemo(() => getBeveledPadGeometry(0.058, 0.034, 0.3, 0.022, 0.01), []);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {[-0.21, 0.21].map((lx, i) => (
-        <React.Fragment key={`clg-${i}`}>
-          <mesh position={[lx, 0.22, -0.17]}>
-            <cylinderGeometry args={[0.014, 0.011, 0.44, 8]} />
-            <meshStandardMaterial color="#111827" metalness={0.74} roughness={0.28} />
+      {/* Rangka Cantilever Sled-Base Baja Matte Black */}
+      {[-0.23, 0.23].map((lx, i) => (
+        <group key={`sled-${i}`} position={[lx, 0, 0]}>
+          {/* Rel Dasar Lantai + Bantalan Karet Anti-Gores */}
+          <mesh position={[0, 0.02, 0.01]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.015, 0.015, 0.46, 8]} />
+            <meshStandardMaterial color="#181c24" metalness={0.78} roughness={0.28} />
           </mesh>
-          <mesh position={[lx, 0.22, 0.18]}>
-            <cylinderGeometry args={[0.014, 0.011, 0.44, 8]} />
-            <meshStandardMaterial color="#111827" metalness={0.74} roughness={0.28} />
+          {/* Kaki Vertikal Depan */}
+          <mesh position={[0, 0.22, 0.21]} rotation={[-0.08, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.015, 0.015, 0.42, 8]} />
+            <meshStandardMaterial color="#181c24" metalness={0.78} roughness={0.28} />
           </mesh>
-        </React.Fragment>
+          {/* Palang Samping Bawah Dudukan */}
+          <mesh position={[0, 0.41, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.014, 0.014, 0.38, 8]} />
+            <meshStandardMaterial color="#181c24" metalness={0.78} roughness={0.28} />
+          </mesh>
+          {/* Penopang & Bantalan Armrest */}
+          <mesh position={[0.02 * Math.sign(lx), 0.52, -0.06]} castShadow>
+            <cylinderGeometry args={[0.013, 0.013, 0.21, 8]} />
+            <meshStandardMaterial color="#334155" metalness={0.76} roughness={0.28} />
+          </mesh>
+          <mesh geometry={armPadGeom} position={[0.03 * Math.sign(lx), 0.63, -0.02]} castShadow>
+            <meshStandardMaterial color="#151921" roughness={0.46} />
+          </mesh>
+        </group>
       ))}
-      <mesh geometry={seatGeom} position={[0, 0.45, 0.02]} castShadow>
-        <meshStandardMaterial color="#1d222b" roughness={0.44} />
+      {/* Palang Penghubung Belakang Bawah & Penyangga Punggung */}
+      <mesh position={[0, 0.02, -0.21]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.015, 0.015, 0.46, 8]} />
+        <meshStandardMaterial color="#181c24" metalness={0.78} roughness={0.28} />
       </mesh>
-      <mesh geometry={backShell} position={[0, 0.72, -0.1]} rotation={[-0.12, 0, 0]} castShadow>
+      <mesh position={[0, 0.41, -0.15]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.014, 0.014, 0.46, 8]} />
+        <meshStandardMaterial color="#181c24" metalness={0.78} roughness={0.28} />
+      </mesh>
+
+      {/* Dudukan Kulit Sport Ber-bevel + Strip Aksen Depan */}
+      <mesh geometry={seatGeom} position={[0, 0.46, 0.02]} castShadow receiveShadow>
+        <meshStandardMaterial color="#1e232d" roughness={0.42} />
+      </mesh>
+      <mesh position={[0, 0.46, 0.258]}>
+        <boxGeometry args={[0.34, 0.016, 0.012]} />
+        <meshStandardMaterial color={accentColor} roughness={0.38} />
+      </mesh>
+
+      {/* Cangkang Sandaran Lengkung Ergonomis + Lumbar Pad + Strip Identitas Klub di Belakang */}
+      <mesh geometry={backShell} position={[0, 0.74, -0.09]} rotation={[-0.12, 0, 0]} castShadow>
         <meshStandardMaterial color="#151921" roughness={0.42} />
+      </mesh>
+      <mesh geometry={lumbarGeom} position={[0, 0.63, -0.19]} rotation={[Math.PI / 2 - 0.14, 0, 0]}>
+        <meshStandardMaterial color="#252b37" roughness={0.46} />
+      </mesh>
+      <mesh position={[0, 0.75, -0.28]} rotation={[-0.12, 0, 0]}>
+        <boxGeometry args={[0.075, 0.34, 0.022]} />
+        <meshStandardMaterial color={accentColor} roughness={0.36} />
       </mesh>
     </group>
   );
@@ -241,12 +313,34 @@ function CenterTeamEquipmentIsland({
         <meshStandardMaterial color="#1e222b" roughness={0.42} />
       </mesh>
 
-      <mesh geometry={bibPad} position={[-0.4, 0.59, -0.05]} rotation={[0, 0.08, 0]}>
+      <mesh geometry={bibPad} position={[-0.48, 0.59, -0.05]} rotation={[0, 0.08, 0]}>
         <meshStandardMaterial color="#2563eb" roughness={0.86} />
       </mesh>
-      <mesh geometry={bibPad} position={[0.36, 0.59, 0.04]} rotation={[0, -0.06, 0]}>
+      <mesh geometry={bibPad} position={[0.42, 0.59, 0.04]} rotation={[0, -0.06, 0]}>
         <meshStandardMaterial color="#eab308" roughness={0.86} />
       </mesh>
+
+      {/* V19 Micro-Props: Tactical Tablet di Stand + Sepasang Shin Guards */}
+      <group position={[-0.02, 0.55, 0.06]} rotation={[0, 0.18, 0]}>
+        <mesh position={[0, 0.08, 0]} rotation={[-0.42, 0, 0]} castShadow>
+          <boxGeometry args={[0.26, 0.18, 0.016]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 0.082, 0.01]} rotation={[-0.42, 0, 0]}>
+          <planeGeometry args={[0.23, 0.15]} />
+          <meshBasicMaterial color="#10b981" />
+        </mesh>
+      </group>
+      {[-0.12, 0.04].map((xs, si) => (
+        <mesh
+          key={`sg-${si}`}
+          position={[0.84 + xs, 0.56, -0.14]}
+          rotation={[0, 0.35 + si * 0.4, 0]}
+        >
+          <boxGeometry args={[0.085, 0.024, 0.16]} />
+          <meshStandardMaterial color={accentColor} roughness={0.4} />
+        </mesh>
+      ))}
 
       <group position={[0, 0, -0.64]}>
         <mesh position={[-0.72, 0.26, 0]}>
@@ -411,21 +505,19 @@ function SeparatePhysioAndMiniGymRoom({
 
   return (
     <group>
-      {/* Lantai Karet Gym Anti-Selip Gelap (x = -48.5 .. -35.5, |z| = 18.5 .. 23.8) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-42.0, 0.028, zSign * 21.15]} receiveShadow>
         <planeGeometry args={[12.85, 5.2]} />
         <meshStandardMaterial color="#1d222b" roughness={0.88} metalness={0.05} />
       </mesh>
-      {/* Strip Ambang Aluminium Pintu Geser Gym (x = -44.1 .. -41.1, |z| = 18.5) */}
       <mesh position={[-42.6, 0.034, zSign * 18.5]}>
         <boxGeometry args={[2.9, 0.02, 0.16]} />
         <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.25} />
       </mesh>
 
-      {/* ZONA BARAT GYM: 2 MEJA PIJAT FISIOTERAPI + TROLI MEDIS + FOAM ROLLERS & KETTLEBELLS */}
       <PhysioMassageTable position={[-46.9, 0.028, zSign * 20.0]} rotationY={0} />
       <PhysioMassageTable position={[-46.9, 0.028, zSign * 22.15]} rotationY={0} />
 
+      {/* Troli Medis + Kotak P3K + Botol Cold Spray + Gulungan Kinesio Tape */}
       <group position={[-47.35, 0.028, zSign * 21.08]}>
         {[0.24, 0.76].map((sy, i) => (
           <mesh key={`trsh-${i}`} position={[0, sy, 0]} castShadow>
@@ -456,10 +548,17 @@ function SeparatePhysioAndMiniGymRoom({
           <boxGeometry args={[0.01, 0.09, 0.03]} />
           <meshBasicMaterial color="#dc2626" />
         </mesh>
-        <mesh position={[0.04, 0.89, 0.16]}>
+        <mesh position={[0.04, 0.89, 0.14]}>
           <cylinderGeometry args={[0.034, 0.034, 0.22, 10]} />
           <meshStandardMaterial color="#38bdf8" roughness={0.3} />
         </mesh>
+        {/* Gulungan Kinesio Tape */}
+        {[-0.08, 0.08].map((xt, ti) => (
+          <mesh key={`ktape-${ti}`} position={[xt, 0.81, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.038, 0.014, 8, 14]} />
+            <meshStandardMaterial color={ti === 0 ? "#0ea5e9" : "#111827"} roughness={0.78} />
+          </mesh>
+        ))}
       </group>
 
       {/* Rak Foam Roller & Kettlebells */}
@@ -488,7 +587,7 @@ function SeparatePhysioAndMiniGymRoom({
         ))}
       </group>
 
-      {/* ZONA TIMUR GYM: BACKLIT WALL MIRROR + DUMBBELL RACK + WEIGHT BENCH + 2 SPIN BIKES */}
+      {/* Backlit Wall Mirror + Dumbbell Rack + Weight Bench + 2 Spin Bikes */}
       <group position={[-40.2, 1.56, zSign * 23.62]} rotation={[0, mirrorRotY, 0]}>
         <mesh position={[0, 0, -0.02]}>
           <planeGeometry args={[4.45, 2.38]} />
@@ -500,7 +599,6 @@ function SeparatePhysioAndMiniGymRoom({
         </mesh>
       </group>
 
-      {/* 2-Tier Chrome Dumbbell Rack + 10 Hex Dumbbells */}
       <group position={[-40.2, 0.028, zSign * 23.02]} rotation={[0, mirrorRotY, 0]}>
         <mesh position={[-1.08, 0.42, 0]}>
           <boxGeometry args={[0.08, 0.84, 0.46]} />
@@ -537,7 +635,6 @@ function SeparatePhysioAndMiniGymRoom({
         ))}
       </group>
 
-      {/* Adjustable Pro Weight Bench */}
       <group position={[-40.5, 0.028, zSign * 21.1]} rotation={[0, zSign * 0.18, 0]}>
         <mesh position={[0, 0.24, 0]}>
           <boxGeometry args={[1.02, 0.06, 0.08]} />
@@ -560,7 +657,6 @@ function SeparatePhysioAndMiniGymRoom({
         </mesh>
       </group>
 
-      {/* 2 Pro Indoor Warm-Up Spin Bikes */}
       <ProIndoorSpinBike
         position={[-37.1, 0.028, zSign * 20.35]}
         rotationY={-Math.PI / 2}
@@ -576,10 +672,8 @@ function SeparatePhysioAndMiniGymRoom({
 }
 
 /**
- * V12 Stage 2A — 1 Sayap Suite Ruang Ganti & Mini-Gym (Home BTS Z > 0 | Away BSP Z < 0):
- * - SUB-RUANG A (x = -48.5..-35.5, |z| = 6.95..18.5): 13-Unit Pro Lockers L-Shape + Center Island + 75" Tactical Screen + 8 Kursi Taktik
- * - SUB-RUANG B (x = -48.5..-35.5, |z| = 18.5..23.8): Ruang Physio, Massage & Mini-Gym Berkaca Akustik
- * - Bukaan pintu: Bus Corridor Portal (|z| = 6.95, x = -44.2..-40.8), Spa Door (x = -48.5, |z| = 14.5..17.0), Gym Door (|z| = 18.5, x = -44.1..-41.1)
+ * V19 — 1 Sayap Suite Ruang Ganti & Mini-Gym (Home BTS Z > 0 | Away BSP Z < 0):
+ * Upgraded Pro Tactical Briefing Chairs, Sculpted Futsal Boots, Coach Stool & Micro-Props.
  */
 export function ArenaLockerSuiteMesh({
   side,
@@ -628,7 +722,6 @@ export function ArenaLockerSuiteMesh({
 
   return (
     <group>
-      {/* Lantai Karpet Sport Locker Hall (x = -48.5..-35.5, |z| = 6.95..18.5) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-42.0, 0.016, zSign * 12.725]} receiveShadow>
         <planeGeometry args={[13.0, 11.55]} />
         <meshStandardMaterial
@@ -638,7 +731,6 @@ export function ArenaLockerSuiteMesh({
         />
       </mesh>
 
-      {/* Plafon Plaster Hangat + Cove LED Keliling (Terbuka saat Cutaway!) */}
       {!isCutawayOverview && (
         <group>
           <mesh position={[-42.0, 3.6, zSign * 15.38]}>
@@ -660,19 +752,16 @@ export function ArenaLockerSuiteMesh({
         </group>
       )}
 
-      {/* ==================== DINDING PEMBUNGKUS LOCKER HALL & GYM ==================== */}
-      {/* Dinding Timur Locker & Gym (x = -35.5, |z| = 6.95..23.8) */}
+      {/* Dinding Pembungkus Locker Hall & Gym */}
       <mesh position={[-35.5, 1.82, zSign * 15.38]} receiveShadow>
         <boxGeometry args={[0.26, 3.64, 16.95]} />
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
       </mesh>
-      {/* Dinding Luar Selatan (Home z = +23.8) / Utara (Away z = -23.8) */}
       <mesh position={[-42.0, 1.82, zSign * 23.8]} receiveShadow>
         <boxGeometry args={[13.2, 3.64, 0.28]} />
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
       </mesh>
 
-      {/* Dinding Pemisah Koridor Kedatangan (|z| = 6.95) dengan Bukaan Portal Tengah (x = -44.2..-40.8 terbuka!) */}
       <mesh position={[-46.35, 1.82, zSign * 6.95]} receiveShadow>
         <boxGeometry args={[4.3, 3.64, 0.24]} />
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
@@ -686,7 +775,6 @@ export function ArenaLockerSuiteMesh({
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
       </mesh>
 
-      {/* V15: Pintu Ganda Team Suite + RFID Reader (Aksen Merah BTS / Biru BSP, auto-open!) */}
       <ArchitecturalDoor3D
         position={[-42.5, 0.016, zSign * 6.95]}
         rotY={isHome ? Math.PI : 0}
@@ -699,7 +787,6 @@ export function ArenaLockerSuiteMesh({
         triggerDistance={4.0}
       />
 
-      {/* Dinding Barat Locker & Gym (x = -48.5) dengan Bukaan Pintu Geser Spa (|z| = 14.5..17.0 terbuka!) */}
       <mesh position={[-48.5, 1.82, zSign * 10.725]} receiveShadow>
         <boxGeometry args={[0.26, 3.64, 7.55]} />
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
@@ -712,7 +799,6 @@ export function ArenaLockerSuiteMesh({
         <boxGeometry args={[0.26, 0.96, 2.5]} />
         <meshStandardMaterial color="#c9c2b6" map={concretePbr?.map} roughness={0.84} />
       </mesh>
-      {/* V15: Pintu Ganda Frosted Acoustic Glass menuju Recovery Spa (menjaga uap & privasi) */}
       <ArchitecturalDoor3D
         position={[-48.5, 0.016, zSign * 15.75]}
         rotY={Math.PI / 2}
@@ -730,7 +816,7 @@ export function ArenaLockerSuiteMesh({
         </mesh>
       )}
 
-      {/* ==================== PARTISI AKUSTIK & PINTU KACA GESER PHYSIO / MINI-GYM (|z| = 18.5) ==================== */}
+      {/* Partisi Akustik & Pintu Kaca Geser Physio / Mini-Gym */}
       <mesh position={[-46.45, 1.82, zSign * 18.5]} receiveShadow>
         <boxGeometry args={[4.1, 3.64, 0.22]} />
         <meshStandardMaterial color="#b7afa3" map={concretePbr?.map} roughness={0.84} />
@@ -759,7 +845,6 @@ export function ArenaLockerSuiteMesh({
           depthWrite={false}
         />
       </mesh>
-      {/* V15: Pintu Geser Kaca Akustik menuju Ruang Physio & Mini-Gym */}
       <ArchitecturalDoor3D
         position={[-42.7, 0.02, zSign * 18.5]}
         rotY={isHome ? Math.PI : 0}
@@ -779,8 +864,7 @@ export function ArenaLockerSuiteMesh({
         </mesh>
       )}
 
-      {/* ==================== LOKER PRO L-SHAPE + KUBIKEL LATAR BELAKANG (15 UNIT KONTINYU) ==================== */}
-      {/* Sayap Timur (8 Loker di x = -36.02 menghadap Barat ke tengah Locker Hall) */}
+      {/* Loker Pro L-Shape (15 Unit) */}
       {[8.45, 9.45, 10.45, 11.45, 12.45, 13.45, 14.45, 15.45].map((absZ, idx) => (
         <DenseProLockerBay
           key={`lkr-e-${side}-${idx}`}
@@ -802,7 +886,6 @@ export function ArenaLockerSuiteMesh({
         cabinetColor={cabinetColor}
         accentColor={accentColor}
       />
-      {/* Sayap Partisi Timur (4 Loker di |z| = 17.92 menghadap balik ke Locker Hall) */}
       {[-37.05, -38.05, -39.05, -40.05].map((xl, idx) => (
         <DenseProLockerBay
           key={`lkr-p-${side}-${idx}`}
@@ -816,7 +899,6 @@ export function ArenaLockerSuiteMesh({
           bootColor={bootColor}
         />
       ))}
-      {/* Sayap Partisi Barat (3 Loker di |z| = 17.92, x = -45.1..-47.1) terlihat langsung dari kamera */}
       {[-45.1, -46.1, -47.1].map((xl, idx) => (
         <DenseProLockerBay
           key={`lkr-pw-${side}-${idx}`}
@@ -831,7 +913,7 @@ export function ArenaLockerSuiteMesh({
         />
       ))}
 
-      {/* ==================== PULAU TENGAH PERALATAN TIM ==================== */}
+      {/* Pulau Tengah Peralatan Tim */}
       <CenterTeamEquipmentIsland
         position={[-41.2, 0, zSign * 13.0]}
         rotationY={Math.PI / 2}
@@ -840,7 +922,7 @@ export function ArenaLockerSuiteMesh({
         accentColor={accentColor}
       />
 
-      {/* ==================== ZONA BRIEFING TAKTIK: LAYAR 75" + WHITEBOARD + 8 KURSI ==================== */}
+      {/* Zona Briefing Taktik: Layar 75" + Whiteboard + Coach Stool + 8 Pro Tactical Chairs */}
       <group position={[-48.32, 1.82, zSign * 10.75]} rotation={[0, Math.PI / 2, 0]}>
         <mesh>
           <boxGeometry args={[3.35, 1.9, 0.08]} />
@@ -854,7 +936,7 @@ export function ArenaLockerSuiteMesh({
         )}
       </group>
 
-      {/* Rolling Magnetic Coach Whiteboard */}
+      {/* Rolling Magnetic Coach Whiteboard + Coach Stool */}
       <group position={[-47.35, 0, zSign * 8.1]} rotation={[0, Math.PI / 2 - zSign * 0.28, 0]}>
         <mesh position={[-0.64, 0.92, 0]}>
           <cylinderGeometry args={[0.018, 0.018, 1.82, 8]} />
@@ -875,21 +957,37 @@ export function ArenaLockerSuiteMesh({
           </mesh>
         )}
       </group>
+      <SculptedBarStool
+        position={[-47.65, 0.016, zSign * 8.85]}
+        rotationY={Math.PI / 2 - zSign * 0.35}
+        seatColor="#1f2937"
+        seatHeight={0.68}
+      />
 
-      {/* 8 Kursi Taktik Organik Melengkung (2 Baris x 4 Kursi) menghadap Layar 75" (-X) */}
+      {/* 8 Pro Tactical Briefing Chairs (2 Baris x 4 Kursi) menghadap Layar 75" (-X) */}
       <group position={[-45.45, 0, zSign * 10.75]}>
         {[-1.2, -0.4, 0.4, 1.2].map((zc, i) => (
-          <OrganicTacticalChair key={`tr1-${i}`} position={[-0.62, 0, zc]} rotationY={-Math.PI / 2} />
+          <ProTacticalBriefingChair
+            key={`tr1-${i}`}
+            position={[-0.62, 0, zc]}
+            rotationY={-Math.PI / 2}
+            accentColor={accentColor}
+          />
         ))}
         {[-1.2, -0.4, 0.4, 1.2].map((zc, i) => (
-          <OrganicTacticalChair key={`tr2-${i}`} position={[0.6, 0, zc]} rotationY={-Math.PI / 2} />
+          <ProTacticalBriefingChair
+            key={`tr2-${i}`}
+            position={[0.6, 0, zc]}
+            rotationY={-Math.PI / 2}
+            accentColor={accentColor}
+          />
         ))}
       </group>
 
       {/* Team Hydration Mini-Fridge rapat di Dinding Barat */}
       <IlluminatedGlassFridge position={[-47.92, 0, zSign * 13.45]} rotationY={Math.PI / 2} height={1.36} />
 
-      {/* ==================== SUB-RUANG B: PHYSIO, MASSAGE & MINI-GYM ==================== */}
+      {/* Sub-Ruang B: Physio, Massage & Mini-Gym */}
       <SeparatePhysioAndMiniGymRoom zSign={zSign} accentColor={accentColor} />
     </group>
   );
