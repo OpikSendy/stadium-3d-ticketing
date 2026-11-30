@@ -13,6 +13,12 @@ import { ArenaSkyVipRestoMesh } from "./ArenaSkyVipRestoMesh";
 import { ArenaExteriorCampusMesh } from "./ArenaExteriorCampusMesh";
 import { FutsalTrainingSimulation } from "./simulation/FutsalTrainingSimulation";
 import { ArenaInteriorNPCs } from "./simulation/ArenaInteriorNPCs";
+import {
+  CctvCameraId,
+  StadiumCctvNetwork,
+  getCctvLensPosition,
+  getCctvSpecById,
+} from "./shared/StadiumCctvNetwork";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
 import {
   ArenaZoneId,
@@ -48,6 +54,7 @@ interface StadiumSceneProps {
   cameraSnapTick?: number;
   isDaylight: boolean;
   simulationActive?: boolean;
+  activeCctvId?: CctvCameraId | null;
   scoreboard: {
     competition: string;
     homeCode: string;
@@ -172,6 +179,7 @@ function SpatialCameraRig({
   activeZone,
   roofMode,
   isRoofCutaway,
+  activeCctvId = null,
   selectedStand,
   selectedBlock,
   povSeat,
@@ -185,6 +193,7 @@ function SpatialCameraRig({
   activeZone: ArenaZoneId;
   roofMode: RoofViewMode;
   isRoofCutaway: boolean;
+  activeCctvId?: CctvCameraId | null;
   selectedStand: string | null;
   selectedBlock: BlockSummary | null;
   povSeat: SeatItem | null;
@@ -243,7 +252,23 @@ function SpatialCameraRig({
   const roofOpenRef = useRef<boolean>(isRoofCutaway);
   const initializedRef = useRef<boolean>(false);
 
+  // V19 Live CCTV POV + PTZ Pan/Tilt State
+  const savedPreCctvRef = useRef<{
+    pos: THREE.Vector3;
+    target: THREE.Vector3;
+    fov: number;
+  } | null>(null);
+  const prevCctvIdRef = useRef<CctvCameraId | null>(null);
+  const cctvBaseYaw = useRef(0);
+  const cctvBasePitch = useRef(0);
+  const cctvPanOffset = useRef(0);
+  const cctvTiltOffset = useRef(0);
+  const curCctvYaw = useRef(0);
+  const curCctvPitch = useRef(0);
+  const isDraggingCctv = useRef(false);
+
   const isPov = activeZone === "MAIN_ARENA" && stageMode === "POV";
+  const isCctvPov = Boolean(activeCctvId);
   const allowOverheadZoom = activeZone === "MAIN_ARENA" && stageMode === "OVERVIEW";
   const orbitLimits = getActiveOrbitLimits(activeZone, stageMode);
 
@@ -261,12 +286,12 @@ function SpatialCameraRig({
         ctrl.target.copy(finalTarget);
         const prevDamp = ctrl.enableDamping;
         ctrl.enableDamping = false;
-        ctrl.enabled = !isPov;
+        ctrl.enabled = !isPov && !isCctvPov;
         ctrl.update();
         ctrl.enableDamping = prevDamp;
       }
     },
-    [camera, isPov],
+    [camera, isPov, isCctvPov],
   );
 
   // Sinkronkan orientasi kamera awal di frame mount pertama tanpa snap
@@ -349,12 +374,84 @@ function SpatialCameraRig({
     };
   }, [handoffToOrbitControls]);
 
-  // Pointer Listener: (1) POV 360° look, (2) Interupsi halus bila user drag mouse di tengah glide
+  // V19 Live CCTV POV Entry / Switch / Zero-Snap Exit
+  useEffect(() => {
+    const prevId = prevCctvIdRef.current;
+    prevCctvIdRef.current = activeCctvId ?? null;
+
+    if (activeCctvId) {
+      // Simpan posisi Ruang CCTV sebelum pindah ke kamera pertama kali
+      if (!prevId) {
+        const curTarget = controlsRef.current
+          ? controlsRef.current.target.clone()
+          : desiredTarget.current.clone();
+        savedPreCctvRef.current = {
+          pos: camera.position.clone(),
+          target: curTarget,
+          fov: (camera as THREE.PerspectiveCamera).fov,
+        };
+      }
+
+      const spec = getCctvSpecById(activeCctvId);
+      const lensPos = getCctvLensPosition(spec);
+      const lookVec = new THREE.Vector3(...spec.lookAt).sub(lensPos).normalize();
+
+      glideCurveRef.current = null;
+      glideIsOverheadRef.current = false;
+      if (controlsRef.current) controlsRef.current.enabled = false;
+
+      camera.position.copy(lensPos);
+      cctvBaseYaw.current = Math.atan2(lookVec.x, lookVec.z);
+      cctvBasePitch.current = Math.asin(THREE.MathUtils.clamp(lookVec.y, -0.96, 0.96));
+      cctvPanOffset.current = 0;
+      cctvTiltOffset.current = 0;
+      curCctvYaw.current = cctvBaseYaw.current;
+      curCctvPitch.current = cctvBasePitch.current;
+
+      desiredFov.current = spec.fov;
+      const persp = camera as THREE.PerspectiveCamera;
+      persp.fov = spec.fov;
+      persp.updateProjectionMatrix();
+
+      // Nyalakan lampu interior zona yang sedang dipantau & tutup atap agar interior utuh
+      emitLightingIfChanged(lensPos, activeZone, true);
+      updateRoofStateIfChanged(lensPos, activeZone, stageMode, false);
+      return;
+    }
+
+    // Keluar dari mode CCTV POV -> pulihkan persis posisi terakhir di Ruang CCTV (Zero-Snap!)
+    if (prevId && savedPreCctvRef.current) {
+      const saved = savedPreCctvRef.current;
+      savedPreCctvRef.current = null;
+      desiredFov.current = saved.fov;
+      const persp = camera as THREE.PerspectiveCamera;
+      persp.fov = saved.fov;
+      persp.updateProjectionMatrix();
+      handoffToOrbitControls(saved.target, saved.pos);
+      emitLightingIfChanged(saved.pos, activeZone, false);
+      updateRoofStateIfChanged(saved.pos, activeZone, stageMode, false);
+    }
+  }, [
+    activeCctvId,
+    activeZone,
+    stageMode,
+    camera,
+    handoffToOrbitControls,
+    emitLightingIfChanged,
+    updateRoofStateIfChanged,
+  ]);
+
+  // Pointer Listener: (1) CCTV PTZ Pan/Tilt, (2) POV 360° look, (3) Interupsi halus bila user drag mouse di tengah glide
   useEffect(() => {
     const dom = gl.domElement;
     if (!dom) return;
 
     function onPointerDown(ev: PointerEvent) {
+      if (isCctvPov) {
+        isDraggingCctv.current = true;
+        lastPointer.current = { x: ev.clientX, y: ev.clientY };
+        return;
+      }
       if (isPov) {
         isDraggingPov.current = true;
         lastPointer.current = { x: ev.clientX, y: ev.clientY };
@@ -368,6 +465,23 @@ function SpatialCameraRig({
     }
 
     function onPointerMove(ev: PointerEvent) {
+      if (isDraggingCctv.current && activeCctvId) {
+        const spec = getCctvSpecById(activeCctvId);
+        const dx = ev.clientX - lastPointer.current.x;
+        const dy = ev.clientY - lastPointer.current.y;
+        lastPointer.current = { x: ev.clientX, y: ev.clientY };
+        cctvPanOffset.current = THREE.MathUtils.clamp(
+          cctvPanOffset.current - dx * 0.0038,
+          -spec.panLimitRad,
+          spec.panLimitRad,
+        );
+        cctvTiltOffset.current = THREE.MathUtils.clamp(
+          cctvTiltOffset.current - dy * 0.0032,
+          -spec.tiltLimitRad,
+          spec.tiltLimitRad,
+        );
+        return;
+      }
       if (!isDraggingPov.current || !isPov) return;
       const dx = ev.clientX - lastPointer.current.x;
       const dy = ev.clientY - lastPointer.current.y;
@@ -383,6 +497,7 @@ function SpatialCameraRig({
 
     function onPointerUp() {
       isDraggingPov.current = false;
+      isDraggingCctv.current = false;
     }
 
     dom.addEventListener("pointerdown", onPointerDown);
@@ -393,7 +508,7 @@ function SpatialCameraRig({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [gl, isPov, handoffToOrbitControls]);
+  }, [gl, isPov, isCctvPov, activeCctvId, handoffToOrbitControls]);
 
   useEffect(() => {
     const prevStage = prevStageRef.current;
@@ -737,6 +852,28 @@ function SpatialCameraRig({
       perspCam.updateProjectionMatrix();
     }
 
+    if (isCctvPov && activeCctvId) {
+      const angDamp = dampFactor(isDraggingCctv.current ? 14.0 : 7.5, delta);
+      const targetYaw = cctvBaseYaw.current + cctvPanOffset.current;
+      const targetPitch = THREE.MathUtils.clamp(
+        cctvBasePitch.current + cctvTiltOffset.current,
+        -1.18,
+        0.55,
+      );
+      curCctvYaw.current += shortestAngleDelta(curCctvYaw.current, targetYaw) * angDamp;
+      curCctvPitch.current += (targetPitch - curCctvPitch.current) * angDamp;
+
+      const az = curCctvYaw.current;
+      const el = curCctvPitch.current;
+      camera.up.set(0, 1, 0);
+      camera.lookAt(
+        camera.position.x + Math.sin(az) * Math.cos(el) * 12,
+        camera.position.y + Math.sin(el) * 12,
+        camera.position.z + Math.cos(az) * Math.cos(el) * 12,
+      );
+      return;
+    }
+
     if (isPov) {
       const posDamp = dampFactor(6.2, delta);
       if (camera.position.distanceToSquared(povEyePos.current) > 0.0001) {
@@ -890,7 +1027,7 @@ function SpatialCameraRig({
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      enabled={!isPov}
+      enabled={!isPov && !isCctvPov}
       enableDamping
       dampingFactor={0.075}
       minDistance={orbitLimits.minDistance}
@@ -934,7 +1071,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
 
   return (
     <div
-      className={`w-full h-full relative ${isPov ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`w-full h-full relative ${isPov || Boolean(props.activeCctvId) ? "cursor-grab active:cursor-grabbing" : ""}`}
       data-testid="stadium-3d-canvas"
       data-stage={props.stageMode}
       data-zone={activeZone}
@@ -964,6 +1101,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
         />
         <FutsalTrainingSimulation simulationActive={props.simulationActive ?? true} />
         <ArenaInteriorNPCs simulationActive={props.simulationActive ?? true} />
+        <StadiumCctvNetwork activeZone={activeZone} activeCctvId={props.activeCctvId ?? null} />
         <ArenaCorridorsMesh
           isDaylight={props.isDaylight}
           activeZone={liveLights.corridors ? "PLAYER_TUNNEL" : activeZone}
@@ -994,6 +1132,7 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           activeZone={activeZone}
           roofMode={roofMode}
           isRoofCutaway={isRoofCutaway}
+          activeCctvId={props.activeCctvId ?? null}
           selectedStand={props.selectedStand}
           selectedBlock={props.selectedBlock}
           povSeat={props.povSeat}
