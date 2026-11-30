@@ -1047,12 +1047,46 @@ export function BentwoodBistroChair({
  * - Sandaran tangan pipa kuningan melengkung dengan sleeve kayu walnut di bagian grip!
  * Orientasi native: depan menghadap +Z, sandaran di -Z.
  */
+function getBarStoolBackGeom(): THREE.BufferGeometry {
+  const key = "barstool_back_wide_v20_3";
+  const cached = padCache.get(key);
+  if (cached) return cached;
+
+  const outerR = 0.48;
+  const innerR = 0.415;
+  const height = 0.31;
+  const bevel = 0.022;
+  const arcSpan = Math.PI * 0.275;
+  const start = Math.PI / 2 - arcSpan / 2;
+  const end = Math.PI / 2 + arcSpan / 2;
+
+  const s = new THREE.Shape();
+  s.absarc(0, 0, outerR, start, end, false);
+  s.absarc(0, 0, innerR, end, start, true);
+  s.closePath();
+
+  const extrudeDepth = Math.max(0.02, height - bevel * 2);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 4,
+    curveSegments: 22,
+  });
+  g.translate(0, 0, -extrudeDepth / 2);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0, 0.448);
+  padCache.set(key, g);
+  return g;
+}
+
 export function SculptedBarStool({
   position,
   rotationY = 0,
   seatColor,
   color,
-  baseColor = "#7a4e2f",
+  baseColor = "#d8b08c",
   seatHeight = 0.74,
 }: {
   position: [number, number, number];
@@ -1064,28 +1098,33 @@ export function SculptedBarStool({
 }) {
   const tex = useMemo(() => getFurnitureTextures(), []);
   const sY = seatHeight / 0.74;
-  const apronY = seatHeight - 0.052;
-  const resolvedSeat = seatColor ?? color ?? "#eee8dd";
+  const apronY = seatHeight - 0.048;
+  const frontFootY = 0.24 * sY;
+  const sideStretcherY = 0.29 * sY;
+  const resolvedSeat = seatColor ?? color ?? "#f0ebe1";
   const isDarkTheme = resolvedSeat === "#1f2937" || resolvedSeat === "#1e293b";
-  const actualCushionCol = isDarkTheme ? "#262c38" : "#eee8dd";
-  const actualWoodCol = isDarkTheme ? "#4d3321" : baseColor === "#1e293b" ? "#7a4e2f" : baseColor;
+  const actualCushionCol = isDarkTheme ? "#262c38" : "#f0ebe1";
+  const actualWoodCol = isDarkTheme
+    ? "#9c7250"
+    : baseColor === "#7a4e2f" || baseColor === "#1e293b"
+      ? "#d8b08c"
+      : baseColor;
 
-  const apronGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.056, 0.44, 0.16, 0.024), []);
-  const cushionGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.105, 0.43, 0.16, 0.044), []);
-  const backGeom = useMemo(() => getCurvedBackShellGeometry(0.225, 0.068, 0.3, Math.PI * 0.76), []);
+  const apronGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.056, 0.44, 0.14, 0.024), []);
+  const cushionGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.095, 0.43, 0.14, 0.04), []);
+  const backGeom = useMemo(() => getBarStoolBackGeom(), []);
 
-  // Pipa Kuningan Melengkung Kiri & Kanan (dari bawah apron -> naik melengkung -> masuk sisi atas sandaran)
   const leftBrassArm = useMemo(
     () =>
       getCachedTube(
-        "barstool_brass_arm_L_v20",
+        "barstool_brass_arm_L_v20_3",
         [
-          [-0.195, -0.04, 0.13],
-          [-0.228, 0.03, 0.18],
-          [-0.232, 0.145, 0.16],
-          [-0.232, 0.215, 0.06],
-          [-0.225, 0.215, -0.09],
-          [-0.185, 0.215, -0.155],
+          [-0.205, -0.048, 0.085],
+          [-0.228, 0.015, 0.118],
+          [-0.232, 0.135, 0.105],
+          [-0.232, 0.225, 0.055],
+          [-0.224, 0.235, -0.055],
+          [-0.185, 0.235, -0.165],
         ],
         0.01,
         24,
@@ -1095,14 +1134,14 @@ export function SculptedBarStool({
   const rightBrassArm = useMemo(
     () =>
       getCachedTube(
-        "barstool_brass_arm_R_v20",
+        "barstool_brass_arm_R_v20_3",
         [
-          [0.195, -0.04, 0.13],
-          [0.228, 0.03, 0.18],
-          [0.232, 0.145, 0.16],
-          [0.232, 0.215, 0.06],
-          [0.225, 0.215, -0.09],
-          [0.185, 0.215, -0.155],
+          [0.205, -0.048, 0.085],
+          [0.228, 0.015, 0.118],
+          [0.232, 0.135, 0.105],
+          [0.232, 0.225, 0.055],
+          [0.224, 0.235, -0.055],
+          [0.185, 0.235, -0.165],
         ],
         0.01,
         24,
@@ -1113,12 +1152,12 @@ export function SculptedBarStool({
   const woodMat = useMemo(
     () =>
       getSharedMaterial(
-        `walnut_stool_${actualWoodCol}`,
+        `walnut_stool_v20_3_${actualWoodCol}`,
         () =>
           new THREE.MeshStandardMaterial({
             map: tex?.walnutMap ?? null,
             color: actualWoodCol,
-            roughness: 0.38,
+            roughness: 0.36,
             metalness: 0.05,
           }),
       ),
@@ -1127,12 +1166,12 @@ export function SculptedBarStool({
   const brassMat = useMemo(
     () =>
       getSharedMaterial(
-        "brushed_brass_v20",
+        "brushed_brass_v20_3",
         () =>
           new THREE.MeshStandardMaterial({
-            color: "#d9b25f",
-            metalness: 0.9,
-            roughness: 0.18,
+            color: "#dfb866",
+            metalness: 0.88,
+            roughness: 0.2,
           }),
       ),
     [],
@@ -1140,7 +1179,7 @@ export function SculptedBarStool({
   const cushionMat = useMemo(
     () =>
       getSharedMaterial(
-        `stool_cushion_${isDarkTheme ? "dark" : "light"}_${actualCushionCol}`,
+        `stool_cushion_v20_3_${isDarkTheme ? "dark" : "light"}_${actualCushionCol}`,
         () =>
           new THREE.MeshStandardMaterial({
             map: isDarkTheme ? null : (tex?.linenMap ?? null),
@@ -1153,91 +1192,44 @@ export function SculptedBarStool({
     [tex, isDarkTheme, actualCushionCol],
   );
 
-  // Titik 4 kaki meruncing miring (top di bawah apron, bottom di lantai y=0)
   const legs: Array<[[number, number, number], [number, number, number]]> = [
-    [[-0.22, 0.0, 0.21], [-0.145, apronY, 0.14]],
-    [[0.22, 0.0, 0.21], [0.145, apronY, 0.14]],
-    [[-0.22, 0.0, -0.21], [-0.145, apronY, -0.14]],
-    [[0.22, 0.0, -0.21], [0.145, apronY, -0.14]],
+    [[-0.22, 0.0, 0.21], [-0.145, apronY, 0.145]],
+    [[0.22, 0.0, 0.21], [0.145, apronY, 0.145]],
+    [[-0.22, 0.0, -0.21], [-0.145, apronY, -0.145]],
+    [[0.22, 0.0, -0.21], [0.145, apronY, -0.145]],
   ];
-
-  const frontFootY = 0.235 * sY;
-  const sideStretcherY = 0.285 * sY;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* 4 Kaki Kayu Walnut Meruncing Miring */}
       {legs.map(([bot, top], i) => (
-        <TaperedStrut key={`bslg-${i}`} from={bot} to={top} rTop={0.025} rBot={0.0165} material={woodMat} castShadow={false} />
+        <TaperedStrut key={`bslg-${i}`} from={bot} to={top} rTop={0.027} rBot={0.0175} material={woodMat} castShadow={false} />
       ))}
 
-      {/* Palang Footrest Depan Kayu Walnut Berujung Tutup Kuningan */}
-      <TaperedStrut
-        from={[-0.23, frontFootY, 0.195]}
-        to={[0.23, frontFootY, 0.195]}
-        rTop={0.018}
-        rBot={0.018}
-        material={woodMat}
-        castShadow={false}
-      />
-      {[-0.236, 0.236].map((ex, ei) => (
-        <mesh key={`fcap-${ei}`} position={[ex, frontFootY, 0.195]} rotation={[0, 0, Math.PI / 2]} material={brassMat}>
-          <cylinderGeometry args={[0.019, 0.019, 0.028, 12]} />
-        </mesh>
-      ))}
+      <TaperedStrut from={[-0.226, frontFootY, 0.188]} to={[0.226, frontFootY, 0.188]} rTop={0.019} rBot={0.019} material={woodMat} castShadow={false} />
+      <TaperedStrut from={[-0.244, frontFootY, 0.188]} to={[-0.222, frontFootY, 0.188]} rTop={0.0195} rBot={0.0195} material={brassMat} castShadow={false} />
+      <TaperedStrut from={[0.222, frontFootY, 0.188]} to={[0.244, frontFootY, 0.188]} rTop={0.0195} rBot={0.0195} material={brassMat} castShadow={false} />
+      <TaperedStrut from={[-0.188, sideStretcherY, -0.183]} to={[0.188, sideStretcherY, -0.183]} rTop={0.016} rBot={0.016} material={woodMat} castShadow={false} />
+      <TaperedStrut from={[-0.024, frontFootY, 0.184]} to={[-0.024, sideStretcherY, -0.18]} rTop={0.0095} rBot={0.0095} material={brassMat} castShadow={false} />
+      <TaperedStrut from={[0.024, frontFootY, 0.184]} to={[0.024, sideStretcherY, -0.18]} rTop={0.0095} rBot={0.0095} material={brassMat} castShadow={false} />
 
-      {/* Palang Kayu Belakang & Samping */}
-      <TaperedStrut
-        from={[-0.19, sideStretcherY, -0.185]}
-        to={[0.19, sideStretcherY, -0.185]}
-        rTop={0.015}
-        rBot={0.015}
-        material={woodMat}
-        castShadow={false}
-      />
-      {/* Sepasang Batang Kuningan Diagonal Penguat Tengah */}
-      <TaperedStrut
-        from={[-0.08, frontFootY + 0.005, 0.185]}
-        to={[0.14, sideStretcherY, -0.175]}
-        rTop={0.009}
-        rBot={0.009}
-        material={brassMat}
-        castShadow={false}
-      />
-      <TaperedStrut
-        from={[0.08, frontFootY + 0.005, 0.185]}
-        to={[-0.14, sideStretcherY, -0.175]}
-        rTop={0.009}
-        rBot={0.009}
-        material={brassMat}
-        castShadow={false}
-      />
-
-      {/* Ring Apron Kayu Walnut Membulat Tebal di Bawah Dudukan */}
       <mesh geometry={apronGeom} position={[0, apronY, 0]} material={woodMat} receiveShadow />
 
-      {/* Bantal Dudukan Boucle Krem Tebal */}
-      <mesh geometry={cushionGeom} position={[0, seatHeight + 0.012, 0.005]} material={cushionMat} castShadow receiveShadow />
+      <mesh geometry={cushionGeom} position={[0, seatHeight + 0.018, 0.005]} material={cushionMat} castShadow receiveShadow />
 
-      {/* Sandaran Punggung Melengkung Empuk */}
       <mesh
         geometry={backGeom}
-        position={[0, seatHeight + 0.175, -0.025]}
-        rotation={[-0.1, 0, 0]}
+        position={[0, seatHeight + 0.195, -0.175]}
+        rotation={[-0.08, 0, 0]}
         material={cushionMat}
         castShadow
         receiveShadow
       />
 
-      {/* Sandaran Tangan Pipa Kuningan Melengkung + Grip Kayu Walnut */}
       <group position={[0, seatHeight, 0]}>
         <mesh geometry={leftBrassArm} material={brassMat} />
         <mesh geometry={rightBrassArm} material={brassMat} />
-        {[-0.23, 0.23].map((ax, ai) => (
-          <mesh key={`wgrp-${ai}`} position={[ax, 0.215, -0.025]} rotation={[Math.PI / 2, 0, 0]} material={woodMat}>
-            <cylinderGeometry args={[0.016, 0.016, 0.145, 10]} />
-          </mesh>
-        ))}
+        <TaperedStrut from={[-0.231, 0.233, 0.032]} to={[-0.213, 0.235, -0.138]} rTop={0.0165} rBot={0.0165} material={woodMat} castShadow={false} />
+        <TaperedStrut from={[0.231, 0.233, 0.032]} to={[0.213, 0.235, -0.138]} rTop={0.0165} rBot={0.0165} material={woodMat} castShadow={false} />
       </group>
     </group>
   );

@@ -5,7 +5,6 @@ import * as THREE from "three";
 import {
   createTubeFromPoints,
   getBeveledPadGeometry,
-  getCurvedBackShellGeometry,
   getFurnitureTextures,
 } from "../OrganicFurnitureGeometry";
 
@@ -89,10 +88,45 @@ function setStrutPart(
 }
 
 // ==================== SHARED INSTANCED GEOMETRY CACHE ====================
+/**
+ * Sandaran bar stool lebar melengkung lembut rata di tepi belakang dudukan (tanpa g.center()!).
+ * Pivot lokal tepat di pusat sandaran, sehingga saat dipasang di z = -0.175 permukaan belakangnya
+ * rata presisi dengan tepi belakang bantal & ring walnut (0% celah belakang, 0% memakan ruang duduk).
+ */
+function makeBarStoolBackGeom(): THREE.BufferGeometry {
+  const outerR = 0.48;
+  const innerR = 0.415;
+  const height = 0.31;
+  const bevel = 0.022;
+  const arcSpan = Math.PI * 0.275;
+  const start = Math.PI / 2 - arcSpan / 2;
+  const end = Math.PI / 2 + arcSpan / 2;
+
+  const s = new THREE.Shape();
+  s.absarc(0, 0, outerR, start, end, false);
+  s.absarc(0, 0, innerR, end, start, true);
+  s.closePath();
+
+  const extrudeDepth = Math.max(0.02, height - bevel * 2);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 4,
+    curveSegments: 22,
+  });
+  g.translate(0, 0, -extrudeDepth / 2);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0, 0.448);
+  return g;
+}
+
 const instGeomCache: {
   teakArmArc?: THREE.BufferGeometry;
   teakSideRattan?: THREE.BufferGeometry;
   teakBackRattan?: THREE.BufferGeometry;
+  stoolBack?: THREE.BufferGeometry;
   brassArmL?: THREE.BufferGeometry;
   brassArmR?: THREE.BufferGeometry;
   taperedLeg?: THREE.BufferGeometry;
@@ -104,7 +138,8 @@ function getInstancedChairGeoms() {
   if (!instGeomCache.unitBox) {
     instGeomCache.unitBox = new THREE.BoxGeometry(1, 1, 1);
     instGeomCache.unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
-    instGeomCache.taperedLeg = new THREE.CylinderGeometry(0.025, 0.0165, 1, 10);
+    instGeomCache.taperedLeg = new THREE.CylinderGeometry(0.027, 0.0175, 1, 12);
+    instGeomCache.stoolBack = makeBarStoolBackGeom();
 
     instGeomCache.teakArmArc = createTubeFromPoints(
       [
@@ -145,27 +180,27 @@ function getInstancedChairGeoms() {
 
     instGeomCache.brassArmL = createTubeFromPoints(
       [
-        [-0.195, -0.04, 0.13],
-        [-0.228, 0.03, 0.18],
-        [-0.232, 0.145, 0.16],
-        [-0.232, 0.215, 0.06],
-        [-0.225, 0.215, -0.09],
-        [-0.185, 0.215, -0.155],
+        [-0.205, -0.048, 0.085],
+        [-0.228, 0.015, 0.118],
+        [-0.232, 0.135, 0.105],
+        [-0.232, 0.225, 0.055],
+        [-0.224, 0.235, -0.055],
+        [-0.185, 0.235, -0.165],
       ],
       0.01,
-      22,
+      24,
     );
     instGeomCache.brassArmR = createTubeFromPoints(
       [
-        [0.195, -0.04, 0.13],
-        [0.228, 0.03, 0.18],
-        [0.232, 0.145, 0.16],
-        [0.232, 0.215, 0.06],
-        [0.225, 0.215, -0.09],
-        [0.185, 0.215, -0.155],
+        [0.205, -0.048, 0.085],
+        [0.228, 0.015, 0.118],
+        [0.232, 0.135, 0.105],
+        [0.232, 0.225, 0.055],
+        [0.224, 0.235, -0.055],
+        [0.185, 0.235, -0.165],
       ],
       0.01,
-      22,
+      24,
     );
   }
   return instGeomCache;
@@ -292,20 +327,19 @@ export function InstancedTeakRattanChairs({ chairs }: { chairs: InstancedChairSp
 }
 
 /**
- * V21 GPU-Instanced Walnut, Brass & Cream Boucle Bar Stools (8 Draw Calls untuk seluruh bar stool!).
+ * V20.3 GPU-Instanced Walnut, Brass & Cream Boucle Bar Stools (Proporsi Akurat + 8 Draw Calls):
  */
 export function InstancedWalnutBarStools({ stools }: { stools: InstancedBarStoolSpec[] }) {
   const n = stools.length;
   const tex = useMemo(() => getFurnitureTextures(), []);
   const g = useMemo(() => getInstancedChairGeoms(), []);
-  const apronGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.056, 0.44, 0.16, 0.024), []);
-  const cushionGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.105, 0.43, 0.16, 0.044), []);
-  const backGeom = useMemo(() => getCurvedBackShellGeometry(0.225, 0.068, 0.3, Math.PI * 0.76), []);
+  const apronGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.056, 0.44, 0.14, 0.024), []);
+  const cushionGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.095, 0.43, 0.14, 0.04), []);
 
-  const legRef = useRef<THREE.InstancedMesh>(null); // 4 legs per stool
-  const woodCylRef = useRef<THREE.InstancedMesh>(null); // 2 stretchers + 2 arm grips = 4 per stool
+  const legRef = useRef<THREE.InstancedMesh>(null);
+  const woodCylRef = useRef<THREE.InstancedMesh>(null);
   const apronRef = useRef<THREE.InstancedMesh>(null);
-  const brassCylRef = useRef<THREE.InstancedMesh>(null); // 2 caps + 2 diagonal rods = 4 per stool
+  const brassCylRef = useRef<THREE.InstancedMesh>(null);
   const brassArmLRef = useRef<THREE.InstancedMesh>(null);
   const brassArmRRef = useRef<THREE.InstancedMesh>(null);
   const cushionRef = useRef<THREE.InstancedMesh>(null);
@@ -317,9 +351,9 @@ export function InstancedWalnutBarStools({ stools }: { stools: InstancedBarStool
     stools.forEach((st, i) => {
       const seatH = st.seatHeight ?? 0.74;
       const sY = seatH / 0.74;
-      const apronY = seatH - 0.052;
-      const frontFootY = 0.235 * sY;
-      const sideStretcherY = 0.285 * sY;
+      const apronY = seatH - 0.048;
+      const frontFootY = 0.24 * sY;
+      const sideStretcherY = 0.29 * sY;
 
       _vA.set(st.x, st.y, st.z);
       _euler.set(0, st.rotY, 0);
@@ -327,43 +361,46 @@ export function InstancedWalnutBarStools({ stools }: { stools: InstancedBarStool
       _scl.set(1, 1, 1);
       _pMat.compose(_vA, _quat, _scl);
 
-      const woodCol = _col.set(st.baseColor ?? "#7a4e2f");
+      // Tint terang di atas walnutMap agar serat kayu walnut hangat keluar natural (tidak menghitam)
+      const isDefaultWalnut = !st.baseColor || st.baseColor === "#7a4e2f" || st.baseColor === "#1e293b";
+      const woodCol = _col.set(isDefaultWalnut ? "#d8b08c" : st.baseColor!);
+
       const legs: Array<[[number, number, number], [number, number, number]]> = [
-        [[-0.22, 0.0, 0.21], [-0.145, apronY, 0.14]],
-        [[0.22, 0.0, 0.21], [0.145, apronY, 0.14]],
-        [[-0.22, 0.0, -0.21], [-0.145, apronY, -0.14]],
-        [[0.22, 0.0, -0.21], [0.145, apronY, -0.14]],
+        [[-0.22, 0.0, 0.21], [-0.145, apronY, 0.145]],
+        [[0.22, 0.0, 0.21], [0.145, apronY, 0.145]],
+        [[-0.22, 0.0, -0.21], [-0.145, apronY, -0.145]],
+        [[0.22, 0.0, -0.21], [0.145, apronY, -0.145]],
       ];
       legs.forEach(([bot, top], li) => {
         setStrutPart(legRef.current, i * 4 + li, _pMat, bot, top, 1, 1);
         legRef.current?.setColorAt(i * 4 + li, woodCol);
       });
 
-      // Stretchers & Walnut Arm Grips
-      setStrutPart(woodCylRef.current, i * 4 + 0, _pMat, [-0.23, frontFootY, 0.195], [0.23, frontFootY, 0.195], 0.018, 0.018);
-      setStrutPart(woodCylRef.current, i * 4 + 1, _pMat, [-0.19, sideStretcherY, -0.185], [0.19, sideStretcherY, -0.185], 0.015, 0.015);
-      setLocalPart(woodCylRef.current, i * 4 + 2, _pMat, -0.23, seatH + 0.215, -0.025, 0.016, 0.145, 0.016, Math.PI / 2, 0, 0);
-      setLocalPart(woodCylRef.current, i * 4 + 3, _pMat, 0.23, seatH + 0.215, -0.025, 0.016, 0.145, 0.016, Math.PI / 2, 0, 0);
+      // Palang Footrest Depan, Stretcher Belakang & 2 Sleeve Kayu Armrest Koaksial
+      setStrutPart(woodCylRef.current, i * 4 + 0, _pMat, [-0.226, frontFootY, 0.188], [0.226, frontFootY, 0.188], 0.019, 0.019);
+      setStrutPart(woodCylRef.current, i * 4 + 1, _pMat, [-0.188, sideStretcherY, -0.183], [0.188, sideStretcherY, -0.183], 0.016, 0.016);
+      setStrutPart(woodCylRef.current, i * 4 + 2, _pMat, [-0.231, seatH + 0.233, 0.032], [-0.213, seatH + 0.235, -0.138], 0.0165, 0.0165);
+      setStrutPart(woodCylRef.current, i * 4 + 3, _pMat, [0.231, seatH + 0.233, 0.032], [0.213, seatH + 0.235, -0.138], 0.0165, 0.0165);
       for (let k = 0; k < 4; k++) woodCylRef.current?.setColorAt(i * 4 + k, woodCol);
 
       setLocalPart(apronRef.current, i, _pMat, 0, apronY, 0);
       apronRef.current?.setColorAt(i, woodCol);
 
-      // Brass End Caps, Diagonal Rods & Curved Arms
-      setLocalPart(brassCylRef.current, i * 4 + 0, _pMat, -0.236, frontFootY, 0.195, 0.019, 0.028, 0.019, 0, 0, Math.PI / 2);
-      setLocalPart(brassCylRef.current, i * 4 + 1, _pMat, 0.236, frontFootY, 0.195, 0.019, 0.028, 0.019, 0, 0, Math.PI / 2);
-      setStrutPart(brassCylRef.current, i * 4 + 2, _pMat, [-0.08, frontFootY + 0.005, 0.185], [0.14, sideStretcherY, -0.175], 0.009, 0.009);
-      setStrutPart(brassCylRef.current, i * 4 + 3, _pMat, [0.08, frontFootY + 0.005, 0.185], [-0.14, sideStretcherY, -0.175], 0.009, 0.009);
+      // Tutup Ujung Kuningan Footrest + 2 Batang Kuningan Sejajar Tengah
+      setStrutPart(brassCylRef.current, i * 4 + 0, _pMat, [-0.244, frontFootY, 0.188], [-0.222, frontFootY, 0.188], 0.0195, 0.0195);
+      setStrutPart(brassCylRef.current, i * 4 + 1, _pMat, [0.222, frontFootY, 0.188], [0.244, frontFootY, 0.188], 0.0195, 0.0195);
+      setStrutPart(brassCylRef.current, i * 4 + 2, _pMat, [-0.024, frontFootY, 0.184], [-0.024, sideStretcherY, -0.18], 0.0095, 0.0095);
+      setStrutPart(brassCylRef.current, i * 4 + 3, _pMat, [0.024, frontFootY, 0.184], [0.024, sideStretcherY, -0.18], 0.0095, 0.0095);
 
       setLocalPart(brassArmLRef.current, i, _pMat, 0, seatH, 0);
       setLocalPart(brassArmRRef.current, i, _pMat, 0, seatH, 0);
 
-      // Boucle Cushion & Backrest
-      const cushCol = _col.set(st.seatColor ?? "#eee8dd");
-      setLocalPart(cushionRef.current, i, _pMat, 0, seatH + 0.012, 0.005);
+      // Bantal Duduk & Sandaran Lebar Rata Tepi Belakang (0% celah!)
+      const cushCol = _col.set(st.seatColor ?? "#f0ebe1");
+      setLocalPart(cushionRef.current, i, _pMat, 0, seatH + 0.018, 0.005);
       cushionRef.current?.setColorAt(i, cushCol);
 
-      setLocalPart(backRef.current, i, _pMat, 0, seatH + 0.175, -0.025, 1, 1, 1, -0.1, 0, 0);
+      setLocalPart(backRef.current, i, _pMat, 0, seatH + 0.195, -0.175, 1, 1, 1, -0.08, 0, 0);
       backRef.current?.setColorAt(i, cushCol);
     });
 
@@ -388,22 +425,22 @@ export function InstancedWalnutBarStools({ stools }: { stools: InstancedBarStool
   return (
     <group>
       <instancedMesh ref={legRef} args={[g.taperedLeg, undefined, n * 4]} receiveShadow frustumCulled={false}>
-        <meshStandardMaterial map={tex?.walnutMap} color="#ffffff" roughness={0.38} metalness={0.05} />
+        <meshStandardMaterial map={tex?.walnutMap} color="#ffffff" roughness={0.36} metalness={0.05} />
       </instancedMesh>
       <instancedMesh ref={woodCylRef} args={[g.unitCyl, undefined, n * 4]} frustumCulled={false}>
-        <meshStandardMaterial map={tex?.walnutMap} color="#ffffff" roughness={0.38} metalness={0.05} />
+        <meshStandardMaterial map={tex?.walnutMap} color="#ffffff" roughness={0.36} metalness={0.05} />
       </instancedMesh>
       <instancedMesh ref={apronRef} args={[apronGeom, undefined, n]} receiveShadow frustumCulled={false}>
-        <meshStandardMaterial map={tex?.walnutMap} color="#ffffff" roughness={0.38} metalness={0.05} />
+        <meshStandardMaterial map={tex?.walnutMap} color="#ffffff" roughness={0.36} metalness={0.05} />
       </instancedMesh>
       <instancedMesh ref={brassCylRef} args={[g.unitCyl, undefined, n * 4]} frustumCulled={false}>
-        <meshStandardMaterial color="#d9b25f" metalness={0.9} roughness={0.18} />
+        <meshStandardMaterial color="#dfb866" metalness={0.88} roughness={0.2} />
       </instancedMesh>
       <instancedMesh ref={brassArmLRef} args={[g.brassArmL, undefined, n]} frustumCulled={false}>
-        <meshStandardMaterial color="#d9b25f" metalness={0.9} roughness={0.18} />
+        <meshStandardMaterial color="#dfb866" metalness={0.88} roughness={0.2} />
       </instancedMesh>
       <instancedMesh ref={brassArmRRef} args={[g.brassArmR, undefined, n]} frustumCulled={false}>
-        <meshStandardMaterial color="#d9b25f" metalness={0.9} roughness={0.18} />
+        <meshStandardMaterial color="#dfb866" metalness={0.88} roughness={0.2} />
       </instancedMesh>
       <instancedMesh ref={cushionRef} args={[cushionGeom, undefined, n]} castShadow receiveShadow frustumCulled={false}>
         <meshStandardMaterial
@@ -414,7 +451,7 @@ export function InstancedWalnutBarStools({ stools }: { stools: InstancedBarStool
           roughness={0.88}
         />
       </instancedMesh>
-      <instancedMesh ref={backRef} args={[backGeom, undefined, n]} castShadow receiveShadow frustumCulled={false}>
+      <instancedMesh ref={backRef} args={[g.stoolBack, undefined, n]} castShadow receiveShadow frustumCulled={false}>
         <meshStandardMaterial
           map={tex?.linenMap}
           bumpMap={tex?.linenBump}
