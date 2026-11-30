@@ -1457,10 +1457,12 @@ export function IndoorArenaMesh({
   isDaylight,
   scoreboard,
   isCutawayOverview = false,
+  simulationActive = true,
 }: {
   isDaylight: boolean;
   scoreboard: ScoreboardInfo;
   isCutawayOverview?: boolean;
+  simulationActive?: boolean;
 }) {
   const cornerBadgeTex = useMemo(
     () =>
@@ -1630,6 +1632,7 @@ export function IndoorArenaMesh({
         isDaylight={isDaylight}
         pitWallX={PIT_WALL_X}
         pitWallZ={PIT_WALL_Z}
+        simulationActive={simulationActive}
       />
 
       {/* ==================== 9 TINGKAT BETON TRIBUN (+1.70m .. +5.70m) ==================== */}

@@ -19,6 +19,7 @@ import {
   getCctvLensPosition,
   getCctvSpecById,
 } from "./shared/StadiumCctvNetwork";
+import { ArenaMicroDetails } from "./shared/ArenaMicroDetails";
 import { FoldingChairsMesh, HoveredSeatInfo, getSeatFacingYaw } from "./FoldingChairsMesh";
 import {
   ArenaZoneId,
@@ -1098,7 +1099,9 @@ export function StadiumScene3D(props: StadiumSceneProps) {
           isDaylight={props.isDaylight}
           scoreboard={props.scoreboard}
           isCutawayOverview={isRoofCutaway}
+          simulationActive={props.simulationActive ?? true}
         />
+        <ArenaMicroDetails isCutawayOverview={isRoofCutaway} />
         <FutsalTrainingSimulation simulationActive={props.simulationActive ?? true} />
         <ArenaInteriorNPCs simulationActive={props.simulationActive ?? true} />
         <StadiumCctvNetwork activeZone={activeZone} activeCctvId={props.activeCctvId ?? null} />

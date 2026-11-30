@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
 import {
   createFoulBoardTexture,
   createGoalNetTexture,
@@ -431,10 +432,12 @@ export function ArenaCourtAndDugout({
   isDaylight,
   pitWallX,
   pitWallZ,
+  simulationActive = true,
 }: {
   isDaylight: boolean;
   pitWallX: number;
   pitWallZ: number;
+  simulationActive?: boolean;
 }) {
   const vinylCourt = useMemo(
     () => (typeof document !== "undefined" ? createVinylCourtPbrSet(isDaylight) : null),
@@ -448,14 +451,22 @@ export function ArenaCourtAndDugout({
     () => (typeof document !== "undefined" ? createGoalNetTexture(10, 7) : null),
     [],
   );
-  const sponsorTex = useMemo(
-    () => (typeof document !== "undefined" ? createSponsorBoardTexture() : null),
-    [],
-  );
+  const sponsorTex = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const t = createSponsorBoardTexture();
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  }, []);
   const foulTex = useMemo(
     () => (typeof document !== "undefined" ? createFoulBoardTexture() : null),
     [],
   );
+
+  useFrame((_, rawDelta) => {
+    if (!simulationActive || !sponsorTex) return;
+    sponsorTex.offset.x = (sponsorTex.offset.x + Math.min(rawDelta, 0.05) * 0.075) % 1;
+  });
 
   useEffect(() => {
     return () => {
@@ -679,7 +690,13 @@ export function ArenaCourtAndDugout({
               </mesh>
               <mesh position={[0, 0, 0.08]}>
                 <planeGeometry args={[16.0, 0.78]} />
-                <meshStandardMaterial map={sponsorTex} roughness={0.34} />
+                <meshStandardMaterial
+                  map={sponsorTex}
+                  emissive="#ffffff"
+                  emissiveMap={sponsorTex}
+                  emissiveIntensity={isDaylight ? 0.16 : 0.42}
+                  roughness={0.28}
+                />
               </mesh>
             </group>
           ))}
