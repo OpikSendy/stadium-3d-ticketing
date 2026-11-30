@@ -180,10 +180,16 @@ export function ArenaSkyVipRestoMesh({
             <meshStandardMaterial map={walnutTex || undefined} color="#6b462b" roughness={0.38} />
           </mesh>
 
-          {/* 12 Kursi High-Stool Kulit Cognac di Drink-Rail Balkon */}
+          {/* 12 Kursi High-Stool Walnut-Brass-Boucle di Drink-Rail Balkon */}
           {balconyStoolZs.map((zs, si) => (
-            <group key={`bstool-${si}`} position={[-balconyWidth + 0.68, 0.036, zs]}>
-              <SculptedBarStool position={[0, 0, 0]} rotationY={-Math.PI / 2} seatHeight={0.74} color="#9c6644" />
+            <group key={`bstool-${si}`} position={[-balconyWidth + 0.76, 0.036, zs]}>
+              <SculptedBarStool
+                position={[0, 0, 0]}
+                rotationY={-Math.PI / 2}
+                seatHeight={0.74}
+                seatColor="#eee8dd"
+                baseColor="#7a4e2f"
+              />
               {si % 2 === 0 && (
                 <mesh position={[-0.46, 1.09, 0.06]}>
                   <cylinderGeometry args={[0.036, 0.03, 0.075, 10]} />
@@ -205,8 +211,8 @@ export function ArenaSkyVipRestoMesh({
                 <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.4} />
               </mesh>
               <CafeTablewareProps position={[0, 0.76, 0]} seed={ti} />
-              <BentwoodBistroChair position={[0, 0, -0.58]} rotationY={0} seatColor="#a1714f" />
-              <BentwoodBistroChair position={[0, 0, 0.58]} rotationY={Math.PI} seatColor="#a1714f" />
+              <BentwoodBistroChair position={[0, 0, -0.64]} rotationY={0} seatColor="#f4f0e8" />
+              <BentwoodBistroChair position={[0, 0, 0.64]} rotationY={Math.PI} seatColor="#f4f0e8" />
             </group>
           ))}
         </group>
@@ -388,10 +394,11 @@ export function ArenaSkyVipRestoMesh({
           {[-1.3, -0.65, 0.0, 0.65, 1.3].map((sx, si) => (
             <SculptedBarStool
               key={`ibst-${si}`}
-              position={[sx, 0, 0.62]}
+              position={[sx, 0, 0.68]}
               rotationY={Math.PI}
               seatHeight={0.72}
-              color="#8c5432"
+              seatColor="#eee8dd"
+              baseColor="#7a4e2f"
             />
           ))}
         </group>
@@ -412,31 +419,19 @@ export function ArenaSkyVipRestoMesh({
               <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.4} />
             </mesh>
 
-            {[
-              [-0.45, -0.24, 0],
-              [0.45, -0.24, 0],
-              [-0.45, 0.24, Math.PI],
-              [0.45, 0.24, Math.PI],
-            ].map(([px, pz, ry], pi) => (
-              <FineDiningPlaceSetting
-                key={`pset-${pi}`}
-                position={[px, 0.775, pz]}
-                rotationY={ry}
-                seed={ti + pi}
-              />
-            ))}
+            <FineDiningPlaceSetting position={[0, 0.775, 0]} />
 
-            {[-0.44, 0.44].map((cx, ci) => (
+            {[-0.46, 0.46].map((cx, ci) => (
               <React.Fragment key={`dch-${ci}`}>
                 <CognacCurvedArmchair
-                  position={[cx, 0, -0.74]}
+                  position={[cx, 0, -0.76]}
                   rotationY={0}
-                  leatherColor="#cbbba8"
+                  leatherColor="#f5f2eb"
                 />
                 <CognacCurvedArmchair
-                  position={[cx, 0, 0.74]}
+                  position={[cx, 0, 0.76]}
                   rotationY={Math.PI}
-                  leatherColor="#cbbba8"
+                  leatherColor="#f5f2eb"
                 />
               </React.Fragment>
             ))}
