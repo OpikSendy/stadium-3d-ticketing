@@ -1461,6 +1461,122 @@ export function OvalWalnutCoffeeTable({
 /**
  * Kursi Operator / Broadcast Ergonomis Beroda 5 + Leather Grain Bump + Chrome Accent.
  */
+const operatorChairCache: {
+  outerBack?: THREE.BufferGeometry;
+  innerBack?: THREE.BufferGeometry;
+  headrest?: THREE.BufferGeometry;
+  spineTube?: THREE.BufferGeometry;
+  headStem?: THREE.BufferGeometry;
+  leftArmTube?: THREE.BufferGeometry;
+  rightArmTube?: THREE.BufferGeometry;
+} = {};
+
+function makeOperatorBackArcGeom(
+  outerR: number,
+  innerR: number,
+  height: number,
+  arcSpan: number,
+  bevel: number,
+  shiftZ: number,
+): THREE.BufferGeometry {
+  // Busur berpusat di -PI/2 -> setelah rotateX(-PI/2) punggung berada di +Z dan cekungan menghadap -Z (ke meja)
+  const start = -Math.PI / 2 - arcSpan / 2;
+  const end = -Math.PI / 2 + arcSpan / 2;
+  const s = new THREE.Shape();
+  s.absarc(0, 0, outerR, start, end, false);
+  s.absarc(0, 0, innerR, end, start, true);
+  s.closePath();
+
+  const extrudeDepth = Math.max(0.02, height - bevel * 2);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 3,
+    curveSegments: 20,
+  });
+  g.translate(0, 0, -extrudeDepth / 2);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0, shiftZ);
+  return g;
+}
+
+function getOperatorChairGeoms() {
+  if (!operatorChairCache.outerBack) {
+    // Pusat lingkaran & shiftZ identik -> bantalan dalam 100% di dalam cangkang luar (0% tembus!)
+    const backShiftZ = -0.4;
+    operatorChairCache.outerBack = makeOperatorBackArcGeom(
+      0.422,
+      0.4,
+      0.52,
+      Math.PI * 0.36,
+      0.008,
+      backShiftZ,
+    );
+    operatorChairCache.innerBack = makeOperatorBackArcGeom(
+      0.398,
+      0.37,
+      0.46,
+      Math.PI * 0.32,
+      0.01,
+      backShiftZ,
+    );
+    operatorChairCache.headrest = makeOperatorBackArcGeom(
+      0.31,
+      0.265,
+      0.135,
+      Math.PI * 0.28,
+      0.014,
+      -0.295,
+    );
+    // L-Bracket penyambung mulus dari bawah dudukan ke tulang punggung sandaran
+    operatorChairCache.spineTube = createTubeFromPoints(
+      [
+        [0, 0.41, 0.04],
+        [0, 0.41, 0.19],
+        [0, 0.46, 0.235],
+        [0, 0.62, 0.255],
+      ],
+      0.02,
+      16,
+    );
+    // Tangkai leher headrest menyatu langsung dari punggung atas ke headrest (0% melayang!)
+    operatorChairCache.headStem = createTubeFromPoints(
+      [
+        [0, 0.18, 0.032],
+        [0, 0.275, 0.034],
+        [0, 0.34, 0.012],
+      ],
+      0.014,
+      12,
+    );
+    operatorChairCache.leftArmTube = createTubeFromPoints(
+      [
+        [-0.17, 0.42, 0.0],
+        [-0.255, 0.45, 0.0],
+        [-0.26, 0.635, 0.0],
+      ],
+      0.015,
+      14,
+    );
+    operatorChairCache.rightArmTube = createTubeFromPoints(
+      [
+        [0.17, 0.42, 0.0],
+        [0.255, 0.45, 0.0],
+        [0.26, 0.635, 0.0],
+      ],
+      0.015,
+      14,
+    );
+  }
+  return operatorChairCache;
+}
+
+/**
+ * V20.2 — Kursi Operator / Broadcast Ergonomis (Zero-Clipping Concentric Backrest + Attached Headrest):
+ * Orientasi native: menghadap -Z (meja konsol), sandaran rebah natural ke +Z.
+ */
 export function SwivelOperatorChair({
   position,
   rotationY = 0,
@@ -1471,61 +1587,102 @@ export function SwivelOperatorChair({
   accentColor?: string;
 }) {
   const tex = useMemo(() => getFurnitureTextures(), []);
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.09, 0.48, 0.11, 0.028), []);
-  const backShellGeom = useMemo(() => getCurvedBackShellGeometry(0.28, 0.045, 0.56, Math.PI * 0.72), []);
-  const headGeom = useMemo(() => getBeveledPadGeometry(0.28, 0.06, 0.15, 0.05, 0.022), []);
+  const g = useMemo(() => getOperatorChairGeoms(), []);
+  const seatPanGeom = useMemo(() => getBeveledPadGeometry(0.48, 0.03, 0.46, 0.1, 0.01), []);
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.47, 0.078, 0.45, 0.11, 0.028), []);
+  const armPadGeom = useMemo(() => getBeveledPadGeometry(0.06, 0.026, 0.26, 0.022, 0.009), []);
+
+  const metalMat = <meshStandardMaterial color="#475569" metalness={0.8} roughness={0.24} />;
+  const chromeMat = <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.18} />;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 0.24, 0]}>
-        <cylinderGeometry args={[0.028, 0.032, 0.42, 10]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.86} roughness={0.2} />
+      {/* Hub Tengah + Silinder Gas Pneumatik */}
+      <mesh position={[0, 0.105, 0]}>
+        <cylinderGeometry args={[0.044, 0.048, 0.065, 12]} />
+        {metalMat}
       </mesh>
+      <mesh position={[0, 0.26, 0]}>
+        <cylinderGeometry args={[0.025, 0.03, 0.3, 12]} />
+        {chromeMat}
+      </mesh>
+
+      {/* 5 Kaki Bintang Miring + 5 Roda Caster */}
       {[0, 1, 2, 3, 4].map((idx) => {
         const a = (idx / 5) * Math.PI * 2;
+        const rx = Math.sin(a) * 0.285;
+        const rz = Math.cos(a) * 0.285;
         return (
-          <group key={`leg-${idx}`} rotation={[0, a, 0]}>
-            <mesh position={[0, 0.065, 0.15]}>
-              <boxGeometry args={[0.036, 0.028, 0.29]} />
-              <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.26} />
+          <React.Fragment key={`oleg-${idx}`}>
+            <TaperedStrut
+              from={[0, 0.105, 0]}
+              to={[rx, 0.068, rz]}
+              rTop={0.02}
+              rBot={0.015}
+              radialSegments={8}
+              material={metalMat}
+            />
+            <mesh position={[rx, 0.048, rz]}>
+              <cylinderGeometry args={[0.012, 0.012, 0.034, 8]} />
+              {chromeMat}
             </mesh>
-            <mesh position={[0, 0.028, 0.28]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.028, 0.028, 0.034, 8]} />
-              <meshStandardMaterial color="#0f172a" roughness={0.7} />
+            <mesh position={[rx, 0.026, rz]} rotation={[0, a, Math.PI / 2]}>
+              <cylinderGeometry args={[0.026, 0.026, 0.034, 10]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.72} />
             </mesh>
-          </group>
+          </React.Fragment>
         );
       })}
-      <mesh geometry={seatGeom} position={[0, 0.47, 0]} castShadow>
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color={accentColor} roughness={0.5} />
+
+      {/* Mekanisme Tilt Bawah Dudukan + L-Bracket Spine & Armrests */}
+      <mesh position={[0, 0.412, 0.0]}>
+        <boxGeometry args={[0.24, 0.052, 0.25]} />
+        <meshStandardMaterial color="#181d26" metalness={0.62} roughness={0.34} />
       </mesh>
-      <mesh
-        geometry={backShellGeom}
-        position={[0, 0.82, 0.02]}
-        rotation={[0.14, Math.PI, 0]}
-        castShadow
-      >
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.01} color="#111827" roughness={0.62} />
+      <mesh geometry={g.spineTube} castShadow>
+        {metalMat}
       </mesh>
-      <mesh position={[0, 0.66, 0.26]}>
-        <boxGeometry args={[0.08, 0.34, 0.04]} />
-        <meshStandardMaterial color="#334155" metalness={0.76} roughness={0.26} />
+      <mesh geometry={g.leftArmTube} castShadow>
+        {metalMat}
       </mesh>
-      <mesh geometry={headGeom} position={[0, 1.18, 0.25]} rotation={[Math.PI / 2 + 0.08, 0, 0]}>
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color={accentColor} roughness={0.46} />
+      <mesh geometry={g.rightArmTube} castShadow>
+        {metalMat}
       </mesh>
-      {[-0.27, 0.27].map((xa, i) => (
-        <group key={`oa-${i}`}>
-          <mesh position={[xa, 0.65, 0.04]}>
-            <boxGeometry args={[0.052, 0.036, 0.32]} />
-            <meshStandardMaterial color="#0f172a" roughness={0.48} />
-          </mesh>
-          <mesh position={[xa, 0.56, 0.14]}>
-            <boxGeometry args={[0.032, 0.18, 0.04]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.24} />
-          </mesh>
-        </group>
+      {[-0.26, 0.26].map((xa, i) => (
+        <mesh key={`oa-${i}`} geometry={armPadGeom} position={[xa, 0.648, -0.02]} castShadow>
+          <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color="#151922" roughness={0.44} />
+        </mesh>
       ))}
+
+      {/* Cangkang Bawah + Bantalan Duduk Ergonomis */}
+      <mesh geometry={seatPanGeom} position={[0, 0.442, -0.005]} castShadow>
+        <meshStandardMaterial color="#141820" roughness={0.36} metalness={0.18} />
+      </mesh>
+      <mesh geometry={seatGeom} position={[0, 0.482, -0.01]} castShadow receiveShadow>
+        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.009} color={accentColor} roughness={0.48} />
+      </mesh>
+
+      {/* Sandaran Konsentris di Belakang Dudukan (+Z) Rebah Natural (+0.13 rad) + Headrest Menyatu */}
+      <group position={[0, 0.81, 0.22]} rotation={[0.13, 0, 0]}>
+        <mesh geometry={g.outerBack} castShadow receiveShadow>
+          <meshStandardMaterial color="#141820" roughness={0.34} metalness={0.18} />
+        </mesh>
+        <mesh geometry={g.innerBack} castShadow receiveShadow>
+          <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.01} color="#1e2532" roughness={0.54} />
+        </mesh>
+        {/* Spine Rib Belakang Flush */}
+        <mesh position={[0, -0.04, 0.032]} castShadow>
+          <boxGeometry args={[0.072, 0.42, 0.024]} />
+          <meshStandardMaterial color="#273142" metalness={0.62} roughness={0.3} />
+        </mesh>
+        {/* Tangkai & Headrest Menyatu Langsung */}
+        <mesh geometry={g.headStem} castShadow>
+          {chromeMat}
+        </mesh>
+        <mesh geometry={g.headrest} position={[0, 0.345, -0.004]} castShadow>
+          <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color={accentColor} roughness={0.46} />
+        </mesh>
+      </group>
     </group>
   );
 }

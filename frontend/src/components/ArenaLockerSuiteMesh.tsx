@@ -210,6 +210,131 @@ function LShapeCornerCabinet({
 /**
  * V20 — SCULPTED PRO-CLUB BRIEFING CHAIR (Continuous Bent-Tube Sled Frame + Textured Matte Leather + Winged Shell):
  */
+const briefingChairCache: {
+  outerShell?: THREE.BufferGeometry;
+  innerCushion?: THREE.BufferGeometry;
+  leftSled?: THREE.BufferGeometry;
+  rightSled?: THREE.BufferGeometry;
+  leftArm?: THREE.BufferGeometry;
+  rightArm?: THREE.BufferGeometry;
+  spineBracket?: THREE.BufferGeometry;
+} = {};
+
+function makeConcentricArcGeom(
+  outerR: number,
+  innerR: number,
+  height: number,
+  arcSpan: number,
+  bevel: number,
+  shiftZ: number,
+): THREE.BufferGeometry {
+  const start = Math.PI / 2 - arcSpan / 2;
+  const end = Math.PI / 2 + arcSpan / 2;
+  const s = new THREE.Shape();
+  s.absarc(0, 0, outerR, start, end, false);
+  s.absarc(0, 0, innerR, end, start, true);
+  s.closePath();
+
+  const extrudeDepth = Math.max(0.02, height - bevel * 2);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 3,
+    curveSegments: 20,
+  });
+  // Pusatkan Y saja, lalu geser Z dengan konstanta identik agar bantalan dalam 100% di dalam cangkang luar
+  g.translate(0, 0, -extrudeDepth / 2);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0, shiftZ);
+  return g;
+}
+
+function getBriefingChairGeoms() {
+  if (!briefingChairCache.outerShell) {
+    const sharedShiftZ = 0.36;
+    briefingChairCache.outerShell = makeConcentricArcGeom(
+      0.38,
+      0.356,
+      0.46,
+      Math.PI * 0.44,
+      0.008,
+      sharedShiftZ,
+    );
+    briefingChairCache.innerCushion = makeConcentricArcGeom(
+      0.352,
+      0.324,
+      0.39,
+      Math.PI * 0.38,
+      0.01,
+      sharedShiftZ,
+    );
+    briefingChairCache.leftSled = createTubeFromPoints(
+      [
+        [-0.215, 0.42, -0.15],
+        [-0.215, 0.42, 0.18],
+        [-0.215, 0.37, 0.22],
+        [-0.215, 0.06, 0.2],
+        [-0.215, 0.02, 0.15],
+        [-0.215, 0.02, -0.22],
+        [-0.13, 0.02, -0.23],
+      ],
+      0.014,
+      28,
+    );
+    briefingChairCache.rightSled = createTubeFromPoints(
+      [
+        [0.215, 0.42, -0.15],
+        [0.215, 0.42, 0.18],
+        [0.215, 0.37, 0.22],
+        [0.215, 0.06, 0.2],
+        [0.215, 0.02, 0.15],
+        [0.215, 0.02, -0.22],
+        [0.13, 0.02, -0.23],
+      ],
+      0.014,
+      28,
+    );
+    briefingChairCache.leftArm = createTubeFromPoints(
+      [
+        [-0.215, 0.42, 0.11],
+        [-0.252, 0.56, 0.1],
+        [-0.252, 0.62, 0.04],
+        [-0.252, 0.62, -0.09],
+        [-0.215, 0.42, -0.13],
+      ],
+      0.012,
+      22,
+    );
+    briefingChairCache.rightArm = createTubeFromPoints(
+      [
+        [0.215, 0.42, 0.11],
+        [0.252, 0.56, 0.1],
+        [0.252, 0.62, 0.04],
+        [0.252, 0.62, -0.09],
+        [0.215, 0.42, -0.13],
+      ],
+      0.012,
+      22,
+    );
+    briefingChairCache.spineBracket = createTubeFromPoints(
+      [
+        [0, 0.415, -0.06],
+        [0, 0.415, -0.165],
+        [0, 0.455, -0.195],
+        [0, 0.57, -0.205],
+      ],
+      0.018,
+      14,
+    );
+  }
+  return briefingChairCache;
+}
+
+/**
+ * V20.1 — SCULPTED PRO-CLUB BRIEFING CHAIR (Zero-Clipping Concentric Shell + Clean Rear Spine):
+ */
 function ProTacticalBriefingChair({
   position,
   rotationY = Math.PI,
@@ -220,138 +345,69 @@ function ProTacticalBriefingChair({
   accentColor?: string;
 }) {
   const tex = useMemo(() => getFurnitureTextures(), []);
-  const seatGeom = useMemo(() => getBeveledPadGeometry(0.5, 0.092, 0.48, 0.14, 0.034), []);
-  const backShell = useMemo(() => getCurvedBackShellGeometry(0.28, 0.056, 0.48, Math.PI * 0.94), []);
-  const lumbarGeom = useMemo(() => getBeveledPadGeometry(0.32, 0.06, 0.15, 0.05, 0.022), []);
-  const headPadGeom = useMemo(() => getBeveledPadGeometry(0.26, 0.055, 0.13, 0.05, 0.02), []);
-
-  // Rangka pipa cantilever melengkung mulus tanpa sambungan siku patah
-  const leftSledGeom = useMemo(
-    () =>
-      createTubeFromPoints(
-        [
-          [-0.23, 0.42, -0.16],
-          [-0.23, 0.42, 0.19],
-          [-0.23, 0.37, 0.23],
-          [-0.23, 0.06, 0.21],
-          [-0.23, 0.02, 0.16],
-          [-0.23, 0.02, -0.22],
-          [-0.14, 0.02, -0.23],
-        ],
-        0.015,
-        28,
-      ),
-    [],
-  );
-  const rightSledGeom = useMemo(
-    () =>
-      createTubeFromPoints(
-        [
-          [0.23, 0.42, -0.16],
-          [0.23, 0.42, 0.19],
-          [0.23, 0.37, 0.23],
-          [0.23, 0.06, 0.21],
-          [0.23, 0.02, 0.16],
-          [0.23, 0.02, -0.22],
-          [0.14, 0.02, -0.23],
-        ],
-        0.015,
-        28,
-      ),
-    [],
-  );
-  const leftArmTube = useMemo(
-    () =>
-      createTubeFromPoints(
-        [
-          [-0.23, 0.42, 0.15],
-          [-0.265, 0.56, 0.14],
-          [-0.265, 0.635, 0.06],
-          [-0.26, 0.64, -0.09],
-          [-0.23, 0.64, -0.16],
-        ],
-        0.014,
-        20,
-      ),
-    [],
-  );
-  const rightArmTube = useMemo(
-    () =>
-      createTubeFromPoints(
-        [
-          [0.23, 0.42, 0.15],
-          [0.265, 0.56, 0.14],
-          [0.265, 0.635, 0.06],
-          [0.26, 0.64, -0.09],
-          [0.23, 0.64, -0.16],
-        ],
-        0.014,
-        20,
-      ),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      leftSledGeom.dispose();
-      rightSledGeom.dispose();
-      leftArmTube.dispose();
-      rightArmTube.dispose();
-    };
-  }, [leftSledGeom, rightSledGeom, leftArmTube, rightArmTube]);
+  const g = useMemo(() => getBriefingChairGeoms(), []);
+  const seatPanGeom = useMemo(() => getBeveledPadGeometry(0.45, 0.032, 0.44, 0.1, 0.012), []);
+  const seatGeom = useMemo(() => getBeveledPadGeometry(0.44, 0.072, 0.43, 0.11, 0.026), []);
+  const armPadGeom = useMemo(() => getBeveledPadGeometry(0.046, 0.022, 0.19, 0.018, 0.008), []);
 
   const frameMat = <meshStandardMaterial color="#272e3a" metalness={0.82} roughness={0.24} />;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh geometry={leftSledGeom} castShadow>
+      {/* Rangka Cantilever Sled-Base + Armrest Melengkung */}
+      <mesh geometry={g.leftSled} castShadow>
         {frameMat}
       </mesh>
-      <mesh geometry={rightSledGeom} castShadow>
+      <mesh geometry={g.rightSled} castShadow>
         {frameMat}
       </mesh>
       <mesh position={[0, 0.02, -0.23]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.015, 0.015, 0.3, 8]} />
+        <cylinderGeometry args={[0.014, 0.014, 0.28, 8]} />
         {frameMat}
       </mesh>
-      <mesh geometry={leftArmTube} castShadow>
+      <mesh geometry={g.leftArm} castShadow>
         {frameMat}
       </mesh>
-      <mesh geometry={rightArmTube} castShadow>
+      <mesh geometry={g.rightArm} castShadow>
+        {frameMat}
+      </mesh>
+      <mesh geometry={g.spineBracket} castShadow>
         {frameMat}
       </mesh>
 
-      {/* Bantalan Kulit Armrest Kiri & Kanan */}
-      {[-0.265, 0.265].map((ax, ai) => (
-        <mesh key={`lap-${ai}`} position={[ax, 0.65, -0.01]} castShadow>
-          <boxGeometry args={[0.054, 0.026, 0.24]} />
+      {/* Bantalan Armrest Ramping */}
+      {[-0.252, 0.252].map((ax, ai) => (
+        <mesh key={`lap-${ai}`} geometry={armPadGeom} position={[ax, 0.632, -0.025]} castShadow>
           <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color="#171b24" roughness={0.42} />
         </mesh>
       ))}
 
-      {/* Dudukan Kulit Sport Berkontur + Garis Piping Klub */}
-      <mesh geometry={seatGeom} position={[0, 0.468, 0.02]} castShadow receiveShadow>
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.009} color="#1f2530" roughness={0.42} />
+      {/* Cangkang Bawah Dudukan + Bantalan Duduk Kulit Matte */}
+      <mesh geometry={seatPanGeom} position={[0, 0.432, 0.015]} castShadow>
+        <meshStandardMaterial color="#12161e" roughness={0.34} metalness={0.14} />
       </mesh>
-      <mesh position={[0, 0.468, 0.26]}>
-        <boxGeometry args={[0.32, 0.016, 0.014]} />
-        <meshStandardMaterial color={accentColor} roughness={0.34} />
+      <mesh geometry={seatGeom} position={[0, 0.474, 0.02]} castShadow receiveShadow>
+        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.009} color="#1f2532" roughness={0.44} />
       </mesh>
 
-      {/* Cangkang Punggung Melengkung + Lumbar + Headrest + Strip Aksen Klub */}
-      <mesh geometry={backShell} position={[0, 0.76, -0.085]} rotation={[-0.12, 0, 0]} castShadow receiveShadow>
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.01} color="#171b24" roughness={0.44} />
-      </mesh>
-      <mesh geometry={lumbarGeom} position={[0, 0.63, -0.185]} rotation={[Math.PI / 2 - 0.14, 0, 0]}>
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color="#262d3b" roughness={0.46} />
-      </mesh>
-      <mesh geometry={headPadGeom} position={[0, 0.94, -0.225]} rotation={[Math.PI / 2 - 0.1, 0, 0]}>
-        <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.008} color="#262d3b" roughness={0.44} />
-      </mesh>
-      <mesh position={[0, 0.77, -0.285]} rotation={[-0.12, 0, 0]}>
-        <boxGeometry args={[0.068, 0.36, 0.02]} />
-        <meshStandardMaterial color={accentColor} roughness={0.35} />
-      </mesh>
+      {/* Sandaran Punggung Konsentris (Cangkang Luar Rapi + Bantalan Dalam 0% Tembus + Spine Flush) */}
+      <group position={[0, 0.74, -0.18]} rotation={[-0.14, 0, 0]}>
+        <mesh geometry={g.outerShell} castShadow receiveShadow>
+          <meshStandardMaterial color="#141820" roughness={0.32} metalness={0.14} />
+        </mesh>
+        <mesh geometry={g.innerCushion} castShadow receiveShadow>
+          <meshStandardMaterial bumpMap={tex?.leatherBump} bumpScale={0.01} color="#202735" roughness={0.48} />
+        </mesh>
+        {/* Tulang Punggung Belakang Flush + Garis Inlay Aksen Klub Ramping */}
+        <mesh position={[0, -0.03, -0.026]} castShadow>
+          <boxGeometry args={[0.056, 0.34, 0.018]} />
+          <meshStandardMaterial color="#1f2633" roughness={0.36} metalness={0.45} />
+        </mesh>
+        <mesh position={[0, -0.03, -0.0365]}>
+          <boxGeometry args={[0.018, 0.24, 0.004]} />
+          <meshStandardMaterial color={accentColor} roughness={0.32} />
+        </mesh>
+      </group>
     </group>
   );
 }
