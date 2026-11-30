@@ -11,11 +11,17 @@ import {
   getWaveLoungerGeometry,
 } from "./OrganicFurnitureGeometry";
 import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
+import {
+  JetHandDryer3D,
+  PedalWasteBin3D,
+  RealisticToilet3D,
+  RealisticVanityRow,
+} from "./shared/RealisticSanitaryware";
 
 /**
- * 1 Unit Kubikel Walk-In Slate Rain Shower Kompleks (menghadap Timur +X ke selasar kering Spa).
+ * 1 Unit Kubikel Walk-In Slate Rain Shower V19 (lebar kompak 1.20m -> memberi ruang lega untuk WC & Dry Vanity).
  */
-function V12IndividualRainShowerUnit({
+function V19IndividualRainShowerUnit({
   zPos,
   slateTex,
   woodTex,
@@ -28,10 +34,10 @@ function V12IndividualRainShowerUnit({
     () =>
       createTubeFromPoints(
         [
-          [-52.26, 1.18, 0.06],
-          [-52.18, 0.86, 0.12],
-          [-52.2, 0.82, 0.28],
-          [-52.22, 1.32, 0.34],
+          [-52.26, 1.18, 0.05],
+          [-52.18, 0.86, 0.11],
+          [-52.2, 0.82, 0.25],
+          [-52.22, 1.32, 0.3],
         ],
         0.011,
         16,
@@ -43,27 +49,27 @@ function V12IndividualRainShowerUnit({
 
   return (
     <group position={[0, 0, zPos]}>
-      {/* Curb batu slate rendah + linear slotted stainless drain di sisi pintu Timur (x = -50.25) */}
+      {/* Curb batu slate rendah + linear slotted stainless drain */}
       <mesh position={[-50.28, 0.045, 0]} receiveShadow>
-        <boxGeometry args={[0.1, 0.07, 1.5]} />
+        <boxGeometry args={[0.1, 0.07, 1.12]} />
         <meshStandardMaterial map={slateTex || undefined} color="#3b434f" roughness={0.55} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-50.56, 0.025, 0]}>
-        <planeGeometry args={[0.14, 1.34]} />
+        <planeGeometry args={[0.14, 0.96]} />
         <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.2} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-50.56, 0.028, 0]}>
-        <planeGeometry args={[0.035, 1.24]} />
+        <planeGeometry args={[0.035, 0.88]} />
         <meshStandardMaterial color="#0f172a" roughness={0.8} />
       </mesh>
 
-      {/* Bingkai atas stabilizer matte-black + panel kaca tetap & pintu kaca berengsel ajar */}
+      {/* Bingkai atas stabilizer matte-black + panel kaca tetap & pintu kaca frameless auto-open */}
       <mesh position={[-50.28, 2.58, 0]}>
-        <boxGeometry args={[0.06, 0.05, 1.48]} />
+        <boxGeometry args={[0.06, 0.05, 1.12]} />
         <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.28} />
       </mesh>
-      <mesh position={[-50.28, 1.34, -0.38]}>
-        <boxGeometry args={[0.03, 2.48, 0.7]} />
+      <mesh position={[-50.28, 1.34, -0.33]}>
+        <boxGeometry args={[0.03, 2.48, 0.42]} />
         <meshStandardMaterial
           color="#cbd5e1"
           transparent
@@ -73,58 +79,57 @@ function V12IndividualRainShowerUnit({
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[-50.28, 1.34, -0.72]}>
+      <mesh position={[-50.28, 1.34, -0.53]}>
         <boxGeometry args={[0.055, 2.52, 0.045]} />
         <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.28} />
       </mesh>
-      {/* V15: Pintu Kaca Shower Frameless Tertutup Rapat + Proximity Auto-Open */}
       <ArchitecturalDoor3D
-        position={[-50.28, 0.08, 0.35]}
+        position={[-50.28, 0.08, 0.21]}
         rotY={Math.PI / 2}
-        width={0.74}
+        width={0.66}
         height={2.48}
         variant="sauna_frameless_glass"
         oakTex={woodTex}
         isDouble={false}
-        triggerDistance={2.6}
+        triggerDistance={2.5}
       />
 
-      {/* Overhead Matte-Black Rainfall Shower Arm & 40cm Square Rain Head */}
+      {/* Overhead Matte-Black Rainfall Shower Arm & 38cm Square Rain Head */}
       <mesh position={[-51.88, 2.66, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.018, 0.018, 0.88, 8]} />
         <meshStandardMaterial color="#0f172a" metalness={0.84} roughness={0.22} />
       </mesh>
       <mesh position={[-51.44, 2.61, 0]} castShadow>
-        <boxGeometry args={[0.4, 0.035, 0.4]} />
+        <boxGeometry args={[0.38, 0.035, 0.38]} />
         <meshStandardMaterial color="#111827" metalness={0.84} roughness={0.22} />
       </mesh>
 
-      {/* Ceruk Rak Sabun Tercekung Berlampu LED Hangat + 3 Botol Pump */}
+      {/* Ceruk Rak Sabun Berlampu LED Hangat + 3 Botol Pump */}
       <group position={[-52.3, 1.58, 0]}>
         <mesh>
-          <boxGeometry args={[0.14, 0.42, 0.82]} />
+          <boxGeometry args={[0.14, 0.4, 0.68]} />
           <meshStandardMaterial map={slateTex || undefined} color="#242a34" roughness={0.65} />
         </mesh>
-        <mesh position={[0.04, -0.2, 0]}>
-          <boxGeometry args={[0.16, 0.035, 0.84]} />
+        <mesh position={[0.04, -0.19, 0]}>
+          <boxGeometry args={[0.16, 0.032, 0.7]} />
           <meshStandardMaterial color="#3c4452" roughness={0.48} />
         </mesh>
-        <mesh position={[0.04, 0.18, 0]}>
-          <boxGeometry args={[0.04, 0.025, 0.74]} />
+        <mesh position={[0.04, 0.17, 0]}>
+          <boxGeometry args={[0.04, 0.025, 0.6]} />
           <meshBasicMaterial color="#fef3c7" />
         </mesh>
         {[
-          { z: -0.22, h: 0.22, color: "#f8fafc" },
-          { z: 0.0, h: 0.24, color: "#1e293b" },
-          { z: 0.22, h: 0.2, color: "#b45309" },
+          { z: -0.18, h: 0.21, color: "#f8fafc" },
+          { z: 0.0, h: 0.23, color: "#1e293b" },
+          { z: 0.18, h: 0.19, color: "#b45309" },
         ].map((b, bi) => (
-          <group key={`sbot-${bi}`} position={[0.04, -0.18 + b.h / 2, b.z]}>
+          <group key={`sbot-${bi}`} position={[0.04, -0.17 + b.h / 2, b.z]}>
             <mesh>
-              <cylinderGeometry args={[0.038, 0.04, b.h, 10]} />
+              <cylinderGeometry args={[0.034, 0.036, b.h, 10]} />
               <meshStandardMaterial color={b.color} roughness={0.32} />
             </mesh>
             <mesh position={[0, b.h / 2 + 0.025, 0]}>
-              <cylinderGeometry args={[0.012, 0.014, 0.05, 8]} />
+              <cylinderGeometry args={[0.011, 0.013, 0.048, 8]} />
               <meshStandardMaterial color="#0f172a" metalness={0.6} />
             </mesh>
           </group>
@@ -134,36 +139,36 @@ function V12IndividualRainShowerUnit({
       {/* Thermostatic Dual-Knob Mixer + Handheld Wand */}
       <group position={[-52.3, 1.18, 0]}>
         <mesh>
-          <boxGeometry args={[0.04, 0.12, 0.3]} />
+          <boxGeometry args={[0.04, 0.12, 0.28]} />
           <meshStandardMaterial color="#181c24" metalness={0.86} roughness={0.22} />
         </mesh>
-        {[-0.08, 0.08].map((zk, ki) => (
+        {[-0.075, 0.075].map((zk, ki) => (
           <mesh key={`knb-${ki}`} position={[0.035, 0, zk]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.03, 0.03, 0.04, 12]} />
+            <cylinderGeometry args={[0.028, 0.028, 0.04, 12]} />
             <meshStandardMaterial color="#0f172a" metalness={0.9} roughness={0.18} />
           </mesh>
         ))}
       </group>
-      <mesh position={[-52.26, 1.48, 0.34]}>
-        <cylinderGeometry args={[0.011, 0.011, 0.72, 8]} />
+      <mesh position={[-52.26, 1.48, 0.3]}>
+        <cylinderGeometry args={[0.011, 0.011, 0.7, 8]} />
         <meshStandardMaterial color="#334155" metalness={0.84} roughness={0.22} />
       </mesh>
       <mesh geometry={hoseGeom}>
         <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.28} />
       </mesh>
-      <mesh position={[-52.18, 1.4, 0.34]}>
-        <cylinderGeometry args={[0.028, 0.018, 0.22, 10]} />
+      <mesh position={[-52.18, 1.4, 0.3]}>
+        <cylinderGeometry args={[0.026, 0.017, 0.21, 10]} />
         <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.22} />
       </mesh>
 
       {/* Bangku Sudut Batu Slate + Teak Top */}
-      <group position={[-51.92, 0, -0.44]}>
+      <group position={[-51.92, 0, -0.32]}>
         <mesh position={[0, 0.21, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.48, 0.42, 0.54]} />
+          <boxGeometry args={[0.46, 0.42, 0.42]} />
           <meshStandardMaterial map={slateTex || undefined} color="#3d4654" roughness={0.6} />
         </mesh>
         <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.52, 0.055, 0.58]} />
+          <boxGeometry args={[0.5, 0.055, 0.46]} />
           <meshStandardMaterial map={woodTex || undefined} color="#c7955d" roughness={0.48} />
         </mesh>
       </group>
@@ -275,7 +280,6 @@ function V12HollowHydrotherapyBath({
         <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.14} />
       </mesh>
 
-      {/* Tangga kayu teak ber-slat di sisi Timur bak (menghadap selasar Spa) */}
       <group position={[0.56, 0, 1.04]}>
         <mesh position={[0, 0.11, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.92, 0.22, 0.36]} />
@@ -313,7 +317,7 @@ function V12HollowHydrotherapyBath({
 }
 
 /**
- * Kompleks Sauna Nordic Cedar 3-Tier (x = -52.35 .. -48.65, |z| = 7.08 .. 11.45, pintu kaca menghadap Cold Plunge).
+ * Kompleks Sauna Nordic Cedar 3-Tier (x = -52.35 .. -48.65, |z| = 7.08 .. 11.45).
  */
 function V12Complex3TierNordicSauna({
   zSign,
@@ -349,11 +353,8 @@ function V12Complex3TierNordicSauna({
     [],
   );
 
-  // Mirror cleanly across Z=0 using scale={[1, 1, zSign]} inside local center at z = zSign * 9.25
-  // Local frame: z_l = -2.15 (back wall at |Z| = 7.10) .. +2.15 (glass front at |Z| = 11.40)
   return (
     <group position={[-50.5, 0, zSign * 9.25]} scale={[1, 1, zSign]}>
-      {/* Lantai & Plafon Cedar */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.032, 0]} receiveShadow>
         <planeGeometry args={[3.72, 4.3]} />
         <meshStandardMaterial map={cedarTex || undefined} color="#cf8d4e" roughness={0.58} />
@@ -365,7 +366,6 @@ function V12Complex3TierNordicSauna({
         </mesh>
       )}
 
-      {/* Dinding Belakang & Samping Barat Cedar */}
       <mesh position={[0, 1.48, -2.12]} receiveShadow>
         <boxGeometry args={[3.72, 2.92, 0.14]} />
         <meshStandardMaterial map={cedarTex || undefined} color="#d99655" roughness={0.56} />
@@ -375,7 +375,6 @@ function V12Complex3TierNordicSauna({
         <meshStandardMaterial map={cedarTex || undefined} color="#d99655" roughness={0.56} />
       </mesh>
 
-      {/* Bangku L-Shape 3 Tingkat Berskirting Vertikal Penuh ke Lantai */}
       <mesh position={[0, 1.15, -1.66]} castShadow receiveShadow>
         <boxGeometry args={[3.5, 0.08, 0.72]} />
         <meshStandardMaterial map={cedarTex || undefined} color="#e5aa6c" roughness={0.5} />
@@ -401,7 +400,6 @@ function V12Complex3TierNordicSauna({
         <meshStandardMaterial map={cedarTex || undefined} color="#b5763c" roughness={0.62} />
       </mesh>
 
-      {/* Sayap Samping Barat Cedar */}
       <mesh position={[-1.4, 1.15, 0.25]} castShadow receiveShadow>
         <boxGeometry args={[0.7, 0.08, 3.1]} />
         <meshStandardMaterial map={cedarTex || undefined} color="#e5aa6c" roughness={0.5} />
@@ -419,7 +417,6 @@ function V12Complex3TierNordicSauna({
         <meshStandardMaterial map={cedarTex || undefined} color="#bf7f43" roughness={0.6} />
       </mesh>
 
-      {/* Sandaran Slat + Indirect Amber Cove */}
       {[1.5, 1.64, 1.78].map((yb, bi) => (
         <React.Fragment key={`sback-${bi}`}>
           <mesh position={[0, yb, -2.0]}>
@@ -451,7 +448,6 @@ function V12Complex3TierNordicSauna({
         <meshStandardMaterial map={cedarTex || undefined} color="#ebaf72" roughness={0.48} />
       </mesh>
 
-      {/* Tungku Harvia Batu Basal Vulkanik + Hanging Copper Steam Dripper */}
       <group position={[1.05, 0.03, 0.85]}>
         <mesh position={[0, 0.56, 0]} castShadow>
           <cylinderGeometry args={[0.29, 0.31, 1.08, 16]} />
@@ -494,7 +490,6 @@ function V12Complex3TierNordicSauna({
         </mesh>
       </group>
 
-      {/* Ember Kayu Cedar + Gayung Sauna */}
       <group position={[-0.82, 0.78, -0.35]}>
         <mesh position={[0, 0.14, 0]} castShadow>
           <cylinderGeometry args={[0.15, 0.12, 0.28, 14]} />
@@ -517,7 +512,6 @@ function V12Complex3TierNordicSauna({
         </mesh>
       ))}
 
-      {/* Dinding & Pintu Kaca Depan Sauna Berbingkai Penuh (z_l = +2.15 -> menghadap Cold Plunge!) */}
       <mesh position={[0, 2.88, 2.15]}>
         <boxGeometry args={[3.76, 0.08, 0.08]} />
         <meshStandardMaterial color="#14181f" metalness={0.76} roughness={0.28} />
@@ -543,7 +537,6 @@ function V12Complex3TierNordicSauna({
           depthWrite={false}
         />
       </mesh>
-      {/* V15: Pintu Kaca Sauna Frameless + Gagang Kayu Cedar Tahan Panas (Proximity Auto-Open) */}
       <ArchitecturalDoor3D
         position={[0.93, 0.032, 2.15]}
         rotY={0}
@@ -559,7 +552,7 @@ function V12Complex3TierNordicSauna({
 }
 
 /**
- * Zona 5 — Post-Sauna Cool-Down & Hydration Zone (Crushed Ice Fountain + Wave Spa Lounger + Tea Table + Bathrobe Cabinet).
+ * Zona 5 — Post-Sauna Cool-Down & Hydration Zone.
  */
 function V12PostSaunaCoolDownLounge({
   zSign,
@@ -574,7 +567,6 @@ function V12PostSaunaCoolDownLounge({
 
   return (
     <group>
-      {/* Stone Crushed Ice Fountain Basin (x = -51.72, |z| = 14.9) */}
       <group position={[-51.72, 0, zSign * 14.9]}>
         <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.48, 0.42, 0.88, 22]} />
@@ -603,7 +595,6 @@ function V12PostSaunaCoolDownLounge({
         </mesh>
       </group>
 
-      {/* Meja Batu + Karafe Teh Herbal */}
       <group position={[-51.55, 0.02, zSign * 15.72]}>
         <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.26, 0.22, 0.56, 18]} />
@@ -621,7 +612,6 @@ function V12PostSaunaCoolDownLounge({
         ))}
       </group>
 
-      {/* Sculpted Wave Spa Lounger */}
       <group position={[-51.32, 0.02, zSign * 16.52]}>
         <mesh geometry={waveGeom} position={[0, 0.06, 0]} castShadow receiveShadow>
           <meshStandardMaterial map={woodTex || undefined} color="#7d5636" roughness={0.48} />
@@ -641,29 +631,28 @@ function V12PostSaunaCoolDownLounge({
         ))}
       </group>
 
-      {/* Kabinet Bathrobe & Monstera */}
-      <group position={[-51.95, 0.02, zSign * 17.32]}>
+      <group position={[-51.95, 0.02, zSign * 17.28]}>
         <mesh position={[0, 0.96, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.56, 1.92, 0.92]} />
+          <boxGeometry args={[0.56, 1.92, 0.82]} />
           <meshStandardMaterial map={woodTex || undefined} color="#5e432d" roughness={0.55} />
         </mesh>
         {[0.52, 1.04, 1.54].map((yr, ri) => (
           <mesh key={`rbt-${ri}`} position={[0.2, yr, 0]}>
-            <boxGeometry args={[0.26, 0.22, 0.72]} />
+            <boxGeometry args={[0.26, 0.22, 0.64]} />
             <meshStandardMaterial color={ri === 1 ? "#e2e8f0" : "#f8fafc"} roughness={0.88} />
           </mesh>
         ))}
       </group>
-      <PottedMonsteraPlant position={[-50.85, 0.02, zSign * 17.38]} />
+      <PottedMonsteraPlant position={[-50.85, 0.02, zSign * 17.32]} />
     </group>
   );
 }
 
 /**
- * V12 Stage 2A — 1 Sayap Recovery Spa 5-Zona Penuh (x = -52.5..-48.5m, |z| = 6.95..23.8m, elevasi +0.85m).
- * Zona: Sauna Cedar (|z| = 7.1..11.45) -> Cold Plunge 8.0°C (|z| = 11.6..14.3) ->
- * Cool-Down & Ice Fountain (|z| = 14.4..17.5) -> 3 Walk-In Rain Showers (|z| = 17.75..22.55) ->
- * Double Floating Vanity & Heated Towel Rail (|z| = 22.8..23.75).
+ * V19 OPSI 2 — Recovery Spa & Full Player Restroom (x = -52.5..-48.5m, |z| = 6.95..23.8m, elevasi +0.85m):
+ * - Sauna Cedar (|z| = 7.1..11.45) -> Cold Plunge 8.0°C (|z| = 11.6..14.3) -> Cool-Down (|z| = 14.4..17.65)
+ * - 2 Walk-In Rain Showers (|z| = 17.75..20.15) -> 1 Bilik WC Porselen Pemain Tertutup (|z| = 20.15..21.39)
+ * - Dry Vanity & Grooming Zone (|z| = 21.46..23.66 -> 1.60m ruang kering bersih di depan wastafel!)
  */
 export function ArenaRecoverySpaMesh({
   side,
@@ -696,44 +685,44 @@ export function ArenaRecoverySpaMesh({
     [],
   );
 
-  const faucetGeom = useMemo(
+  const wcSignTex = useMemo(
     () =>
-      createTubeFromPoints(
-        [
-          [0, 0, 0],
-          [0, 0.22, 0],
-          [0, 0.28, -0.08],
-          [0, 0.2, -0.14],
-        ],
-        0.012,
-        14,
-      ),
+      typeof document !== "undefined"
+        ? createSignTexture("WC PEMAIN", {
+            width: 384,
+            height: 96,
+            bg: "#0f172a",
+            fg: "#f8fafc",
+            fontSize: 46,
+            border: "#94a3b8",
+          })
+        : null,
     [],
   );
 
   useEffect(() => {
     return () => {
       tempTex?.dispose();
-      faucetGeom.dispose();
+      wcSignTex?.dispose();
     };
-  }, [tempTex, faucetGeom]);
+  }, [tempTex, wcSignTex]);
 
   return (
     <group>
-      {/* Lantai Ubin Batu Slate Gelap Spa (x = -52.5..-48.5, |z| = 6.95..23.8) */}
+      {/* Lantai Ubin Batu Slate Gelap Spa */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-50.5, 0.016, zSign * 15.375]} receiveShadow>
         <planeGeometry args={[4.0, 16.85]} />
         <meshStandardMaterial map={slateTex || undefined} color="#48505c" roughness={0.54} />
       </mesh>
 
-      {/* Plafon Spa + Warm Recessed Downlights (Terbuka saat Cutaway!) */}
+      {/* Plafon Spa + Warm Recessed Downlights */}
       {!isCutawayOverview && (
         <group>
           <mesh position={[-50.5, 3.6, zSign * 15.375]}>
             <boxGeometry args={[4.1, 0.14, 16.95]} />
             <meshStandardMaterial color="#dcd6cd" roughness={0.78} />
           </mesh>
-          {[9.2, 13.0, 16.0, 19.2, 22.0].map((dz, j) => (
+          {[9.2, 13.0, 16.0, 19.0, 22.4].map((dz, j) => (
             <mesh key={`spdl-${j}`} position={[-49.3, 3.51, zSign * dz]} rotation={[Math.PI / 2, 0, 0]}>
               <circleGeometry args={[0.1, 12]} />
               <meshBasicMaterial color="#fffbeb" />
@@ -742,7 +731,7 @@ export function ArenaRecoverySpaMesh({
         </group>
       )}
 
-      {/* Dinding Ubin Slate Pembungkus Recovery Spa (Barat x=-52.45 dan Ujung Luar |z|=23.8) */}
+      {/* Dinding Ubin Slate Ujung Luar (|z|=23.8) & Ujung Dalam (|z|=6.95) */}
       <mesh position={[-50.5, 1.82, zSign * 23.8]} receiveShadow>
         <boxGeometry args={[4.1, 3.64, 0.28]} />
         <meshStandardMaterial map={slateTex || undefined} color="#525b68" roughness={0.62} />
@@ -752,51 +741,23 @@ export function ArenaRecoverySpaMesh({
         <meshStandardMaterial map={slateTex || undefined} color="#525b68" roughness={0.62} />
       </mesh>
 
-      {/* ZONA 1: DOUBLE FLOATING VANITY + OVAL BACKLIT MIRRORS + HEATED TOWEL RAIL (|z| = 22.7..23.68) */}
-      <group position={[-50.5, 0, zSign * 23.36]}>
-        <mesh position={[0, 0.88, 0]} castShadow receiveShadow>
-          <boxGeometry args={[2.75, 0.24, 0.68]} />
-          <meshStandardMaterial map={slateTex || undefined} color="#5f6a78" roughness={0.46} />
-        </mesh>
-        <mesh position={[0, 0.44, 0]}>
-          <boxGeometry args={[2.55, 0.06, 0.58]} />
-          <meshStandardMaterial map={woodTex || undefined} color="#c49461" roughness={0.55} />
-        </mesh>
-        {[-0.9, -0.66, 0.66, 0.9].map((xt, ti) => (
-          <mesh key={`twl-${ti}`} position={[xt, 0.54, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.068, 0.068, 0.4, 12]} />
-            <meshStandardMaterial color="#f1f5f9" roughness={0.88} />
-          </mesh>
-        ))}
-        {[-0.72, 0.72].map((xv, i) => (
-          <group key={`van-${i}`} position={[xv, 1.01, 0]}>
-            <mesh>
-              <boxGeometry args={[0.74, 0.045, 0.44]} />
-              <meshStandardMaterial color="#e2e8f0" roughness={0.26} />
-            </mesh>
-            <mesh geometry={faucetGeom} position={[0, 0.01, zSign * 0.16]} scale={[1, 1, zSign]}>
-              <meshStandardMaterial color="#0f172a" metalness={0.86} roughness={0.22} />
-            </mesh>
-            <mesh
-              position={[0, 0.94, zSign * 0.28]}
-              rotation={[0, isHome ? Math.PI : 0, 0]}
-            >
-              <planeGeometry args={[0.84, 1.32]} />
-              <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.08} />
-            </mesh>
-            <mesh
-              position={[0, 0.94, zSign * 0.295]}
-              rotation={[0, isHome ? Math.PI : 0, 0]}
-            >
-              <planeGeometry args={[0.94, 1.42]} />
-              <meshBasicMaterial color="#fef3c7" />
-            </mesh>
-          </group>
-        ))}
-      </group>
+      {/* ==================== ZONA 1: DRY VANITY & GROOMING ZONE (|z| = 21.46..23.66 -> 1.60m RUANG KERING!) ==================== */}
+      <RealisticVanityRow
+        position={[-50.45, 0.02, zSign * 23.36]}
+        rotY={isHome ? Math.PI : 0}
+        sinkCount={2}
+      />
+      {/* Keset Kayu Teak Hangat di Depan Meja Wastafel */}
+      <mesh position={[-50.45, 0.028, zSign * 22.58]} receiveShadow>
+        <boxGeometry args={[2.0, 0.022, 0.68]} />
+        <meshStandardMaterial map={woodTex || undefined} color="#b58352" roughness={0.58} />
+      </mesh>
+      {/* Pedal Waste Bin di Sisi Barat Wastafel & Jet Hand Dryer di Dinding Timur */}
+      <PedalWasteBin3D position={[-51.92, 0.02, zSign * 23.22]} />
+      <JetHandDryer3D position={[-48.68, 1.24, zSign * 22.02]} rotY={-Math.PI / 2} />
 
-      {/* Heated Towel Warmer Rail di Dinding Timur dekat Vanity (x = -48.66, |z| = 22.8) */}
-      <group position={[-48.66, 1.56, zSign * 22.8]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Heated Towel Warmer Rail di Dinding Timur Dry Zone (|z| = 22.92) */}
+      <group position={[-48.66, 1.56, zSign * 22.92]} rotation={[0, Math.PI / 2, 0]}>
         {[-0.32, 0.32].map((xr, ri) => (
           <mesh key={`twrv-${ri}`} position={[xr, 0, 0]}>
             <cylinderGeometry args={[0.014, 0.014, 1.02, 8]} />
@@ -819,20 +780,59 @@ export function ArenaRecoverySpaMesh({
         </mesh>
       </group>
 
-      {/* ZONA 2: 3 UNIT KUBIKEL WALK-IN SLATE RAIN SHOWER (|z| = 17.75..22.55) */}
+      {/* ==================== ZONA 2A: 2 WALK-IN SLATE RAIN SHOWERS (|z| = 17.75..20.15) ==================== */}
       <group>
-        {[17.75, 19.35, 20.95, 22.55].map((zd, di) => (
+        {[17.75, 18.95, 20.15].map((zd, di) => (
           <mesh key={`shdiv-${di}`} position={[-51.3, 1.72, zSign * zd]} receiveShadow>
-            <boxGeometry args={[2.12, 3.44, 0.14]} />
+            <boxGeometry args={[2.12, 3.44, 0.12]} />
             <meshStandardMaterial map={slateTex || undefined} color="#454e5a" roughness={0.64} />
           </mesh>
         ))}
-        <V12IndividualRainShowerUnit zPos={zSign * 18.55} slateTex={slateTex} woodTex={woodTex} />
-        <V12IndividualRainShowerUnit zPos={zSign * 20.15} slateTex={slateTex} woodTex={woodTex} />
-        <V12IndividualRainShowerUnit zPos={zSign * 21.75} slateTex={slateTex} woodTex={woodTex} />
+        <V19IndividualRainShowerUnit zPos={zSign * 18.35} slateTex={slateTex} woodTex={woodTex} />
+        <V19IndividualRainShowerUnit zPos={zSign * 19.55} slateTex={slateTex} woodTex={woodTex} />
       </group>
 
-      {/* ZONA 5: POST-SAUNA COOL-DOWN LOUNGE & CRUSHED ICE FOUNTAIN (|z| = 14.4..17.5) */}
+      {/* ==================== ZONA 2B: 1 BILIK WC PORSELEN PEMAIN TERTUTUP (|z| = 20.15..21.39) ==================== */}
+      <group>
+        {/* Dinding Pembatas Penuh antara Bilik WC dan Dry Vanity Zone (|z| = 21.39) */}
+        <mesh position={[-51.3, 1.72, zSign * 21.39]} receiveShadow>
+          <boxGeometry args={[2.12, 3.44, 0.14]} />
+          <meshStandardMaterial map={slateTex || undefined} color="#454e5a" roughness={0.64} />
+        </mesh>
+        {/* Dinding Depan Bilik WC (x = -50.28) + Pintu Solid Oak Auto-Open + Transom Penuh */}
+        <mesh position={[-50.28, 2.91, zSign * 20.77]} receiveShadow>
+          <boxGeometry args={[0.14, 1.06, 1.24]} />
+          <meshStandardMaterial map={slateTex || undefined} color="#454e5a" roughness={0.64} />
+        </mesh>
+        <mesh position={[-50.28, 1.19, zSign * 20.23]} receiveShadow>
+          <boxGeometry args={[0.14, 2.38, 0.18]} />
+          <meshStandardMaterial map={slateTex || undefined} color="#454e5a" roughness={0.64} />
+        </mesh>
+        <mesh position={[-50.28, 1.19, zSign * 21.31]} receiveShadow>
+          <boxGeometry args={[0.14, 2.38, 0.18]} />
+          <meshStandardMaterial map={slateTex || undefined} color="#454e5a" roughness={0.64} />
+        </mesh>
+        <ArchitecturalDoor3D
+          position={[-50.28, 0.02, zSign * 20.77]}
+          rotY={Math.PI / 2}
+          width={0.9}
+          height={2.36}
+          variant="single_oak_wet"
+          oakTex={woodTex}
+          frameDepth={0.18}
+          triggerDistance={2.8}
+        />
+        {wcSignTex && (
+          <mesh position={[-50.19, 2.66, zSign * 20.77]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[0.74, 0.2]} />
+            <meshBasicMaterial map={wcSignTex} polygonOffset polygonOffsetFactor={-4} />
+          </mesh>
+        )}
+        {/* Kloset Duduk Porselen Sculpted + Jet-Washer + Dispenser Tisu di Dalam Bilik WC */}
+        <RealisticToilet3D position={[-51.92, 0.02, zSign * 20.77]} rotY={Math.PI / 2} />
+      </group>
+
+      {/* ZONA 5: POST-SAUNA COOL-DOWN LOUNGE & CRUSHED ICE FOUNTAIN (|z| = 14.4..17.65) */}
       <V12PostSaunaCoolDownLounge zSign={zSign} slateTex={slateTex} woodTex={woodTex} />
 
       {/* ZONA 3: BAK MANDI HYDROTHERAPY COLD PLUNGE 8.0°C (x = -51.35, |z| = 12.95) */}
