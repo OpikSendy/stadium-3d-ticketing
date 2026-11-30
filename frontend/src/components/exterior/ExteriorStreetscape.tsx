@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   PbrTextureSet,
@@ -388,56 +388,6 @@ function SidewalkRestPocket({
 }
 
 /**
- * Pohon Urban Ketapang Kencana Bertingkat + Cast-Iron Tree Grate (Jeruji Besi Pangkal Pohon).
- */
-function SidewalkTreeWithGrate({
-  position,
-  scale = 1,
-  isDaylight = true,
-}: {
-  position: [number, number, number];
-  scale?: number;
-  isDaylight?: boolean;
-}) {
-  const leafDark = isDaylight ? "#2f6b32" : "#1b3d1d";
-  const leafMid = isDaylight ? "#3f823f" : "#254f26";
-  const leafTop = isDaylight ? "#4e9649" : "#2f5f2e";
-
-  return (
-    <group position={position}>
-      {/* Cast-Iron Square Tree Grate (1.42m x 1.42m) */}
-      <mesh position={[0, 0.022, 0]} receiveShadow>
-        <boxGeometry args={[1.42, 0.03, 1.42]} />
-        <meshStandardMaterial color="#272e3a" metalness={0.58} roughness={0.62} />
-      </mesh>
-      <mesh position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.46, 0.022, 6, 16]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.5} />
-      </mesh>
-      {/* Batang & Tajuk Bertingkat Khas Ketapang Kencana */}
-      <group scale={[scale, scale, scale]}>
-        <mesh position={[0, 1.75, 0]} castShadow>
-          <cylinderGeometry args={[0.08, 0.14, 3.5, 8]} />
-          <meshStandardMaterial color="#6b5344" roughness={0.88} />
-        </mesh>
-        <mesh position={[0, 2.75, 0]} scale={[1.0, 0.28, 1.0]} castShadow receiveShadow>
-          <cylinderGeometry args={[1.75, 1.5, 1.1, 12]} />
-          <meshStandardMaterial color={leafDark} roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 3.55, 0]} scale={[1.0, 0.3, 1.0]} castShadow>
-          <cylinderGeometry args={[1.38, 1.18, 1.0, 12]} />
-          <meshStandardMaterial color={leafMid} roughness={0.84} />
-        </mesh>
-        <mesh position={[0, 4.25, 0]} scale={[1.0, 0.32, 1.0]} castShadow>
-          <cylinderGeometry args={[0.9, 0.78, 0.9, 10]} />
-          <meshStandardMaterial color={leafTop} roughness={0.82} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-/**
  * Tiered Stone Planter Bed Berlapis (Batu Travertine + Semak Hijau + Tanaman Hias).
  */
 function TieredStonePlanter({
@@ -533,43 +483,6 @@ function PedestrianFingerpost({
             </group>
           ),
       )}
-    </group>
-  );
-}
-
-/**
- * Tiang Suar Penyeberangan (Crosswalk Warning Beacon) dengan Lampu Amber di Persimpangan Zebra Cross.
- */
-function CrosswalkBeaconPost({
-  position,
-  rotY = 0,
-  isDaylight = true,
-}: {
-  position: [number, number, number];
-  rotY?: number;
-  isDaylight?: boolean;
-}) {
-  return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 1.25, 0]} castShadow>
-        <cylinderGeometry args={[0.036, 0.044, 2.5, 8]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.68} roughness={0.34} />
-      </mesh>
-      {/* Strip Reflektif Kuning */}
-      <mesh position={[0, 1.05, 0]}>
-        <cylinderGeometry args={[0.042, 0.042, 0.26, 8]} />
-        <meshBasicMaterial color="#facc15" />
-      </mesh>
-      {/* Rambu Belah Ketupat Penyeberangan */}
-      <mesh position={[0, 2.15, 0.045]} rotation={[0, 0, Math.PI / 4]}>
-        <boxGeometry args={[0.36, 0.36, 0.03]} />
-        <meshStandardMaterial color="#facc15" roughness={0.4} />
-      </mesh>
-      {/* Suar Amber Puncak */}
-      <mesh position={[0, 2.56, 0]}>
-        <sphereGeometry args={[0.075, 10, 8]} />
-        <meshBasicMaterial color={isDaylight ? "#f59e0b" : "#fde047"} />
-      </mesh>
     </group>
   );
 }
@@ -685,6 +598,165 @@ function SpeedLimit20Sign({
   );
 }
 
+function InstancedSidewalkTrees({
+  trees,
+  isDaylight,
+}: {
+  trees: Array<{ pos: [number, number, number]; s: number }>;
+  isDaylight: boolean;
+}) {
+  const n = trees.length;
+  const grateRef = useRef<THREE.InstancedMesh>(null);
+  const trunkRef = useRef<THREE.InstancedMesh>(null);
+  const tier1Ref = useRef<THREE.InstancedMesh>(null);
+  const tier2Ref = useRef<THREE.InstancedMesh>(null);
+  const tier3Ref = useRef<THREE.InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    trees.forEach(({ pos: [x, y, z], s }, i) => {
+      dummy.rotation.set(0, 0, 0);
+
+      dummy.position.set(x, y + 0.022, z);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      grateRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + 1.75 * s, z);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      trunkRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + 2.75 * s, z);
+      dummy.scale.set(s, 0.28 * s, s);
+      dummy.updateMatrix();
+      tier1Ref.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + 3.55 * s, z);
+      dummy.scale.set(s, 0.3 * s, s);
+      dummy.updateMatrix();
+      tier2Ref.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + 4.25 * s, z);
+      dummy.scale.set(s, 0.32 * s, s);
+      dummy.updateMatrix();
+      tier3Ref.current?.setMatrixAt(i, dummy.matrix);
+    });
+
+    [grateRef.current, trunkRef.current, tier1Ref.current, tier2Ref.current, tier3Ref.current].forEach((m) => {
+      if (m) m.instanceMatrix.needsUpdate = true;
+    });
+  }, [trees]);
+
+  return (
+    <group>
+      <instancedMesh ref={grateRef} args={[undefined, undefined, n]} receiveShadow frustumCulled={false}>
+        <boxGeometry args={[1.42, 0.03, 1.42]} />
+        <meshStandardMaterial color="#272e3a" metalness={0.58} roughness={0.62} />
+      </instancedMesh>
+      <instancedMesh ref={trunkRef} args={[undefined, undefined, n]} castShadow frustumCulled={false}>
+        <cylinderGeometry args={[0.08, 0.14, 3.5, 8]} />
+        <meshStandardMaterial color="#6b5344" roughness={0.88} />
+      </instancedMesh>
+      <instancedMesh ref={tier1Ref} args={[undefined, undefined, n]} castShadow receiveShadow frustumCulled={false}>
+        <cylinderGeometry args={[1.75, 1.5, 1.1, 12]} />
+        <meshStandardMaterial color={isDaylight ? "#2f6b32" : "#1b3d1d"} roughness={0.86} />
+      </instancedMesh>
+      <instancedMesh ref={tier2Ref} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[1.38, 1.18, 1.0, 12]} />
+        <meshStandardMaterial color={isDaylight ? "#3f823f" : "#254f26"} roughness={0.84} />
+      </instancedMesh>
+      <instancedMesh ref={tier3Ref} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.9, 0.78, 0.9, 10]} />
+        <meshStandardMaterial color={isDaylight ? "#4e9649" : "#2f5f2e"} roughness={0.82} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function InstancedCrosswalkBeacons({
+  beacons,
+  isDaylight,
+}: {
+  beacons: Array<{ pos: [number, number, number]; rotY: number }>;
+  isDaylight: boolean;
+}) {
+  const n = beacons.length;
+  const postRef = useRef<THREE.InstancedMesh>(null);
+  const stripRef = useRef<THREE.InstancedMesh>(null);
+  const signRef = useRef<THREE.InstancedMesh>(null);
+  const bulbRef = useRef<THREE.InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    beacons.forEach(({ pos: [x, y, z], rotY }, i) => {
+      dummy.position.set(x, y + 1.25, z);
+      dummy.rotation.set(0, rotY, 0);
+      dummy.updateMatrix();
+      postRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + 1.05, z);
+      dummy.updateMatrix();
+      stripRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x + Math.sin(rotY) * 0.045, y + 2.15, z + Math.cos(rotY) * 0.045);
+      dummy.rotation.set(0, rotY, Math.PI / 4);
+      dummy.updateMatrix();
+      signRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + 2.56, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      bulbRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    [postRef.current, stripRef.current, signRef.current, bulbRef.current].forEach((m) => {
+      if (m) m.instanceMatrix.needsUpdate = true;
+    });
+  }, [beacons]);
+
+  return (
+    <group>
+      <instancedMesh ref={postRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.036, 0.044, 2.5, 8]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.68} roughness={0.34} />
+      </instancedMesh>
+      <instancedMesh ref={stripRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <cylinderGeometry args={[0.042, 0.042, 0.26, 8]} />
+        <meshBasicMaterial color="#facc15" />
+      </instancedMesh>
+      <instancedMesh ref={signRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry args={[0.36, 0.36, 0.03]} />
+        <meshStandardMaterial color="#facc15" roughness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={bulbRef} args={[undefined, undefined, n]} frustumCulled={false}>
+        <sphereGeometry args={[0.075, 10, 8]} />
+        <meshBasicMaterial color={isDaylight ? "#f59e0b" : "#fde047"} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function InstancedDrainGrates({ grates }: { grates: Array<[number, number, number]> }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    grates.forEach(([gx, gz, ry], i) => {
+      dummy.position.set(gx, 0.01, gz);
+      dummy.rotation.set(0, ry, 0);
+      dummy.updateMatrix();
+      ref.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+  }, [grates]);
+
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, grates.length]} frustumCulled={false}>
+      <boxGeometry args={[0.92, 0.025, 0.34]} />
+      <meshStandardMaterial color="#1f2937" metalness={0.65} roughness={0.55} />
+    </instancedMesh>
+  );
+}
+
 /**
  * V16 FASE 2 — LIVING SIDEWALK & NATURAL CAMPUS STREETSCAPE
  */
@@ -791,20 +863,49 @@ export function ExteriorStreetscape({
   const walkTint = isDaylight ? "#ece7de" : "#949ca8";
 
   // Koordinat cast-iron stormwater drainage grates di tepi Ring Road & Boulevard
-  const drainGrates: Array<[number, number, number]> = [
-    [-28, 69.55, 0],
-    [-10, 69.55, 0],
-    [10, 69.55, 0],
-    [28, 69.55, 0],
-    [46, 69.55, 0],
-    [58, 69.55, 0],
-    [-20, -53.55, 0],
-    [20, -53.55, 0],
-    [-5.18, 86, Math.PI / 2],
-    [5.18, 86, Math.PI / 2],
-    [-5.18, 102, Math.PI / 2],
-    [5.18, 102, Math.PI / 2],
-  ];
+  const drainGrates = useMemo<Array<[number, number, number]>>(
+    () => [
+      [-28, 69.55, 0],
+      [-10, 69.55, 0],
+      [10, 69.55, 0],
+      [28, 69.55, 0],
+      [46, 69.55, 0],
+      [58, 69.55, 0],
+      [-20, -53.55, 0],
+      [20, -53.55, 0],
+      [-5.18, 86, Math.PI / 2],
+      [5.18, 86, Math.PI / 2],
+      [-5.18, 102, Math.PI / 2],
+      [5.18, 102, Math.PI / 2],
+    ],
+    [],
+  );
+
+  const sidewalkTrees = useMemo<Array<{ pos: [number, number, number]; s: number }>>(
+    () => [
+      { pos: [-7.35, 0.085, 84.5], s: 0.92 },
+      { pos: [7.35, 0.085, 84.5], s: 0.92 },
+      { pos: [-7.35, 0.085, 103.5], s: 0.96 },
+      { pos: [7.35, 0.085, 103.5], s: 0.96 },
+      { pos: [-26.5, 0.042, -51.2], s: 0.9 },
+      { pos: [26.5, 0.042, -51.2], s: 0.9 },
+      { pos: [36.5, 0.01, -24.5], s: 0.88 },
+      { pos: [36.5, 0.01, 24.5], s: 0.88 },
+    ],
+    [],
+  );
+
+  const crosswalkBeacons = useMemo<Array<{ pos: [number, number, number]; rotY: number }>>(
+    () => [
+      { pos: [-6.0, 0.085, 80.5], rotY: 0 },
+      { pos: [6.0, 0.085, 80.5], rotY: Math.PI },
+      { pos: [-14.5, 0.01, 69.8], rotY: 0 },
+      { pos: [63.65, 0.042, 66.5], rotY: Math.PI / 2 },
+      { pos: [-3.8, 0.042, -53.4], rotY: 0 },
+      { pos: [3.8, 0.042, -53.4], rotY: 0 },
+    ],
+    [],
+  );
 
   return (
     <group>
@@ -860,13 +961,8 @@ export function ExteriorStreetscape({
           <meshStandardMaterial color="#eab308" roughness={0.65} />
         </mesh>
 
-        {/* D. Cast-Iron Stormwater Drainage Grates di Tepi Kanstin */}
-        {drainGrates.map(([gx, gz, ry], gi) => (
-          <mesh key={`dgr-${gi}`} position={[gx, 0.01, gz]} rotation={[0, ry, 0]}>
-            <boxGeometry args={[0.92, 0.025, 0.34]} />
-            <meshStandardMaterial color="#1f2937" metalness={0.65} roughness={0.55} />
-          </mesh>
-        ))}
+        {/* D. Cast-Iron Stormwater Drainage Grates di Tepi Kanstin (V21 GPU Instanced: 12 -> 1 Draw Call) */}
+        <InstancedDrainGrates grates={drainGrates} />
       </group>
 
       {/* ==================== 2. 2 HALTE SHUTTLE BUS & OJOL MODERN ==================== */}
@@ -975,19 +1071,8 @@ export function ExteriorStreetscape({
       />
 
       {/* ==================== 5. POHON KETAPANG KENCANA + CAST-IRON TREE GRATES & TIERED PLANTERS ==================== */}
-      {/* Barisan Pohon Peneduh Trotoar Boulevard & Forecourt */}
-      {[
-        { pos: [-7.35, 0.085, 84.5] as [number, number, number], s: 0.92 },
-        { pos: [7.35, 0.085, 84.5] as [number, number, number], s: 0.92 },
-        { pos: [-7.35, 0.085, 103.5] as [number, number, number], s: 0.96 },
-        { pos: [7.35, 0.085, 103.5] as [number, number, number], s: 0.96 },
-        { pos: [-26.5, 0.042, -51.2] as [number, number, number], s: 0.9 },
-        { pos: [26.5, 0.042, -51.2] as [number, number, number], s: 0.9 },
-        { pos: [36.5, 0.01, -24.5] as [number, number, number], s: 0.88 },
-        { pos: [36.5, 0.01, 24.5] as [number, number, number], s: 0.88 },
-      ].map((t, ti) => (
-        <SidewalkTreeWithGrate key={`stree-${ti}`} position={t.pos} scale={t.s} isDaylight={isDaylight} />
-      ))}
+      {/* Barisan Pohon Peneduh Trotoar Boulevard & Forecourt (V21 GPU Instanced: 8 Pohon -> 5 Draw Calls) */}
+      <InstancedSidewalkTrees trees={sidewalkTrees} isDaylight={isDaylight} />
 
       {/* Tiered Stone Planter Beds di Titik Transisi Strategis */}
       <TieredStonePlanter position={[15.8, 0.01, 66.2]} length={4.8} isDaylight={isDaylight} />
@@ -1033,13 +1118,8 @@ export function ExteriorStreetscape({
         </>
       )}
 
-      {/* Crosswalk Warning Beacons di Persimpangan Utama */}
-      <CrosswalkBeaconPost position={[-6.0, 0.085, 80.5]} rotY={0} isDaylight={isDaylight} />
-      <CrosswalkBeaconPost position={[6.0, 0.085, 80.5]} rotY={Math.PI} isDaylight={isDaylight} />
-      <CrosswalkBeaconPost position={[-14.5, 0.01, 69.8]} rotY={0} isDaylight={isDaylight} />
-      <CrosswalkBeaconPost position={[63.65, 0.042, 66.5]} rotY={Math.PI / 2} isDaylight={isDaylight} />
-      <CrosswalkBeaconPost position={[-3.8, 0.042, -53.4]} rotY={0} isDaylight={isDaylight} />
-      <CrosswalkBeaconPost position={[3.8, 0.042, -53.4]} rotY={0} isDaylight={isDaylight} />
+      {/* Crosswalk Warning Beacons di Persimpangan Utama (V21 GPU Instanced: 6 -> 4 Draw Calls) */}
+      <InstancedCrosswalkBeacons beacons={crosswalkBeacons} isDaylight={isDaylight} />
 
       {/* ==================== 7. V19 CERMIN CEMBUNG JALAN & RAMBU BATAS KECEPATAN 20 KM/H ==================== */}
       {/* 4 Convex Traffic Mirrors menghadap langsung ke arah kendaraan KELUAR */}
