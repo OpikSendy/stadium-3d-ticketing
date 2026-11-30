@@ -361,10 +361,17 @@ export function ArenaSecurityCenterMesh({
         </group>
       ))}
       {evacTex && (
-        <mesh position={[-4.34, 1.78, 0.68]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[1.55, 1.16]} />
-          <meshBasicMaterial map={evacTex} />
-        </mesh>
+        <group position={[-4.315, 1.78, 0.68]} rotation={[0, Math.PI / 2, 0]}>
+          {/* Bingkai papan menempel rapi di depan kisi kayu (ujung slat di x = -4.335) */}
+          <mesh castShadow>
+            <boxGeometry args={[1.64, 1.24, 0.036]} />
+            <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0, 0.022]}>
+            <planeGeometry args={[1.55, 1.16]} />
+            <meshBasicMaterial map={evacTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        </group>
       )}
       <group position={[-4.02, 0, 1.65]}>
         <mesh position={[0, 0.28, 0]} castShadow>

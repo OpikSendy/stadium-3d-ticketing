@@ -949,16 +949,16 @@ export function ExteriorStreetscape({
         withWaterFountain
         isDaylight={isDaylight}
       />
-      {/* Main Boulevard Sidewalks Kiri & Kanan */}
+      {/* Main Boulevard Sidewalks Kiri & Kanan (bebas tiang lampu Z=94 & pohon Z=103.5) */}
       <SidewalkRestPocket
-        position={[-7.35, 0.085, 94.0]}
+        position={[-7.48, 0.085, 98.8]}
         rotY={Math.PI / 2}
         oakTex={oakTex}
         binLabelTex={binLabelTex}
         isDaylight={isDaylight}
       />
       <SidewalkRestPocket
-        position={[7.35, 0.085, 94.0]}
+        position={[7.48, 0.085, 98.8]}
         rotY={-Math.PI / 2}
         oakTex={oakTex}
         binLabelTex={binLabelTex}
@@ -1037,16 +1037,16 @@ export function ExteriorStreetscape({
       <CrosswalkBeaconPost position={[-6.0, 0.085, 80.5]} rotY={0} isDaylight={isDaylight} />
       <CrosswalkBeaconPost position={[6.0, 0.085, 80.5]} rotY={Math.PI} isDaylight={isDaylight} />
       <CrosswalkBeaconPost position={[-14.5, 0.01, 69.8]} rotY={0} isDaylight={isDaylight} />
-      <CrosswalkBeaconPost position={[63.6, 0.042, 67.2]} rotY={Math.PI / 2} isDaylight={isDaylight} />
+      <CrosswalkBeaconPost position={[63.65, 0.042, 66.5]} rotY={Math.PI / 2} isDaylight={isDaylight} />
       <CrosswalkBeaconPost position={[-3.8, 0.042, -53.4]} rotY={0} isDaylight={isDaylight} />
       <CrosswalkBeaconPost position={[3.8, 0.042, -53.4]} rotY={0} isDaylight={isDaylight} />
 
       {/* ==================== 7. V19 CERMIN CEMBUNG JALAN & RAMBU BATAS KECEPATAN 20 KM/H ==================== */}
-      {/* 4 Convex Traffic Mirrors di Tikungan Keluar-Masuk P1 Selatan, P1 Utara, Motor P2 & Bus Bay */}
-      <ConvexTrafficMirror position={[63.8, 0.01, 68.4]} rotY={Math.PI * 0.25} />
-      <ConvexTrafficMirror position={[64.9, 0.01, -53.2]} rotY={-Math.PI * 0.72} />
-      <ConvexTrafficMirror position={[-45.6, 0.01, 68.8]} rotY={Math.PI * 0.28} />
-      <ConvexTrafficMirror position={[-71.2, 0.01, 27.2]} rotY={-Math.PI * 0.28} />
+      {/* 4 Convex Traffic Mirrors menghadap langsung ke arah kendaraan KELUAR */}
+      <ConvexTrafficMirror position={[63.65, 0.01, 68.05]} rotY={Math.PI * 0.84} />
+      <ConvexTrafficMirror position={[64.9, 0.01, -53.2]} rotY={-Math.PI * 0.19} />
+      <ConvexTrafficMirror position={[-45.6, 0.01, 68.8]} rotY={Math.PI * 0.84} />
+      <ConvexTrafficMirror position={[-71.2, 0.01, 27.2]} rotY={Math.PI * 0.75} />
 
       {/* 4 Rambu Batas Kecepatan 20 KM/H di Gerbang Boulevard, Masuk P1 Selatan, P1 Utara & Motor P2 */}
       <SpeedLimit20Sign position={[5.8, 0.085, 106.5]} rotY={0} tex={speed20Tex} />
