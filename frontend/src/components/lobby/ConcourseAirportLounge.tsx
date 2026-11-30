@@ -14,8 +14,11 @@ import {
   OrganicIkeaSofa2Seater,
   OvalWalnutCoffeeTable,
   PottedMonsteraPlant,
-  SculptedBarStool,
 } from "../OrganicFurnitureGeometry";
+import {
+  InstancedBarStoolSpec,
+  InstancedWalnutBarStools,
+} from "../shared/InstancedFurniture";
 
 interface ConcourseAirportLoungeProps {
   isDaylight: boolean;
@@ -111,7 +114,6 @@ function WindowChargingBar({
   length?: number;
   oakTex: THREE.CanvasTexture | null;
 }) {
-  const stoolXs = [-2.2, -1.1, 0, 1.1, 2.2];
   return (
     <group position={position} rotation={[0, rotY, 0]}>
       <mesh position={[0, 1.02, 0]} castShadow receiveShadow>
@@ -139,15 +141,6 @@ function WindowChargingBar({
             <meshBasicMaterial color="#38bdf8" />
           </mesh>
         </group>
-      ))}
-      {stoolXs.map((sx, si) => (
-        <SculptedBarStool
-          key={`wbs-${si}`}
-          position={[sx, 0, 0.52]}
-          rotationY={Math.PI}
-          seatHeight={0.73}
-          color="#9a5b32"
-        />
       ))}
     </group>
   );
@@ -603,9 +596,39 @@ export function ConcourseAirportLounge({
     };
   }, [subwayTex, tvTex, menuCoffeeTex, menuSnackTex, menuDrinkTex, kioskHeaderTex, waterSignTex]);
 
+  const concourseStools = useMemo<InstancedBarStoolSpec[]>(() => {
+    const bars: Array<{ pos: [number, number, number]; rotY: number }> = [
+      { pos: [33.15, 0.014, -10.5], rotY: -Math.PI / 2 },
+      { pos: [33.15, 0.014, 10.5], rotY: -Math.PI / 2 },
+      { pos: [-33.15, 0.014, -10.5], rotY: Math.PI / 2 },
+      { pos: [-33.15, 0.014, 10.5], rotY: Math.PI / 2 },
+      { pos: [0, 0.014, -43.15], rotY: 0 },
+    ];
+    const stoolXs = [-2.2, -1.1, 0, 1.1, 2.2];
+    const out: InstancedBarStoolSpec[] = [];
+    for (const b of bars) {
+      const c = Math.cos(b.rotY);
+      const s = Math.sin(b.rotY);
+      for (const lx of stoolXs) {
+        const lz = 0.54;
+        out.push({
+          x: b.pos[0] + lx * c + lz * s,
+          y: b.pos[1],
+          z: b.pos[2] - lx * s + lz * c,
+          rotY: b.rotY + Math.PI,
+          seatHeight: 0.72,
+          seatColor: "#eee8dd",
+          baseColor: "#7a4e2f",
+        });
+      }
+    }
+    return out;
+  }, []);
+
   return (
     <group>
       {/* ==================== 1. AIRPORT-STYLE WINDOW SEATING & CHARGING BARS ==================== */}
+      <InstancedWalnutBarStools stools={concourseStools} />
       {/* SISI TIMUR (Curtain-Wall x = +33.88 -> 4.4m jalur jalan kaki bebas dari fasad x=+27.6!) */}
       <WindowChargingBar position={[33.15, 0.014, -10.5]} rotY={-Math.PI / 2} oakTex={oakTex} />
       <WindowChargingBar position={[33.15, 0.014, 10.5]} rotY={-Math.PI / 2} oakTex={oakTex} />

@@ -11,7 +11,6 @@ import {
 } from "../ArenaTextures";
 import {
   BabyHighChair3D,
-  BentwoodBistroChair,
   CafeTablewareProps,
   IlluminatedGlassFridge,
   OrganicIkeaSofa2Seater,
@@ -19,6 +18,10 @@ import {
   PottedMonsteraPlant,
 } from "../OrganicFurnitureGeometry";
 import { ArchitecturalDoor3D } from "../shared/ArchitecturalDoors";
+import {
+  InstancedChairSpec,
+  InstancedTeakRattanChairs,
+} from "../shared/InstancedFurniture";
 
 interface StandaloneFnbPavilionProps {
   isDaylight: boolean;
@@ -59,23 +62,6 @@ function FoodHallDiningSet({
       </mesh>
 
       <CafeTablewareProps position={[0, 0.775, 0]} seed={seed} />
-
-      {/* 4 Kursi Teak & Anyaman Rotan Cane Ergonomis */}
-      {[
-        [-0.46, -0.7, 0],
-        [0.46, -0.7, 0],
-        [-0.46, 0.7, Math.PI],
-        [0.46, 0.7, Math.PI],
-      ].map(([cx, cz, ry], ci) => (
-        <BentwoodBistroChair
-          key={`fdc-${ci}`}
-          position={[cx, 0, cz]}
-          rotationY={ry}
-          oakTex={oakTex}
-          seatColor="#f4f0e8"
-          woodColor={withUmbrella ? "#9e6b3f" : "#b5804f"}
-        />
-      ))}
 
       {/* Kursi Makan Bayi Pastel (Khusus Meja Keluarga!) */}
       {withBabyChair && (
@@ -291,6 +277,31 @@ export function StandaloneFnbPavilion({
     () => (typeof document !== "undefined" ? createTerrazzoPbrSet(isDaylight, 10, 5) : null),
     [isDaylight],
   );
+
+  // V21 GPU-Instanced 56 Kursi Teak-Rotan Food Hall (32 Indoor + 24 Outdoor Patio -> 6 Draw Calls!)
+  const allFoodHallChairs = useMemo<InstancedChairSpec[]>(() => {
+    const list: InstancedChairSpec[] = [];
+    const add4Chairs = (tx: number, ty: number, tz: number, woodTint: string) => {
+      list.push(
+        { x: tx - 0.46, y: ty, z: tz - 0.7, rotY: 0, scale: 0.94, woodTint, cushionColor: "#f4f0e8" },
+        { x: tx + 0.46, y: ty, z: tz - 0.7, rotY: 0, scale: 0.94, woodTint, cushionColor: "#f4f0e8" },
+        { x: tx - 0.46, y: ty, z: tz + 0.7, rotY: Math.PI, scale: 0.94, woodTint, cushionColor: "#f4f0e8" },
+        { x: tx + 0.46, y: ty, z: tz + 0.7, rotY: Math.PI, scale: 0.94, woodTint, cushionColor: "#f4f0e8" },
+      );
+    };
+
+    // 8 Meja Indoor Food Hall (sesuai koordinat lokal di dalam grup bangunan Food Hall)
+    for (const tx of [-10.2, -4.4, 4.4, 10.2]) {
+      add4Chairs(tx, 0.042, -2.2, "#b5804f");
+      add4Chairs(tx, 0.042, 1.4, "#b5804f");
+    }
+
+    // 6 Meja Outdoor Patio (sesuai koordinat FoodHallDiningSet withUmbrella)
+    for (const px of [-12.2, -8.0, -3.8, 3.8, 8.0, 12.2]) {
+      add4Chairs(px, 0.075, 7.1, "#9e6b3f");
+    }
+    return list;
+  }, []);
   const galleryTerrazzo = useMemo(
     () => (typeof document !== "undefined" ? createTerrazzoPbrSet(isDaylight, 2, 3) : null),
     [isDaylight],
@@ -561,6 +572,7 @@ export function StandaloneFnbPavilion({
         )}
 
         {/* --- C. GRAND INDOOR DINING HALL (8 Meja Makan + Handwash Island + Sofa Lounge) --- */}
+        <InstancedTeakRattanChairs chairs={allFoodHallChairs} />
         {[-10.2, -4.4, 4.4, 10.2].map((tx, ti) => (
           <React.Fragment key={`idtab-${ti}`}>
             <FoodHallDiningSet position={[tx, 0.042, -2.2]} oakTex={oakTex} seed={ti} />

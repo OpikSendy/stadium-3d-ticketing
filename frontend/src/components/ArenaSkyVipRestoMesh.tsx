@@ -8,17 +8,20 @@ import {
   createWoodPlankTexture,
 } from "./ArenaTextures";
 import {
-  BentwoodBistroChair,
   CafeTablewareProps,
-  CognacCurvedArmchair,
   FineDiningPlaceSetting,
   IlluminatedGlassFridge,
   OrganicIkeaSofa2Seater,
   OvalWalnutCoffeeTable,
-  SculptedBarStool,
 } from "./OrganicFurnitureGeometry";
 import { OUTER_WALL_X, TOP_CONCOURSE_H } from "./IndoorArenaMesh";
 import { ArchitecturalDoor3D } from "./shared/ArchitecturalDoors";
+import {
+  InstancedBarStoolSpec,
+  InstancedChairSpec,
+  InstancedTeakRattanChairs,
+  InstancedWalnutBarStools,
+} from "./shared/InstancedFurniture";
 
 const SKY_VIP_Y = 8.2;
 
@@ -93,18 +96,73 @@ export function ArenaSkyVipRestoMesh({
     return arr;
   }, []);
 
-  const balconyStoolZs = [-14.0, -11.4, -8.8, -6.2, -3.6, -1.2, 1.2, 3.6, 6.2, 8.8, 11.4, 14.0];
-  const balconyTableZs = [-9.5, -3.5, 3.5, 9.5];
-  const diningTableZs = [-9.2, -5.6, -2.0, 1.6, 5.2, 8.8];
+  const balconyStoolZs = useMemo(
+    () => [-14.0, -11.4, -8.8, -6.2, -3.6, -1.2, 1.2, 3.6, 6.2, 8.8, 11.4, 14.0],
+    [],
+  );
+  const balconyTableZs = useMemo(() => [-9.5, -3.5, 3.5, 9.5], []);
+  const diningTableZs = useMemo(() => [-9.2, -5.6, -2.0, 1.6, 5.2, 8.8], []);
   const stairSteps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   const indoorWidth = 5.8;
   const balconyWidth = 3.4;
   const backWallX = Math.min(indoorWidth - 0.05, OUTER_WALL_X - 0.3 - 0.08 - 27.6); // 5.75m -> x_world = +33.35m (>= 0.35m clearance inside OUTER_WALL_X - 0.30)
 
+  const skyVipChairs = useMemo<InstancedChairSpec[]>(() => {
+    const out: InstancedChairSpec[] = [];
+    // 8 Kursi Kafe Balkon
+    for (const zt of balconyTableZs) {
+      out.push(
+        { x: -1.45, y: 0.036, z: zt - 0.64, rotY: 0, scale: 0.94, woodTint: "#b5804f", cushionColor: "#efe8dc" },
+        { x: -1.45, y: 0.036, z: zt + 0.64, rotY: Math.PI, scale: 0.94, woodTint: "#b5804f", cushionColor: "#efe8dc" },
+      );
+    }
+    // 24 Kursi Fine-Dining Indoor
+    for (const zt of diningTableZs) {
+      for (const cx of [-0.46, 0.46]) {
+        out.push(
+          { x: 2.85 + cx, y: 0, z: zt - 0.76, rotY: 0, scale: 1.0, woodTint: "#b5804f", cushionColor: "#f5f2eb" },
+          { x: 2.85 + cx, y: 0, z: zt + 0.76, rotY: Math.PI, scale: 1.0, woodTint: "#b5804f", cushionColor: "#f5f2eb" },
+        );
+      }
+    }
+    return out;
+  }, [balconyTableZs, diningTableZs]);
+
+  const skyVipStools = useMemo<InstancedBarStoolSpec[]>(() => {
+    const out: InstancedBarStoolSpec[] = [];
+    // 12 Bar Stools Drink-Rail Balkon
+    for (const zs of balconyStoolZs) {
+      out.push({
+        x: -balconyWidth + 0.76,
+        y: 0.036,
+        z: zs,
+        rotY: -Math.PI / 2,
+        seatHeight: 0.74,
+        seatColor: "#eee8dd",
+        baseColor: "#7a4e2f",
+      });
+    }
+    // 5 Bar Stools Marble Bar Utara (grup bar di [3.35, 0, -15.2])
+    for (const sx of [-1.3, -0.65, 0.0, 0.65, 1.3]) {
+      out.push({
+        x: 3.35 + sx,
+        y: 0,
+        z: -15.2 + 0.68,
+        rotY: Math.PI,
+        seatHeight: 0.74,
+        seatColor: "#eee8dd",
+        baseColor: "#7a4e2f",
+      });
+    }
+    return out;
+  }, [balconyStoolZs, balconyWidth]);
+
   return (
     <group>
       {/* ==================== UTAMA: SKY-LOUNGE VIP BAR & RESTO TIMUR (36.0m x 9.2m at +8.20m) ==================== */}
       <group position={[27.6, SKY_VIP_Y, 0]}>
+        <InstancedTeakRattanChairs chairs={skyVipChairs} />
+        <InstancedWalnutBarStools stools={skyVipStools} />
         {/* 1. PLAT STRUKTUR LANTAI TRAVERTINE INDOOR (x_local: 0..+5.80 -> world +27.60..+33.40, z = -18.0..+18.0) */}
         <mesh position={[indoorWidth / 2, -0.15, 0]} castShadow receiveShadow>
           <boxGeometry args={[indoorWidth, 0.3, 36.0]} />
@@ -180,24 +238,15 @@ export function ArenaSkyVipRestoMesh({
             <meshStandardMaterial map={walnutTex || undefined} color="#6b462b" roughness={0.38} />
           </mesh>
 
-          {/* 12 Kursi High-Stool Walnut-Brass-Boucle di Drink-Rail Balkon */}
-          {balconyStoolZs.map((zs, si) => (
-            <group key={`bstool-${si}`} position={[-balconyWidth + 0.76, 0.036, zs]}>
-              <SculptedBarStool
-                position={[0, 0, 0]}
-                rotationY={-Math.PI / 2}
-                seatHeight={0.74}
-                seatColor="#eee8dd"
-                baseColor="#7a4e2f"
-              />
-              {si % 2 === 0 && (
-                <mesh position={[-0.46, 1.09, 0.06]}>
-                  <cylinderGeometry args={[0.036, 0.03, 0.075, 10]} />
-                  <meshStandardMaterial color="#f8fafc" roughness={0.22} />
-                </mesh>
-              )}
-            </group>
-          ))}
+          {/* Gelas Minuman di Drink-Rail Balkon (12 Bar Stools di-render via InstancedWalnutBarStools) */}
+          {balconyStoolZs.map((zs, si) =>
+            si % 2 === 0 ? (
+              <mesh key={`bstool-cup-${si}`} position={[-balconyWidth + 0.3, 1.126, zs + 0.06]}>
+                <cylinderGeometry args={[0.036, 0.03, 0.075, 10]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.22} />
+              </mesh>
+            ) : null,
+          )}
 
           {/* 4 Set Meja Cafe Outdoor di Atas Dek Balkon Luas 3.40m */}
           {balconyTableZs.map((zt, ti) => (
@@ -211,8 +260,6 @@ export function ArenaSkyVipRestoMesh({
                 <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.4} />
               </mesh>
               <CafeTablewareProps position={[0, 0.76, 0]} seed={ti} />
-              <BentwoodBistroChair position={[0, 0, -0.64]} rotationY={0} seatColor="#f4f0e8" />
-              <BentwoodBistroChair position={[0, 0, 0.64]} rotationY={Math.PI} seatColor="#f4f0e8" />
             </group>
           ))}
         </group>
@@ -391,16 +438,6 @@ export function ArenaSkyVipRestoMesh({
             <boxGeometry args={[3.35, 0.025, 0.03]} />
             <meshBasicMaterial color="#fef3c7" />
           </mesh>
-          {[-1.3, -0.65, 0.0, 0.65, 1.3].map((sx, si) => (
-            <SculptedBarStool
-              key={`ibst-${si}`}
-              position={[sx, 0, 0.68]}
-              rotationY={Math.PI}
-              seatHeight={0.72}
-              seatColor="#eee8dd"
-              baseColor="#7a4e2f"
-            />
-          ))}
         </group>
 
         {/* 7. 6 SET MEJA MAKAN RESTORAN FINE-DINING + LAMPU GANTUNG PH HANGAT */}
@@ -420,21 +457,6 @@ export function ArenaSkyVipRestoMesh({
             </mesh>
 
             <FineDiningPlaceSetting position={[0, 0.775, 0]} />
-
-            {[-0.46, 0.46].map((cx, ci) => (
-              <React.Fragment key={`dch-${ci}`}>
-                <CognacCurvedArmchair
-                  position={[cx, 0, -0.76]}
-                  rotationY={0}
-                  leatherColor="#f5f2eb"
-                />
-                <CognacCurvedArmchair
-                  position={[cx, 0, 0.76]}
-                  rotationY={Math.PI}
-                  leatherColor="#f5f2eb"
-                />
-              </React.Fragment>
-            ))}
 
             {!isCutawayOverview && (
               <group position={[0, 2.08, 0]}>
