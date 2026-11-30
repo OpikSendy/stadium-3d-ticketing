@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Sun,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import {
@@ -40,6 +41,11 @@ import { StadiumScene3D, StageMode } from "@/components/StadiumScene3D";
 import { ArenaMiniMap } from "@/components/ArenaMiniMap";
 import { ArenaZoneId, CameraTelemetry, RoofViewMode } from "@/components/ArenaCollisionBounds";
 import { TicketModal } from "@/components/TicketModal";
+import {
+  CCTV_FEED_SPECS,
+  CctvCameraId,
+  subscribeCctvMonitorSelect,
+} from "@/components/shared/StadiumCctvNetwork";
 
 const ZONE_META: Record<ArenaZoneId, { title: string; subtitle: string; querySlug: string }> = {
   MAIN_ARENA: {
@@ -211,6 +217,53 @@ export default function GarudaFutsalSportPage() {
   const [isDaylight, setIsDaylight] = useState<boolean>(true);
   const [roofMode, setRoofMode] = useState<RoofViewMode>("AUTO");
   const [simulationActive, setSimulationActive] = useState<boolean>(true);
+  const [activeCctvId, setActiveCctvId] = useState<CctvCameraId | null>(null);
+  const [cctvTimeText, setCctvTimeText] = useState<string>("");
+
+  useEffect(() => {
+    return subscribeCctvMonitorSelect((camId) => {
+      setActiveCctvId(camId);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (activeZone !== "SECURITY_CENTER" && activeCctvId) {
+      setActiveCctvId(null);
+    }
+  }, [activeZone, activeCctvId]);
+
+  useEffect(() => {
+    if (!activeCctvId) return;
+    const fmt = () => {
+      const now = new Date();
+      setCctvTimeText(
+        now.toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }) + " WIB",
+      );
+    };
+    fmt();
+    const id = window.setInterval(fmt, 1000);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveCctvId(null);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        const idx = CCTV_FEED_SPECS.findIndex((c) => c.id === activeCctvId);
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const next = CCTV_FEED_SPECS[(idx + dir + CCTV_FEED_SPECS.length) % CCTV_FEED_SPECS.length];
+        setActiveCctvId(next.id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [activeCctvId]);
   const [seatGridOpen, setSeatGridOpen] = useState<boolean>(false);
   const [hoveredInfo, setHoveredInfo] = useState<HoveredSeatInfo | null>(null);
   const [shareToast, setShareToast] = useState<string>("");
@@ -854,6 +907,7 @@ export default function GarudaFutsalSportPage() {
         activeZone={activeZone}
         roofMode={roofMode}
         simulationActive={simulationActive}
+        activeCctvId={activeCctvId}
         selectedStand={selectedStand}
         selectedBlock={activeBlockObj}
         selectedSeats={selectedSeats}
@@ -872,7 +926,7 @@ export default function GarudaFutsalSportPage() {
         activeZone={activeZone}
         onSelectZone={handleSelectZone}
         cameraTelemetryRef={cameraTelemetryRef}
-        hidden={activeZone === "MAIN_ARENA" && stageMode === "POV"}
+        hidden={(activeZone === "MAIN_ARENA" && stageMode === "POV") || Boolean(activeCctvId)}
       />
 
       {/* 3D HOVER FLOATING TOOLTIP (Stage 3 Only — zero pointer blocking) */}
@@ -954,8 +1008,91 @@ export default function GarudaFutsalSportPage() {
         </div>
       )}
 
+      {/* ==================== V19 LIVE CCTV NVR POV OVERLAY ==================== */}
+      {activeCctvId && (() => {
+        const curSpec = CCTV_FEED_SPECS.find((c) => c.id === activeCctvId) || CCTV_FEED_SPECS[0];
+        const curIdx = CCTV_FEED_SPECS.findIndex((c) => c.id === curSpec.id);
+        const stepCam = (dir: number) => {
+          const next = CCTV_FEED_SPECS[(curIdx + dir + CCTV_FEED_SPECS.length) % CCTV_FEED_SPECS.length];
+          setActiveCctvId(next.id);
+        };
+        return (
+          <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-5">
+            {/* Bingkai Viewfinder Keamanan Halus */}
+            <div className="pointer-events-none fixed inset-3 border border-emerald-400/25 rounded-xl" />
+
+            {/* Bar Atas NVR: REC ● + Lokasi Kamera + Jam WIB + Tombol Kembali */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="pointer-events-auto rounded-2xl bg-slate-950/82 backdrop-blur-md border border-emerald-500/40 px-4 py-2.5 text-white shadow-2xl">
+                <div className="flex items-center gap-2 font-mono text-xs font-extrabold tracking-wider">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+                  <span className="text-red-400">REC</span>
+                  <span className="text-emerald-400">{curSpec.id}</span>
+                  <span className="text-slate-200">· {curSpec.title}</span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-slate-300">
+                  <span>{curSpec.locationLabel}</span>
+                  <span className="text-slate-500">|</span>
+                  <span className="text-emerald-300 tabular-nums">{cctvTimeText}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="btn-exit-cctv-pov"
+                onClick={() => setActiveCctvId(null)}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-slate-950/88 hover:bg-slate-900 border border-white/25 px-4 py-2 text-xs font-bold text-white shadow-xl transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Ruang CCTV</span>
+              </button>
+            </div>
+
+            {/* Bar Bawah Switcher CAM-01 .. CAM-06 + Hint PTZ */}
+            <div className="flex flex-col items-center gap-2">
+              <div className="rounded-full bg-slate-950/70 backdrop-blur-sm px-3.5 py-1 text-[11px] font-mono text-emerald-200/95">
+                Geser layar untuk Pan/Tilt PTZ · Panah Kiri/Kanan ganti kamera · ESC keluar
+              </div>
+              <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-slate-950/86 backdrop-blur-md border border-white/15 p-1.5 shadow-2xl">
+                <button
+                  type="button"
+                  aria-label="Kamera Sebelumnya"
+                  onClick={() => stepCam(-1)}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                {CCTV_FEED_SPECS.map((cam) => (
+                  <button
+                    key={cam.id}
+                    type="button"
+                    data-testid={`cctv-switch-${cam.id.toLowerCase()}`}
+                    onClick={() => setActiveCctvId(cam.id)}
+                    className={`rounded-full px-3 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer ${
+                      activeCctvId === cam.id
+                        ? "bg-[#059669] text-white shadow-sm"
+                        : "bg-white/10 text-slate-200 hover:bg-white/20"
+                    }`}
+                  >
+                    {cam.id}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Kamera Berikutnya"
+                  onClick={() => stepCam(1)}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ==================== TOP BAR (PROGRESSIVE PER STAGE / ZONE) ==================== */}
-      {activeZone !== "MAIN_ARENA" ? (
+      {!activeCctvId && (activeZone !== "MAIN_ARENA" ? (
         <header className="pointer-events-none fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-3">
           <div className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 pl-2 pr-4 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.14)]">
             <button
@@ -1412,7 +1549,7 @@ export default function GarudaFutsalSportPage() {
             </div>
           )}
         </header>
-      )}
+      ))}
 
       {/* OPTIONAL QUICK SEAT NUMBER POPOVER (Stage 3 Only — 9 Baris x 13..14 Kursi Dinamis) */}
       {stageMode === "BLOCK" && seatGridOpen && activeBlockObj && (
@@ -1484,6 +1621,7 @@ export default function GarudaFutsalSportPage() {
       )}
 
       {/* ==================== BOTTOM DOCK (PROGRESSIVE PER STAGE / ZONE) ==================== */}
+      {!activeCctvId && (
       <footer className="pointer-events-none fixed bottom-5 left-4 right-4 z-20 flex justify-center">
         {activeZone !== "MAIN_ARENA" ? (
           <div
@@ -1491,6 +1629,17 @@ export default function GarudaFutsalSportPage() {
             className="pointer-events-auto rounded-full bg-white/90 backdrop-blur-xl border border-white/95 px-4 py-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)] flex items-center gap-3 text-xs font-semibold text-slate-700"
           >
             <span>Geser 360° · WASD/Panah untuk berjalan lewat pintu · Fisik dinding solid aktif</span>
+            {activeZone === "SECURITY_CENTER" && (
+              <button
+                type="button"
+                data-testid="btn-open-cctv-pov"
+                onClick={() => setActiveCctvId("CAM-01")}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white px-3.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span>Pantau Live CCTV</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => handleSelectZone("MAIN_ARENA")}
@@ -1724,6 +1873,7 @@ export default function GarudaFutsalSportPage() {
           </>
         )}
       </footer>
+      )}
 
       {/* ==================== MODAL CHECKOUT (MULTI-SEAT + IDEMPOTENT) ==================== */}
       {checkoutOpen && (selectedSeats.length > 0 || submitting) && activeMatch && (
