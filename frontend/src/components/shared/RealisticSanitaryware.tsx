@@ -122,10 +122,13 @@ function getSinkBowlGeom(): THREE.BufferGeometry {
 export function RealisticToilet3D({
   position,
   rotationY = 0,
+  rotY,
 }: {
   position: [number, number, number];
   rotationY?: number;
+  rotY?: number;
 }) {
+  const yaw = rotY ?? rotationY;
   const bowlGeom = useMemo(() => getToiletBowlGeom(), []);
   const baseGeom = useMemo(() => getRoundedBoxGeom(0.42, 0.44, 0.65, 0.025), []);
   const tankGeom = useMemo(() => getRoundedBoxGeom(0.38, 0.42, 0.18, 0.018), []);
@@ -135,7 +138,7 @@ export function RealisticToilet3D({
   const MAT_CHROME = { color: "#dde3ec", metalness: 0.9, roughness: 0.12 };
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={position} rotation={[0, yaw, 0]}>
       {/* Dasar Porselen */}
       <mesh geometry={baseGeom} position={[0, 0.22, 0.04]} castShadow>
         <meshStandardMaterial {...MAT_PORSELEN} />
@@ -220,14 +223,17 @@ export function RealisticUrinal3D({
 export function JetHandDryer3D({
   position,
   rotationY = 0,
+  rotY,
 }: {
   position: [number, number, number];
   rotationY?: number;
+  rotY?: number;
 }) {
+  const yaw = rotY ?? rotationY;
   const bodyGeom = useMemo(() => getRoundedBoxGeom(0.26, 0.56, 0.18, 0.028), []);
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={position} rotation={[0, yaw, 0]}>
       {/* Badan Dryer Matte Black */}
       <mesh geometry={bodyGeom} position={[0, 0.98, 0.09]} castShadow>
         <meshStandardMaterial color="#1a1a1a" roughness={0.36} metalness={0.42} />
@@ -296,19 +302,25 @@ export function PedalWasteBin3D({
 export function RealisticVanityRow({
   position,
   rotationY = 0,
+  rotY,
   count = 3,
+  sinkCount,
   spacing = 0.72,
   mirrorWidth = 0.58,
 }: {
   position: [number, number, number];
   rotationY?: number;
+  rotY?: number;
   count?: number;
+  sinkCount?: number;
   spacing?: number;
   mirrorWidth?: number;
 }) {
+  const yaw = rotY ?? rotationY;
+  const finalCount = sinkCount ?? count;
   const counterGeom = useMemo(
-    () => getRoundedBoxGeom(spacing * count - 0.04, 0.045, 0.52, 0.02),
-    [count, spacing],
+    () => getRoundedBoxGeom(spacing * finalCount - 0.04, 0.045, 0.52, 0.02),
+    [finalCount, spacing],
   );
   const sinkGeom = useMemo(() => getSinkBowlGeom(), []);
 
@@ -316,19 +328,19 @@ export function RealisticVanityRow({
   const MAT_CHROME = { color: "#d8dfe8", metalness: 0.88, roughness: 0.14 };
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={position} rotation={[0, yaw, 0]}>
       {/* Counter Top Marmer */}
       <mesh geometry={counterGeom} position={[0, 0.9, 0]} castShadow>
         <meshStandardMaterial {...MAT_MARBLE} />
       </mesh>
       {/* Cabinet Bawah */}
       <mesh position={[0, 0.44, 0]}>
-        <boxGeometry args={[spacing * count - 0.04, 0.88, 0.5]} />
+        <boxGeometry args={[spacing * finalCount - 0.04, 0.88, 0.5]} />
         <meshStandardMaterial color="#f5f1ec" roughness={0.28} />
       </mesh>
 
-      {Array.from({ length: count }).map((_, i) => {
-        const x = (i - (count - 1) / 2) * spacing;
+      {Array.from({ length: finalCount }).map((_, i) => {
+        const x = (i - (finalCount - 1) / 2) * spacing;
         return (
           <group key={`vanity-${i}`} position={[x, 0, 0]}>
             {/* Basin Sink */}

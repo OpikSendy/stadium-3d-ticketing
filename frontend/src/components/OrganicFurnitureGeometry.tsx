@@ -864,16 +864,18 @@ export function SculptedBarStool({
   rotationY = 0,
   seatHeight = 0.74,
   color = "#2c2c2c",
+  seatColor,
 }: {
   position: [number, number, number];
   rotationY?: number;
   seatHeight?: number;
   color?: string;
+  seatColor?: string;
 }) {
   const shellGeom = useMemo(() => getCurvedBackShellGeometry(0.22, 0.045, 0.14, Math.PI * 1.28), []);
   const seatGeom = useMemo(() => getBeveledPadGeometry(0.42, 0.065, 0.4, 0.07, 0.025), []);
 
-  const MAT_SEAT = { color, roughness: 0.42, metalness: 0.0 };
+  const MAT_SEAT = { color: seatColor ?? color, roughness: 0.42, metalness: 0.0 };
   const MAT_CHROME = { color: "#c8ced8", metalness: 0.86, roughness: 0.16 };
 
   return (
