@@ -534,6 +534,8 @@ function buildGableWallGeometry(
   return geom;
 }
 
+const wallLabelTexCache = new Map<string, THREE.CanvasTexture>();
+
 function WallLabel({
   text,
   position,
@@ -555,14 +557,14 @@ function WallLabel({
 }) {
   const tex = useMemo(() => {
     if (typeof document === "undefined") return null;
-    return createSignTexture(text, { fg, bg, fontSize, border });
+    const key = `${text}|${fg}|${bg}|${fontSize}|${border || ""}`;
+    let cached = wallLabelTexCache.get(key);
+    if (!cached) {
+      cached = createSignTexture(text, { fg, bg, fontSize, border });
+      wallLabelTexCache.set(key, cached);
+    }
+    return cached;
   }, [text, fg, bg, fontSize, border]);
-
-  useEffect(() => {
-    return () => {
-      tex?.dispose();
-    };
-  }, [tex]);
 
   if (!tex) return null;
   return (

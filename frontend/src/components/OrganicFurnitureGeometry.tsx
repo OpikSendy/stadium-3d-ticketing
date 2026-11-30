@@ -189,6 +189,20 @@ export function getFurnitureTextures(): FurnitureTextureBundle | null {
   return cachedTextures;
 }
 
+const matCache = new Map<string, THREE.MeshStandardMaterial>();
+
+function getSharedMaterial(
+  key: string,
+  factory: () => THREE.MeshStandardMaterial,
+): THREE.MeshStandardMaterial {
+  let m = matCache.get(key);
+  if (!m) {
+    m = factory();
+    matCache.set(key, m);
+  }
+  return m;
+}
+
 /**
  * Helper sambungan kayu/logam point-to-point persis (0% melayang, 0% sudut miring meleset!).
  */
@@ -206,7 +220,7 @@ function TaperedStrut({
   rTop: number;
   rBot: number;
   radialSegments?: number;
-  material: React.ReactNode;
+  material: THREE.Material | React.ReactNode;
   castShadow?: boolean;
 }) {
   const { pos, quat, len } = useMemo(() => {
@@ -219,10 +233,17 @@ function TaperedStrut({
     return { pos: [mid.x, mid.y, mid.z] as [number, number, number], quat: q, len: length };
   }, [from, to]);
 
+  const isThreeMat = material instanceof THREE.Material;
   return (
-    <mesh position={pos} quaternion={quat} castShadow={castShadow} receiveShadow>
+    <mesh
+      position={pos}
+      quaternion={quat}
+      castShadow={castShadow}
+      receiveShadow
+      material={isThreeMat ? material : undefined}
+    >
       <cylinderGeometry args={[rTop, rBot, len, radialSegments]} />
-      {material}
+      {!isThreeMat ? material : null}
     </mesh>
   );
 }
@@ -239,7 +260,7 @@ function BoxStrut({
   to: [number, number, number];
   w: number;
   d: number;
-  material: React.ReactNode;
+  material: THREE.Material | React.ReactNode;
   castShadow?: boolean;
 }) {
   const { pos, quat, len } = useMemo(() => {
@@ -252,10 +273,17 @@ function BoxStrut({
     return { pos: [mid.x, mid.y, mid.z] as [number, number, number], quat: q, len: length };
   }, [from, to]);
 
+  const isThreeMat = material instanceof THREE.Material;
   return (
-    <mesh position={pos} quaternion={quat} castShadow={castShadow} receiveShadow>
+    <mesh
+      position={pos}
+      quaternion={quat}
+      castShadow={castShadow}
+      receiveShadow
+      material={isThreeMat ? material : undefined}
+    >
       <boxGeometry args={[w, len, d]} />
-      {material}
+      {!isThreeMat ? material : null}
     </mesh>
   );
 }
@@ -864,8 +892,51 @@ function TeakRattanAestheticChair({
   const seatCushionGeom = useMemo(() => getBeveledPadGeometry(0.47, 0.125, 0.47, 0.1, 0.05), []);
   const backPillowGeom = useMemo(() => getBeveledPadGeometry(0.42, 0.135, 0.38, 0.1, 0.056), []);
 
-  const woodMat = (
-    <meshStandardMaterial map={tex?.teakMap} color={woodTint} roughness={0.44} metalness={0.04} />
+  const woodMat = useMemo(
+    () =>
+      getSharedMaterial(
+        `teak_wood_${woodTint}`,
+        () =>
+          new THREE.MeshStandardMaterial({
+            map: tex?.teakMap ?? null,
+            color: woodTint,
+            roughness: 0.44,
+            metalness: 0.04,
+          }),
+      ),
+    [tex, woodTint],
+  );
+
+  const rattanMat = useMemo(
+    () =>
+      getSharedMaterial(
+        "rattan_cane_v20",
+        () =>
+          new THREE.MeshStandardMaterial({
+            map: tex?.rattanMap ?? null,
+            transparent: true,
+            alphaTest: 0.22,
+            roughness: 0.72,
+            side: THREE.DoubleSide,
+          }),
+      ),
+    [tex],
+  );
+
+  const cushionMat = useMemo(
+    () =>
+      getSharedMaterial(
+        `linen_cushion_${cushionColor}`,
+        () =>
+          new THREE.MeshStandardMaterial({
+            map: tex?.linenMap ?? null,
+            bumpMap: tex?.linenBump ?? null,
+            bumpScale: 0.016,
+            color: cushionColor,
+            roughness: 0.89,
+          }),
+      ),
+    [tex, cushionColor],
   );
 
   return (
@@ -873,72 +944,39 @@ function TeakRattanAestheticChair({
       {/* 2 Kaki Depan Vertikal Tegak menyatu langsung ke Ujung Armrest */}
       {[-0.255, 0.255].map((sx, i) => (
         <React.Fragment key={`trf-${i}`}>
-          <BoxStrut from={[sx, 0.0, 0.22]} to={[sx, 0.632, 0.22]} w={0.042} d={0.044} material={woodMat} />
+          <BoxStrut from={[sx, 0.0, 0.22]} to={[sx, 0.632, 0.22]} w={0.042} d={0.044} material={woodMat} castShadow={false} />
           {/* Kaki Belakang Miring A-Angle Khas Kursi Jati Modern */}
-          <BoxStrut from={[sx, 0.0, -0.32]} to={[sx, 0.71, -0.18]} w={0.042} d={0.048} material={woodMat} />
+          <BoxStrut from={[sx, 0.0, -0.32]} to={[sx, 0.71, -0.18]} w={0.042} d={0.048} material={woodMat} castShadow={false} />
           {/* Rail Samping Bawah Dudukan */}
-          <BoxStrut from={[sx, 0.385, 0.21]} to={[sx, 0.385, -0.22]} w={0.036} d={0.048} material={woodMat} />
+          <BoxStrut from={[sx, 0.385, 0.21]} to={[sx, 0.385, -0.22]} w={0.036} d={0.048} material={woodMat} castShadow={false} />
           {/* Panel Anyaman Rotan Cane Webbing Kiri & Kanan */}
-          <mesh geometry={sideRattanGeom} position={[sx, 0, 0]}>
-            <meshStandardMaterial
-              map={tex?.rattanMap}
-              transparent
-              alphaTest={0.22}
-              roughness={0.72}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
+          <mesh geometry={sideRattanGeom} position={[sx, 0, 0]} material={rattanMat} />
         </React.Fragment>
       ))}
 
       {/* Rail Depan & Belakang Apron Dudukan */}
-      <BoxStrut from={[-0.255, 0.385, 0.21]} to={[0.255, 0.385, 0.21]} w={0.044} d={0.042} material={woodMat} />
-      <BoxStrut from={[-0.255, 0.385, -0.21]} to={[0.255, 0.385, -0.21]} w={0.044} d={0.042} material={woodMat} />
+      <BoxStrut from={[-0.255, 0.385, 0.21]} to={[0.255, 0.385, 0.21]} w={0.044} d={0.042} material={woodMat} castShadow={false} />
+      <BoxStrut from={[-0.255, 0.385, -0.21]} to={[0.255, 0.385, -0.21]} w={0.044} d={0.042} material={woodMat} castShadow={false} />
 
       {/* Top Armrest & Curved Backrest Rail Menerus (TubeGeometry Halus!) */}
-      <mesh geometry={armArcGeom} castShadow receiveShadow>
-        {woodMat}
-      </mesh>
+      <mesh geometry={armArcGeom} material={woodMat} castShadow receiveShadow />
 
       {/* Panel Anyaman Rotan Belakang Melengkung */}
-      <mesh position={[0, 0.56, -0.02]} rotation={[0, Math.PI, 0]}>
+      <mesh position={[0, 0.56, -0.02]} rotation={[0, Math.PI, 0]} material={rattanMat}>
         <cylinderGeometry args={[0.252, 0.242, 0.33, 18, 1, true, -Math.PI * 0.38, Math.PI * 0.76]} />
-        <meshStandardMaterial
-          map={tex?.rattanMap}
-          transparent
-          alphaTest={0.22}
-          roughness={0.72}
-          side={THREE.DoubleSide}
-        />
       </mesh>
 
       {/* Bantal Dudukan Linen-Boucle Krem Tebal & Empuk */}
-      <mesh geometry={seatCushionGeom} position={[0, 0.455, 0.025]} castShadow receiveShadow>
-        <meshStandardMaterial
-          map={tex?.linenMap}
-          bumpMap={tex?.linenBump}
-          bumpScale={0.016}
-          color={cushionColor}
-          roughness={0.88}
-        />
-      </mesh>
+      <mesh geometry={seatCushionGeom} position={[0, 0.455, 0.025]} material={cushionMat} castShadow receiveShadow />
 
       {/* Bantal Sandaran Punggung Linen-Boucle Plump Miring Natural */}
       <mesh
         geometry={backPillowGeom}
         position={[0, 0.69, -0.135]}
         rotation={[Math.PI / 2 - 0.22, 0, 0]}
-        castShadow
+        material={cushionMat}
         receiveShadow
-      >
-        <meshStandardMaterial
-          map={tex?.linenMap}
-          bumpMap={tex?.linenBump}
-          bumpScale={0.016}
-          color={cushionColor}
-          roughness={0.9}
-        />
-      </mesh>
+      />
     </group>
   );
 }
@@ -1072,10 +1110,48 @@ export function SculptedBarStool({
     [],
   );
 
-  const woodMat = (
-    <meshStandardMaterial map={tex?.walnutMap} color={actualWoodCol} roughness={0.38} metalness={0.05} />
+  const woodMat = useMemo(
+    () =>
+      getSharedMaterial(
+        `walnut_stool_${actualWoodCol}`,
+        () =>
+          new THREE.MeshStandardMaterial({
+            map: tex?.walnutMap ?? null,
+            color: actualWoodCol,
+            roughness: 0.38,
+            metalness: 0.05,
+          }),
+      ),
+    [tex, actualWoodCol],
   );
-  const brassMat = <meshStandardMaterial color="#d9b25f" metalness={0.9} roughness={0.18} />;
+  const brassMat = useMemo(
+    () =>
+      getSharedMaterial(
+        "brushed_brass_v20",
+        () =>
+          new THREE.MeshStandardMaterial({
+            color: "#d9b25f",
+            metalness: 0.9,
+            roughness: 0.18,
+          }),
+      ),
+    [],
+  );
+  const cushionMat = useMemo(
+    () =>
+      getSharedMaterial(
+        `stool_cushion_${isDarkTheme ? "dark" : "light"}_${actualCushionCol}`,
+        () =>
+          new THREE.MeshStandardMaterial({
+            map: isDarkTheme ? null : (tex?.linenMap ?? null),
+            bumpMap: isDarkTheme ? (tex?.leatherBump ?? null) : (tex?.linenBump ?? null),
+            bumpScale: 0.016,
+            color: actualCushionCol,
+            roughness: isDarkTheme ? 0.48 : 0.89,
+          }),
+      ),
+    [tex, isDarkTheme, actualCushionCol],
+  );
 
   // Titik 4 kaki meruncing miring (top di bawah apron, bottom di lantai y=0)
   const legs: Array<[[number, number, number], [number, number, number]]> = [
@@ -1092,7 +1168,7 @@ export function SculptedBarStool({
     <group position={position} rotation={[0, rotationY, 0]}>
       {/* 4 Kaki Kayu Walnut Meruncing Miring */}
       {legs.map(([bot, top], i) => (
-        <TaperedStrut key={`bslg-${i}`} from={bot} to={top} rTop={0.025} rBot={0.0165} material={woodMat} />
+        <TaperedStrut key={`bslg-${i}`} from={bot} to={top} rTop={0.025} rBot={0.0165} material={woodMat} castShadow={false} />
       ))}
 
       {/* Palang Footrest Depan Kayu Walnut Berujung Tutup Kuningan */}
@@ -1102,11 +1178,11 @@ export function SculptedBarStool({
         rTop={0.018}
         rBot={0.018}
         material={woodMat}
+        castShadow={false}
       />
       {[-0.236, 0.236].map((ex, ei) => (
-        <mesh key={`fcap-${ei}`} position={[ex, frontFootY, 0.195]} rotation={[0, 0, Math.PI / 2]}>
+        <mesh key={`fcap-${ei}`} position={[ex, frontFootY, 0.195]} rotation={[0, 0, Math.PI / 2]} material={brassMat}>
           <cylinderGeometry args={[0.019, 0.019, 0.028, 12]} />
-          {brassMat}
         </mesh>
       ))}
 
@@ -1117,6 +1193,7 @@ export function SculptedBarStool({
         rTop={0.015}
         rBot={0.015}
         material={woodMat}
+        castShadow={false}
       />
       {/* Sepasang Batang Kuningan Diagonal Penguat Tengah */}
       <TaperedStrut
@@ -1137,50 +1214,28 @@ export function SculptedBarStool({
       />
 
       {/* Ring Apron Kayu Walnut Membulat Tebal di Bawah Dudukan */}
-      <mesh geometry={apronGeom} position={[0, apronY, 0]} castShadow receiveShadow>
-        {woodMat}
-      </mesh>
+      <mesh geometry={apronGeom} position={[0, apronY, 0]} material={woodMat} receiveShadow />
 
       {/* Bantal Dudukan Boucle Krem Tebal */}
-      <mesh geometry={cushionGeom} position={[0, seatHeight + 0.012, 0.005]} castShadow receiveShadow>
-        <meshStandardMaterial
-          map={isDarkTheme ? undefined : tex?.linenMap}
-          bumpMap={isDarkTheme ? tex?.leatherBump : tex?.linenBump}
-          bumpScale={0.016}
-          color={actualCushionCol}
-          roughness={isDarkTheme ? 0.48 : 0.88}
-        />
-      </mesh>
+      <mesh geometry={cushionGeom} position={[0, seatHeight + 0.012, 0.005]} material={cushionMat} castShadow receiveShadow />
 
       {/* Sandaran Punggung Melengkung Empuk */}
       <mesh
         geometry={backGeom}
         position={[0, seatHeight + 0.175, -0.025]}
         rotation={[-0.1, 0, 0]}
+        material={cushionMat}
         castShadow
         receiveShadow
-      >
-        <meshStandardMaterial
-          map={isDarkTheme ? undefined : tex?.linenMap}
-          bumpMap={isDarkTheme ? tex?.leatherBump : tex?.linenBump}
-          bumpScale={0.016}
-          color={actualCushionCol}
-          roughness={isDarkTheme ? 0.48 : 0.9}
-        />
-      </mesh>
+      />
 
       {/* Sandaran Tangan Pipa Kuningan Melengkung + Grip Kayu Walnut */}
       <group position={[0, seatHeight, 0]}>
-        <mesh geometry={leftBrassArm} castShadow>
-          {brassMat}
-        </mesh>
-        <mesh geometry={rightBrassArm} castShadow>
-          {brassMat}
-        </mesh>
+        <mesh geometry={leftBrassArm} material={brassMat} />
+        <mesh geometry={rightBrassArm} material={brassMat} />
         {[-0.23, 0.23].map((ax, ai) => (
-          <mesh key={`wgrp-${ai}`} position={[ax, 0.215, -0.025]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <mesh key={`wgrp-${ai}`} position={[ax, 0.215, -0.025]} rotation={[Math.PI / 2, 0, 0]} material={woodMat}>
             <cylinderGeometry args={[0.016, 0.016, 0.145, 10]} />
-            {woodMat}
           </mesh>
         ))}
       </group>
