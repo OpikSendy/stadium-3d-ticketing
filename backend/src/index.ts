@@ -260,19 +260,45 @@ export function createApp(repo: StadiumRepository) {
   return { app, broadcastSeatEvent };
 }
 
-// Jalankan server & background expiry sweeper hanya saat file dieksekusi langsung (bukan saat di-import oleh bun test)
-if (import.meta.main) {
-  const PORT = Number(process.env.PORT) || 4100;
-  const repo = new StadiumRepository();
-  const { app, broadcastSeatEvent } = createApp(repo);
+// Shared instance untuk Vercel Serverless / Express export
+const sharedRepo = new StadiumRepository();
+let initPromise: Promise<void> | null = null;
 
-  repo.init().then(() => {
+function ensureRepoInitialized(): Promise<void> {
+  if (!initPromise) {
+    initPromise = sharedRepo.init();
+  }
+  return initPromise;
+}
+
+const { app: defaultApp, broadcastSeatEvent: defaultBroadcast } = createApp(sharedRepo);
+
+// Pastikan repository siap pada setiap cold start serverless sebelum masuk ke route
+const serverlessApp = express();
+serverlessApp.use(async (_req, _res, next) => {
+  try {
+    await ensureRepoInitialized();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+serverlessApp.use(defaultApp);
+
+export default serverlessApp;
+
+// Jalankan server & background expiry sweeper hanya saat file dieksekusi langsung di lokal (bukan saat di-import oleh Vercel atau bun test)
+const isDirectMain = Boolean((import.meta as { main?: boolean }).main);
+if (!process.env.VERCEL && isDirectMain) {
+  const PORT = Number(process.env.PORT) || 4100;
+
+  ensureRepoInitialized().then(() => {
     // Background sweeper tiap 5 detik: otomatis melepas hold expired & broadcast SEAT_FREE via SSE
     setInterval(async () => {
       try {
-        const expired = await repo.purgeAndReturnExpiredHolds();
+        const expired = await sharedRepo.purgeAndReturnExpiredHolds();
         for (const item of expired) {
-          broadcastSeatEvent(item.matchId, {
+          defaultBroadcast(item.matchId, {
             type: "SEAT_FREE",
             seatId: item.seatId,
             status: "FREE",
@@ -281,8 +307,8 @@ if (import.meta.main) {
       } catch {}
     }, 5000);
 
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`GarudaFutsal 3D API running at http://127.0.0.1:${PORT} (engine=${repo.engine})`);
+    defaultApp.listen(PORT, "0.0.0.0", () => {
+      console.log(`GarudaFutsal 3D API running at http://127.0.0.1:${PORT} (engine=${sharedRepo.engine})`);
     });
   });
 }

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import {
   BlockSpec,
@@ -178,7 +179,7 @@ export class StadiumRepository {
   }
 
   async init(options: { forceMemory?: boolean } = {}): Promise<void> {
-    if (options.forceMemory) {
+    if (options.forceMemory || (process.env.VERCEL && !process.env.DATABASE_URL)) {
       this.engine = "memory";
       this.pool = null;
       return;
@@ -189,7 +190,11 @@ export class StadiumRepository {
     try {
       const pool = new Pool({ connectionString: dbUrl, connectionTimeoutMillis: 2500 });
       await pool.query("SELECT 1");
-      const schemaSql = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
+      const currentDir = path.dirname(fileURLToPath(import.meta.url));
+      const schemaPath = fs.existsSync(path.join(currentDir, "schema.sql"))
+        ? path.join(currentDir, "schema.sql")
+        : path.resolve(process.cwd(), "src/db/schema.sql");
+      const schemaSql = fs.readFileSync(schemaPath, "utf8");
       await pool.query(schemaSql);
       // Migrasi aman non-destruktif untuk database PG yang sudah ada sebelumnya
       await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS idempotency_key TEXT UNIQUE");
